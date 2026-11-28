@@ -130,7 +130,32 @@ Scope {
         launcherHeight = 460
         launcherDescriptions = true
         launcherFuzzy = true
+
+        adapter.schemaVersion = 2
     }
+
+    // Las configuraciones creadas antes de v0.4.0 no tienen las claves
+    // nuevas. JsonAdapter las inicializa a 0, así que aplicamos los valores
+    // por defecto una sola vez y marcamos el esquema como migrado.
+    function migrate() {
+        if (adapter.schemaVersion >= 2 || _migrating) return
+        _migrating = true
+        if (adapter.schemaVersion < 1) {
+            barMarginX = -1
+            barMarginY = -1
+        }
+        // Solo rellenamos geometría que nunca se ha tocado; así respetamos
+        // a quien ya haya elegido 0 px conscientemente.
+        if (barPadding === 0 && barBorderWidth === 0 && barRadius === 0) {
+            barPadding = 12
+            barBorderWidth = 1
+            barRadius = 8
+        }
+        adapter.schemaVersion = 2
+        _migrating = false
+        saveTimer.restart()
+    }
+    property bool _migrating: false
 
     // ── Layout de módulos ────────────────────────────────────────
     function modulesFor(side) {
@@ -248,7 +273,10 @@ Scope {
         blockLoading: true
         watchChanges: true
         printErrors: false
-        onFileChanged: reload()
+        onFileChanged: {
+            reload()
+            migrationTimer.restart()
+        }
         onAdapterUpdated: saveTimer.restart()
         onLoadFailed: error => {
             if (error === FileViewError.FileNotFound) {
@@ -260,6 +288,7 @@ Scope {
         JsonAdapter {
             id: adapter
 
+            property int schemaVersion: 0
             property string theme: "tokyonight"
             property string accent: ""
             property string fontFamily: "JetBrainsMono Nerd Font"
@@ -320,5 +349,15 @@ Scope {
         onTriggered: file.writeAdapter()
     }
 
-    Component.onCompleted: mkdirProc.running = true
+    Timer {
+        id: migrationTimer
+        interval: 300
+        repeat: false
+        onTriggered: root.migrate()
+    }
+
+    Component.onCompleted: {
+        mkdirProc.running = true
+        migrationTimer.start()
+    }
 }
