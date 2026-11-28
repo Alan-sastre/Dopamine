@@ -16,6 +16,8 @@ QtObject {
         { id: "ram",        label: "RAM",        icon: "󰍛", description: "Uso de memoria." },
         { id: "battery",    label: "Batería",    icon: "󰁹", description: "Estado de la batería." },
         { id: "volume",     label: "Volumen",    icon: "󰕾", description: "Volumen y silencio de PipeWire." },
+        { id: "media",      label: "Media",      icon: "󰝚", description: "Reproductor MPRIS y carátula." },
+        { id: "notifications", label: "Notificaciones", icon: "󰂚", description: "Centro de notificaciones y No molestar." },
         { id: "settings",   label: "Ajustes",    icon: "󰒓", description: "Abre este panel." }
     ]
 

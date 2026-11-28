@@ -1,10 +1,12 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import "../../Config"
+import "../../Services" as Svc
 
 // Barra principal — una instancia por monitor.
-// Soporta estilo integrado/flotante y posición superior/inferior.
+// Soporta estilo integrado/flotante/cápsula, autoocultado y sombra.
 PanelWindow {
     id: bar
 
@@ -14,8 +16,14 @@ PanelWindow {
     readonly property int marginX:   floating ? Colors.barMarginX : 0
     readonly property int marginY:   floating ? Colors.barMarginY : 0
     readonly property int contentMarginX: marginX + Colors.barPadding
+    readonly property int fullHeight: Colors.barHeight + (floating ? marginY * 2 : 0)
+    readonly property bool bare: Settings.barSides === "bare"
 
-    implicitHeight: Colors.barHeight + (floating ? marginY * 2 : 0)
+    // Autoocultado: la ventana se queda como una franja de 3 px para poder
+    // detectar el puntero; al entrar se revela y se vuelve a ocultar al salir.
+    property bool revealed: !Settings.barAutohide
+
+    implicitHeight: revealed ? fullHeight : (Settings.barAutohide ? 3 : fullHeight)
 
     anchors {
         top:    bar.atTop
@@ -25,13 +33,63 @@ PanelWindow {
     }
 
     // Reservar el espacio de la barra para que las ventanas no la tapen.
-    exclusiveZone: bar.implicitHeight
+    // Con autoocultado nunca reservamos: la barra flota sobre las ventanas.
+    exclusiveZone: (Settings.barAutohide || !Settings.barReserveSpace) ? 0 : fullHeight
+
+    HoverHandler {
+        id: barHover
+        onHoveredChanged: {
+            if (hovered) {
+                bar.revealed = true
+                hideTimer.stop()
+            } else if (Settings.barAutohide) {
+                hideTimer.restart()
+            }
+        }
+    }
+
+    Timer {
+        id: hideTimer
+        interval: 450
+        onTriggered: {
+            if (!barHover.hovered && !Svc.UI.islandOpen
+                    && !Svc.UI.launcherOpen && !Svc.UI.settingsOpen)
+                bar.revealed = false
+        }
+    }
+
+    Connections {
+        target: Svc.UI
+        function onIslandOpenChanged() { if (Svc.UI.islandOpen) bar.revealed = true }
+        function onLauncherOpenChanged() { if (Svc.UI.launcherOpen) bar.revealed = true }
+        function onSettingsOpenChanged() { if (Svc.UI.settingsOpen) bar.revealed = true }
+    }
+
+    Connections {
+        target: Settings
+        function onBarAutohideChanged() {
+            bar.revealed = !Settings.barAutohide
+            if (Settings.barAutohide) hideTimer.restart()
+        }
+    }
 
     color: "transparent"
 
     WlrLayershell.namespace:    "dopamine-bar"
     WlrLayershell.layer:        WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+    // ── Sombra ───────────────────────────────────────────────────
+    RectangularShadow {
+        anchors.fill: background
+        visible: Settings.barShadow && bar.floating && !bar.bare && bar.revealed
+        radius: background.radius
+        blur: 26
+        color: Qt.rgba(0, 0, 0, 0.45)
+        offset.x: 0
+        offset.y: 6
+        z: -1
+    }
 
     // ── Fondo ────────────────────────────────────────────────────
     Rectangle {
@@ -42,12 +100,16 @@ PanelWindow {
         anchors.topMargin:    bar.marginY
         anchors.bottomMargin: bar.marginY
 
+        visible: bar.revealed && !bar.bare
+        opacity: bar.revealed ? 1 : 0
         color:  Colors.bgTransparent
         radius: bar.floating
             ? (bar.capsule ? height / 2 : Colors.barRadius)
             : 0
         border.width: bar.floating ? Colors.barBorderWidth : 0
         border.color: Colors.border
+
+        Behavior on opacity { NumberAnimation { duration: Colors.animFast } }
 
         // Borde interior de la barra integrada (solo el lado que da
         // hacia las ventanas).
@@ -69,31 +131,38 @@ PanelWindow {
     }
 
     // ── Contenido ────────────────────────────────────────────────
-    LeftSection {
-        screen: bar.screen
-        anchors {
-            left:           parent.left
-            leftMargin:     bar.contentMarginX
-            verticalCenter: parent.verticalCenter
-        }
-        z: 1
-    }
+    Item {
+        id: content
+        anchors.fill: parent
+        opacity: bar.revealed ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Colors.animFast } }
 
-    RightSection {
-        screen: bar.screen
-        anchors {
-            right:          parent.right
-            rightMargin:    bar.contentMarginX
-            verticalCenter: parent.verticalCenter
+        LeftSection {
+            screen: bar.screen
+            anchors {
+                left:           parent.left
+                leftMargin:     bar.contentMarginX
+                verticalCenter: parent.verticalCenter
+            }
+            z: 1
         }
-        z: 1
-    }
 
-    // El reloj se superpone al centro real de la pantalla, no al hueco
-    // que queda entre las secciones laterales.
-    CenterSection {
-        screen: bar.screen
-        anchors.centerIn: parent
-        z: 2
+        RightSection {
+            screen: bar.screen
+            anchors {
+                right:          parent.right
+                rightMargin:    bar.contentMarginX
+                verticalCenter: parent.verticalCenter
+            }
+            z: 1
+        }
+
+        // El reloj se superpone al centro real de la pantalla, no al hueco
+        // que queda entre las secciones laterales.
+        CenterSection {
+            screen: bar.screen
+            anchors.centerIn: parent
+            z: 2
+        }
     }
 }

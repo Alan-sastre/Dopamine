@@ -12,6 +12,7 @@ Scope {
     property bool launcherOpen: false
     property bool settingsOpen: false
     property bool islandOpen: false
+    property string islandPanel: "home"
     property string settingsPage: "appearance"
 
     // ── Launcher ─────────────────────────────────────────────────
@@ -57,20 +58,25 @@ Scope {
     }
 
     // ── Isla central ─────────────────────────────────────────────
-    function toggleIsland(): void {
-        if (root.islandOpen) {
-            root.islandOpen = false
-        } else {
-            root.islandOpen = true
-            root.launcherOpen = false
-            root.settingsOpen = false
-        }
-    }
-
-    function showIsland(): void {
+    function openIsland(panel): void {
+        if (panel !== undefined && panel !== "")
+            root.islandPanel = panel
         root.islandOpen = true
         root.launcherOpen = false
         root.settingsOpen = false
+    }
+
+    function toggleIsland(panel): void {
+        const target = (panel === undefined || panel === "") ? "home" : panel
+        if (root.islandOpen && root.islandPanel === target) {
+            root.islandOpen = false
+        } else {
+            root.openIsland(target)
+        }
+    }
+
+    function showIsland(panel): void {
+        root.openIsland(panel)
     }
 
     function closeIsland(): void {
@@ -88,8 +94,11 @@ Scope {
         target: "island"
 
         function toggle(): void { root.toggleIsland() }
+        function togglePanel(name: string): void { root.toggleIsland(name) }
         function open(): void { root.showIsland() }
+        function openPanel(name: string): void { root.showIsland(name) }
         function close(): void { root.closeIsland() }
+        function panel(name: string): void { root.openIsland(name) }
     }
 
     property var launcherIpc: IpcHandler {

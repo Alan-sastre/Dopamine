@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
 import "../../Config"
@@ -39,6 +40,8 @@ Item {
         case "ram":        return ramComponent
         case "battery":    return batteryComponent
         case "volume":     return volumeComponent
+        case "media":      return mediaComponent
+        case "notifications": return notificationsComponent
         case "settings":   return settingsComponent
         default:           return emptyComponent
         }
@@ -121,11 +124,18 @@ Item {
                         return ws ? ws.toplevels.values.length > 0 : false
                     }
                     readonly property bool hovered: wsPointer.containsMouse
+                    readonly property string style: Settings.workspaceStyle
 
-                    implicitWidth:  isActive ? 30 : 22
+                    implicitWidth: style === "numbers"
+                        ? (isActive ? 30 : 22)
+                        : style === "dots"
+                            ? (isActive ? 18 : 10)
+                            : style === "bars"
+                                ? 10
+                                : 20
                     implicitHeight: 22
-                    radius: Colors.radiusSm
-                    color: isActive ? Colors.accent
+                    radius: style === "numbers" ? Colors.radiusSm : width / 2
+                    color: style === "numbers" && isActive ? Colors.accent
                         : hovered ? Colors.overlay
                         : "transparent"
 
@@ -133,6 +143,7 @@ Item {
                     Behavior on implicitWidth { NumberAnimation { duration: Colors.animFast; easing.type: Easing.OutCubic } }
 
                     Text {
+                        visible: wsBtn.style === "numbers"
                         anchors.centerIn: parent
                         text: wsBtn.wsId.toString()
                         font.family: Colors.fontFamily
@@ -145,17 +156,65 @@ Item {
                         Behavior on color { ColorAnimation { duration: Colors.animFast } }
                     }
 
+                    // Punto: activo grande, ocupado relleno, vacío tenue.
+                    Rectangle {
+                        visible: wsBtn.style === "dots"
+                        anchors.centerIn: parent
+                        width: wsBtn.isActive ? 8 : 6
+                        height: width
+                        radius: width / 2
+                        color: wsBtn.isActive ? Colors.accent
+                            : wsBtn.hasWindows ? Colors.text
+                            : Colors.textSubtle
+                    }
+
+                    // Barra vertical: activa más alta y con acento.
+                    Rectangle {
+                        visible: wsBtn.style === "bars"
+                        anchors.centerIn: parent
+                        width: 4
+                        height: wsBtn.isActive ? 16 : (wsBtn.hasWindows ? 11 : 6)
+                        radius: 2
+                        color: wsBtn.isActive ? Colors.accent
+                            : wsBtn.hasWindows ? Colors.textMuted
+                            : Colors.textSubtle
+
+                        Behavior on height { NumberAnimation { duration: Colors.animFast } }
+                    }
+
+                    // Anillo: contorno activo, relleno si tiene ventanas.
+                    Rectangle {
+                        visible: wsBtn.style === "rings"
+                        anchors.centerIn: parent
+                        width: 14
+                        height: 14
+                        radius: 7
+                        color: "transparent"
+                        border.width: 2
+                        border.color: wsBtn.isActive ? Colors.accent
+                            : wsBtn.hasWindows ? Colors.textMuted
+                            : Colors.textSubtle
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: wsBtn.hasWindows ? 6 : 0
+                            height: width
+                            radius: width / 2
+                            color: wsBtn.isActive ? Colors.accent : Colors.textMuted
+                        }
+                    }
+
                     Rectangle {
                         anchors {
                             horizontalCenter: parent.horizontalCenter
                             bottom: parent.bottom
                             bottomMargin: 2
                         }
-                        width: wsBtn.hasWindows && !wsBtn.isActive ? 4 : 0
+                        width: wsBtn.style === "numbers" && wsBtn.hasWindows && !wsBtn.isActive ? 4 : 0
                         height: 2
                         radius: 1
                         color: Colors.accentAlt
-                        visible: wsBtn.hasWindows && !wsBtn.isActive
+                        visible: width > 0
 
                         Behavior on width { NumberAnimation { duration: Colors.animFast } }
                     }
@@ -180,8 +239,18 @@ Item {
             font.family: Colors.fontFamily
             font.pixelSize: Colors.fontSizeLg
             font.bold: true
-            color: Colors.text
+            color: clockPointer.containsMouse ? Colors.accent : Colors.text
             verticalAlignment: Text.AlignVCenter
+            Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+            MouseArea {
+                id: clockPointer
+                anchors.fill: parent
+                anchors.margins: -4
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Svc.UI.openIsland("clock")
+            }
         }
     }
 
@@ -191,8 +260,18 @@ Item {
             text: Svc.Clock.dateShort
             font.family: Colors.fontUi
             font.pixelSize: Colors.fontSizeSm
-            color: Colors.textMuted
+            color: datePointer.containsMouse ? Colors.accentAlt : Colors.textMuted
             verticalAlignment: Text.AlignVCenter
+            Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+            MouseArea {
+                id: datePointer
+                anchors.fill: parent
+                anchors.margins: -4
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Svc.UI.openIsland("clock")
+            }
         }
     }
 
@@ -204,18 +283,35 @@ Item {
             font.pixelSize: Colors.fontSizeSm
             color: Colors.textMuted
             verticalAlignment: Text.AlignVCenter
+
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -4
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Svc.UI.openIsland("clock")
+            }
         }
     }
 
     // ── Indicadores ─────────────────────────────────────────────
     Component {
         id: cpuComponent
-        StatChip { icon: "󰻠"; value: Math.round(Svc.SystemInfo.cpuUsage) + "%" }
+        StatChip {
+            icon: "󰻠"
+            value: Math.round(Svc.SystemInfo.cpuUsage) + "%"
+            ratio: Svc.SystemInfo.cpuUsage / 100
+            onClicked: Svc.UI.openIsland("system")
+        }
     }
 
     Component {
         id: ramComponent
-        StatChip { icon: "󰍛"; value: Math.round(Svc.SystemInfo.memUsage) + "%" }
+        StatChip {
+            icon: "󰍛"
+            value: Math.round(Svc.SystemInfo.memUsage) + "%"
+            ratio: Svc.SystemInfo.memUsage / 100
+            onClicked: Svc.UI.openIsland("system")
+        }
     }
 
     Component {
@@ -223,12 +319,120 @@ Item {
         StatChip {
             icon: Svc.SystemInfo.batteryIcon
             value: Math.round(Svc.SystemInfo.batteryPercent) + "%"
+            ratio: Svc.SystemInfo.batteryPercent / 100
+            onClicked: Svc.UI.openIsland("battery")
         }
     }
 
     Component {
         id: volumeComponent
         VolumeChip {}
+    }
+
+    // ── Media ───────────────────────────────────────────────────
+    Component {
+        id: mediaComponent
+        Item {
+            id: mediaChip
+            implicitWidth: mediaRow.implicitWidth + 14
+            implicitHeight: Colors.barHeight - 8
+            readonly property bool hovered: mediaPointer.containsMouse
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Colors.radiusSm
+                color: mediaChip.hovered ? Colors.overlay : "transparent"
+                Behavior on color { ColorAnimation { duration: Colors.animFast } }
+            }
+
+            Row {
+                id: mediaRow
+                anchors.centerIn: parent
+                spacing: 5
+
+                Text {
+                    text: Svc.Media.playing ? "󰏤" : "󰝚"
+                    font.family: Colors.iconFont
+                    font.pixelSize: Colors.fontSizeMd
+                    color: Svc.Media.available ? Colors.accent : Colors.textSubtle
+                }
+
+                Text {
+                    width: 130
+                    visible: Svc.Media.available && text.length > 0
+                    text: Svc.Media.title
+                    elide: Text.ElideRight
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                    color: Colors.text
+                }
+            }
+
+            MouseArea {
+                id: mediaPointer
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Svc.UI.openIsland("media")
+            }
+        }
+    }
+
+    // ── Notificaciones ──────────────────────────────────────────
+    Component {
+        id: notificationsComponent
+        Item {
+            id: notifChip
+            implicitWidth: 34
+            implicitHeight: Colors.barHeight - 8
+            readonly property bool hovered: notifPointer.containsMouse
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Colors.radiusSm
+                color: notifChip.hovered ? Colors.overlay : "transparent"
+                Behavior on color { ColorAnimation { duration: Colors.animFast } }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                text: "󰂚"
+                font.family: Colors.iconFont
+                font.pixelSize: Colors.iconSize
+                color: Svc.Notifications.dnd ? Colors.yellow
+                    : Svc.Notifications.count > 0 ? Colors.text : Colors.textMuted
+            }
+
+            Rectangle {
+                visible: Svc.Notifications.count > 0
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.rightMargin: 1
+                anchors.topMargin: 1
+                width: Math.max(12, badge.implicitWidth + 4)
+                height: 12
+                radius: 6
+                color: Colors.red
+
+                Text {
+                    id: badge
+                    anchors.centerIn: parent
+                    text: Svc.Notifications.count > 9 ? "9+" : Svc.Notifications.count
+                    color: Colors.bg
+                    font.family: Colors.fontFamily
+                    font.pixelSize: 8
+                    font.bold: true
+                }
+            }
+
+            MouseArea {
+                id: notifPointer
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Svc.UI.openIsland("notifications")
+            }
+        }
     }
 
     Component {
@@ -272,33 +476,85 @@ Item {
         id: chip
         property string icon
         property string value
+        property real ratio: 0
+        signal clicked()
 
-        implicitWidth: 62
+        readonly property bool ring: Settings.chipStyle === "ring"
+        readonly property bool hovered: chipHover.hovered
+        readonly property bool showValue: Settings.chipFigure === "always"
+            || (Settings.chipFigure === "hover" && chipHover.hovered)
+
+        implicitWidth: ring
+            ? 24 + (showValue ? 32 : 0)
+            : (Settings.chipFigure === "never" ? 26 : 62)
         implicitHeight: Colors.barHeight - 8
+
+        HoverHandler { id: chipHover }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Colors.radiusSm
+            color: chip.hovered ? Colors.overlay : "transparent"
+            Behavior on color { ColorAnimation { duration: Colors.animFast } }
+        }
 
         Row {
             anchors.centerIn: parent
             spacing: 3
 
-            Text {
-                text: chip.icon
-                height: Colors.barHeight - 8
-                font.family: Colors.iconFont
-                font.pixelSize: Colors.fontSizeMd
-                color: Colors.textMuted
-                verticalAlignment: Text.AlignVCenter
+            Item {
+                width: 22
+                height: 22
+
+                Text {
+                    anchors.centerIn: parent
+                    text: chip.icon
+                    font.family: Colors.iconFont
+                    font.pixelSize: Colors.fontSizeMd
+                    color: Colors.textMuted
+                }
+
+                Shape {
+                    anchors.centerIn: parent
+                    width: 22
+                    height: 22
+                    visible: chip.ring
+
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: Colors.accent
+                        strokeWidth: 2
+                        capStyle: ShapePath.RoundCap
+                        PathAngleArc {
+                            centerX: 11
+                            centerY: 11
+                            radiusX: 9
+                            radiusY: 9
+                            startAngle: -90
+                            sweepAngle: 360 * Math.max(0, Math.min(1, chip.ratio))
+                        }
+                    }
+                }
             }
 
             Text {
+                width: 30
+                height: 22
+                visible: chip.showValue
                 text: chip.value
-                width: 32
-                height: Colors.barHeight - 8
                 font.family: Colors.fontFamily
                 font.pixelSize: Colors.fontSizeSm
                 color: Colors.text
-                horizontalAlignment: Text.AlignRight
+                horizontalAlignment: Text.AlignLeft
                 verticalAlignment: Text.AlignVCenter
             }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: chip.clicked()
         }
     }
 
@@ -344,7 +600,7 @@ Item {
             }
 
             Text {
-                width: 34
+                width: Settings.chipFigure === "never" ? 0 : 34
                 height: Colors.barHeight - 8
                 text: Svc.Audio.ready
                     ? (Svc.Audio.muted ? "Mute" : Svc.Audio.volume + "%")
@@ -354,6 +610,16 @@ Item {
                 color: Svc.Audio.muted ? Colors.textMuted : Colors.text
                 horizontalAlignment: Text.AlignRight
                 verticalAlignment: Text.AlignVCenter
+                opacity: Settings.chipFigure === "always"
+                    || (Settings.chipFigure === "hover" && volumeChip.hovered)
+                    ? 1 : 0
+                visible: width > 0
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Svc.UI.openIsland("volume")
+                }
             }
 
             Item {

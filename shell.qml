@@ -21,6 +21,16 @@ ShellRoot {
         }
     }
 
+    // Esquinas redondeadas de la pantalla
+    Variants {
+        model: Quickshell.screens
+
+        ScreenCorners {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
     // Widgets de escritorio, una instancia por monitor
     Variants {
         model: Quickshell.screens

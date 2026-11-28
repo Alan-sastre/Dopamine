@@ -8,7 +8,7 @@ import Quickshell.Io
 Scope {
     id: root
 
-    readonly property string version: "0.4.0"
+    readonly property string version: "0.5.0"
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME")
         || (Quickshell.env("HOME") + "/.config")) + "/dopamine"
     readonly property string configPath: configDir + "/settings.json"
@@ -36,6 +36,17 @@ Scope {
     property alias showSeparators: adapter.showSeparators
     property alias workspaceCount: adapter.workspaceCount
     property alias islandEnabled: adapter.islandEnabled
+    property alias barAutohide: adapter.barAutohide
+    property alias barReserveSpace: adapter.barReserveSpace
+    property alias barSides: adapter.barSides
+    property alias screenCorners: adapter.screenCorners
+    property alias screenCornerRadius: adapter.screenCornerRadius
+    property alias barShadow: adapter.barShadow
+    property alias workspaceStyle: adapter.workspaceStyle
+    property alias chipStyle: adapter.chipStyle
+    property alias chipFigure: adapter.chipFigure
+    property alias islandShowMedia: adapter.islandShowMedia
+    property alias islandShowNotifications: adapter.islandShowNotifications
 
     // Márgenes efectivos: los valores nuevos empiezan en -1 para heredar
     // el margen antiguo y no romper configuraciones existentes.
@@ -70,6 +81,8 @@ Scope {
     property alias showBattery:        adapter.showBattery
     property alias showVolume:         adapter.showVolume
     property alias showTimeRight:      adapter.showTimeRight
+    property alias showMedia:          adapter.showMedia
+    property alias showNotifications:  adapter.showNotifications
 
     // ── Launcher ─────────────────────────────────────────────────
     property alias launcherWidth:        adapter.launcherWidth
@@ -100,10 +113,21 @@ Scope {
         showSeparators = true
         workspaceCount = 5
         islandEnabled = true
+        barAutohide = false
+        barReserveSpace = true
+        barSides = "full"
+        screenCorners = false
+        screenCornerRadius = 18
+        barShadow = true
+        workspaceStyle = "numbers"
+        chipStyle = "icon"
+        chipFigure = "always"
+        islandShowMedia = true
+        islandShowNotifications = true
 
         leftModules = "launcher,workspaces"
         centerModules = "clock,date"
-        rightModules = "cpu,ram,battery,volume,settings"
+        rightModules = "cpu,ram,battery,volume,notifications,media,settings"
 
         wallpaperSync = false
 
@@ -125,20 +149,22 @@ Scope {
         showBattery = true
         showVolume = true
         showTimeRight = false
+        showMedia = true
+        showNotifications = true
 
         launcherWidth = 640
         launcherHeight = 460
         launcherDescriptions = true
         launcherFuzzy = true
 
-        adapter.schemaVersion = 2
+        adapter.schemaVersion = 3
     }
 
     // Las configuraciones creadas antes de v0.4.0 no tienen las claves
     // nuevas. JsonAdapter las inicializa a 0, así que aplicamos los valores
     // por defecto una sola vez y marcamos el esquema como migrado.
     function migrate() {
-        if (adapter.schemaVersion >= 2 || _migrating) return
+        if (adapter.schemaVersion >= 3 || _migrating) return
         _migrating = true
         if (adapter.schemaVersion < 1) {
             barMarginX = -1
@@ -151,7 +177,7 @@ Scope {
             barBorderWidth = 1
             barRadius = 8
         }
-        adapter.schemaVersion = 2
+        adapter.schemaVersion = 3
         _migrating = false
         saveTimer.restart()
     }
@@ -222,7 +248,48 @@ Scope {
     function resetModuleLayout() {
         leftModules   = "launcher,workspaces"
         centerModules = "clock,date"
-        rightModules  = "cpu,ram,battery,volume,settings"
+        rightModules  = "cpu,ram,battery,volume,notifications,media,settings"
+    }
+
+    // Presets completos: además del layout, ajustan la forma de la barra.
+    // Son un punto de partida; después todo sigue siendo editable.
+    function applyPreset(name) {
+        switch (name) {
+        case "grouped":
+            barStyle = "capsule"
+            islandEnabled = true
+            leftModules = ""
+            centerModules = "launcher,workspaces,clock,date,cpu,ram,battery,volume,notifications,media,settings"
+            rightModules = ""
+            break
+        case "spread":
+            barStyle = "integrated"
+            islandEnabled = true
+            leftModules = "launcher,workspaces"
+            centerModules = "clock"
+            rightModules = "cpu,ram,battery,volume,notifications,media,settings"
+            break
+        case "minimal":
+            barStyle = "floating"
+            islandEnabled = true
+            leftModules = "workspaces"
+            centerModules = "clock"
+            rightModules = "volume,settings"
+            break
+        case "bezel":
+            barStyle = "integrated"
+            islandEnabled = true
+            leftModules = "launcher,workspaces"
+            centerModules = "clock,date"
+            rightModules = "cpu,ram,battery,volume,notifications,media,settings"
+            break
+        default: // island
+            barStyle = "floating"
+            islandEnabled = true
+            leftModules = "launcher,workspaces"
+            centerModules = "clock,date"
+            rightModules = "cpu,ram,battery,volume,notifications,media,settings"
+        }
     }
 
     function moduleVisible(id) {
@@ -236,6 +303,8 @@ Scope {
         case "ram":        return showRam
         case "battery":    return showBattery
         case "volume":     return showVolume
+        case "media":      return showMedia
+        case "notifications": return showNotifications
         default:           return true
         }
     }
@@ -251,6 +320,8 @@ Scope {
         case "ram":        showRam = value; break
         case "battery":    showBattery = value; break
         case "volume":     showVolume = value; break
+        case "media":      showMedia = value; break
+        case "notifications": showNotifications = value; break
         }
     }
 
@@ -310,10 +381,21 @@ Scope {
             property bool showSeparators: true
             property int workspaceCount: 5
             property bool islandEnabled: true
+            property bool barAutohide: false
+            property bool barReserveSpace: true
+            property string barSides: "full"
+            property bool screenCorners: false
+            property int screenCornerRadius: 18
+            property bool barShadow: true
+            property string workspaceStyle: "numbers"
+            property string chipStyle: "icon"
+            property string chipFigure: "always"
+            property bool islandShowMedia: true
+            property bool islandShowNotifications: true
 
             property string leftModules: "launcher,workspaces"
             property string centerModules: "clock,date"
-            property string rightModules: "cpu,ram,battery,volume,settings"
+            property string rightModules: "cpu,ram,battery,volume,notifications,media,settings"
 
             property bool wallpaperSync: false
 
@@ -335,6 +417,8 @@ Scope {
             property bool showBattery: true
             property bool showVolume: true
             property bool showTimeRight: false
+            property bool showMedia: true
+            property bool showNotifications: true
 
             property int launcherWidth: 640
             property int launcherHeight: 460

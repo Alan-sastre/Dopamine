@@ -1,0 +1,54 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Services.Mpris
+
+// Reproductor activo (MPRIS). La isla y el módulo de barra leen de aquí.
+Scope {
+    id: root
+
+    property var player: null
+
+    readonly property bool available: player !== null
+    readonly property bool playing: player ? player.isPlaying : false
+    readonly property string title: player ? (player.trackTitle || "") : ""
+    readonly property string artist: player ? (player.trackArtist || "") : ""
+    readonly property string album: player ? (player.trackAlbum || "") : ""
+    readonly property string artUrl: player ? (player.trackArtUrl || "") : ""
+    readonly property string identity: player ? (player.identity || "") : ""
+    readonly property real position: player ? (player.position || 0) : 0
+    readonly property real length: player ? (player.length || 0) : 0
+    readonly property real progress: length > 0
+        ? Math.max(0, Math.min(1, position / length))
+        : 0
+
+    function refresh() {
+        const list = Mpris.players.values
+        root.player = list.length > 0 ? list[0] : null
+    }
+
+    function toggle() {
+        if (player && player.canTogglePlaying) player.togglePlaying()
+    }
+
+    function next() {
+        if (player && player.canGoNext) player.next()
+    }
+
+    function previous() {
+        if (player && player.canGoPrevious) player.previous()
+    }
+
+    function seek(ratio) {
+        if (!player || !player.canSeek || root.length <= 0) return
+        player.position = Math.max(0, Math.min(1, ratio)) * root.length
+    }
+
+    Timer {
+        interval: 1500
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.refresh()
+    }
+}
