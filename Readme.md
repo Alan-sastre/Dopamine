@@ -1,7 +1,7 @@
-<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.3.0</font></h1>
+<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.4.0</font></h1>
 
 
-<font size="3">**⚠️​Warning⚠️**: This version (0.3.0) is a work in progress and may not be fully functional.</font>
+<font size="3">**⚠️​Warning⚠️**: This version (0.4.0) is a work in progress and may not be fully functional.</font>
 
 Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to customize and extend, while providing a clean and modern interface.
 
@@ -16,13 +16,17 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - Native **PipeWire** volume control with an inline slider in the bar
 - System indicators: CPU, RAM and battery (UPower)
 - Application launcher with **fuzzy search**, keyboard navigation and empty state
-- Integrated or floating bar, top or bottom, with adjustable height, opacity, margin and radius
-- Toggle every bar module: launcher button, workspaces, clock, date, CPU, RAM, battery, volume and secondary time
+- Three bar styles: **integrated**, **floating** and **capsule**, at the top or bottom
+- Full bar geometry control: outer horizontal/vertical margin, inner padding, height, opacity, border width and corner radius
+- **Drag-and-drop module editor**: move launcher, workspaces, clock, date, CPU, RAM, battery, volume and settings between left, centre and right
+- **Wallpaper-adaptive palette**: sample the active wallpaper (`awww`, `swww` or `hyprpaper`) with ImageMagick and tint the bar, overlays and accents
+- **Dynamic island**: click the centre capsule to open a quick panel with time, date, system stats, volume and shortcuts
+- Optional **desktop widgets**: a large clock and a system card that can be dragged and scaled over the wallpaper
 - Based on the Quickshell framework
 
 ## Quickstart
 
-Requirements: [Quickshell](https://quickshell.org) 0.3.2+, PipeWire, UPower and Hyprland.
+Requirements: [Quickshell](https://quickshell.org) 0.3.2+, PipeWire, UPower and Hyprland. Wallpaper palette sync also needs ImageMagick (`magick` or `convert`) and a wallpaper daemon (`awww`, `swww` or `hyprpaper`); the rest of the shell works without them.
 
 Run Dopamine directly from the repository:
 
@@ -48,9 +52,9 @@ qs -p ~/Documentos/Dopamine ipc call settings toggle
 
 The panel includes:
 
-- **Appearance**: theme, accent color, UI and monospace fonts, text scale and locale
-- **Bar**: integrated/floating style, top/bottom position, height, opacity, margin, radius, workspace count and separators
-- **Modules**: show or hide every element of the bar
+- **Appearance**: theme, accent color, wallpaper palette sync, UI and monospace fonts, text scale and locale
+- **Bar**: integrated/floating/capsule style, top/bottom position, height, opacity, outer margin X/Y, inner padding, border width, radius, workspace count and separators
+- **Modules**: drag modules between left, centre and right, reorder them, hide them or reset the layout; enable and scale desktop widgets
 - **Launcher**: width, height, descriptions and fuzzy search
 - **Advanced**: open the config file/folder and restore defaults
 
@@ -70,7 +74,15 @@ qs -p ~/Documentos/Dopamine ipc call launcher toggle
 qs -p ~/Documentos/Dopamine ipc call settings toggle
 qs -p ~/Documentos/Dopamine ipc call settings setTheme catppuccin-mocha
 qs -p ~/Documentos/Dopamine ipc call settings setAccent "#7aa2f7"
+qs -p ~/Documentos/Dopamine ipc call settings setWallpaperSync true
+qs -p ~/Documentos/Dopamine ipc call settings setDesktopWidgets true
 qs -p ~/Documentos/Dopamine ipc call settings reset
+
+# Dynamic island
+qs -p ~/Documentos/Dopamine ipc call island toggle
+
+# Wallpaper palette
+qs -p ~/Documentos/Dopamine ipc call wallpaper refresh
 
 # Volume
 qs -p ~/Documentos/Dopamine ipc call audio setVolume 40
@@ -90,8 +102,10 @@ dopamine/
   ├── shell.qml                  # Entry point
   ├── Config/
   │   ├── Colors.qml             # Reactive colors, fonts and geometry
+  │   ├── Modules.qml            # Bar module catalogue and metadata
   │   ├── Settings.qml           # Persistent settings (JSON)
   │   ├── Themes.qml             # Built-in palettes and accent presets
+  │   ├── Wallpaper.qml          # Active wallpaper palette extraction
   │   └── qmldir
   ├── Services/
   │   ├── Audio.qml              # Native PipeWire volume
@@ -104,19 +118,34 @@ dopamine/
   ├── Widgets/
   │   ├── Launcher.qml           # Application launcher overlay
   │   ├── SettingsPanel.qml      # Customization overlay
-  │   ├── controls/              # Toggle, Slider, Segmented, ThemeCard…
+  │   ├── DynamicIsland.qml      # Centre-capsule quick panel
+  │   ├── DesktopWidgets.qml     # Optional clock and system cards
+  │   ├── controls/              # Toggle, Slider, Segmented, ModuleEditor…
   │   ├── settings/              # Appearance, Bar, Modules, Launcher, Advanced
   │   └── qmldir
   └── Modules/
       └── bar/
           ├── Bar.qml            # Main bar
-          ├── LeftSection.qml    # Launcher button + workspaces
-          ├── CenterSection.qml  # Clock + date
-          ├── RightSection.qml   # System stats, volume, settings
+          ├── BarModule.qml      # Renders a single configurable module
+          ├── LeftSection.qml    # Left module row
+          ├── CenterSection.qml  # Centre capsule / module row
+          ├── RightSection.qml   # Right module row
           └── qmldir
 ```
 
 ## Changelog
+
+### v0.4.0
+
+- **Added** wallpaper-adaptive palette (`Config/Wallpaper.qml`): reads the active `awww`, `swww` or `hyprpaper` wallpaper and extracts surfaces, text and accent colors with ImageMagick.
+- **Added** live wallpaper sync toggle and manual palette extraction from the Appearance page.
+- **Added** full bar geometry controls: outer horizontal/vertical margin, inner padding, opacity, border width, radius and capsule style.
+- **Added** a bar module catalogue and configurable left/centre/right module layout.
+- **Added** a drag-and-drop module editor with reordering, visibility controls, unplaced modules and layout reset.
+- **Added** a dynamic island that expands from the centre capsule with clock, date, system stats, volume and quick actions.
+- **Added** optional desktop clock and system widgets with draggable, persisted positions and scale.
+- **Fixed** the workspace strip expanding with persistent high-numbered workspaces; it now follows the configured count plus occupied or active workspaces.
+- **Improved** the bar background with independent margin, padding, border and radius handling for integrated, floating and capsule styles.
 
 ### v0.3.0
 
@@ -170,13 +199,17 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 - Control de volumen nativo con **PipeWire** y slider integrado en la barra
 - Indicadores de sistema: CPU, RAM y batería (UPower)
 - Launcher de aplicaciones con **búsqueda difusa**, navegación por teclado y estado vacío
-- Barra integrada o flotante, arriba o abajo, con altura, opacidad, margen y radio ajustables
-- Activa o desactiva cada módulo: botón del launcher, workspaces, reloj, fecha, CPU, RAM, batería, volumen y hora secundaria
+- Tres estilos de barra: **integrada**, **flotante** y **cápsula**, arriba o abajo
+- Control total de la geometría: margen exterior horizontal/vertical, padding interior, altura, opacidad, grosor del borde y radio de esquinas
+- **Editor de módulos drag-and-drop**: mueve launcher, workspaces, reloj, fecha, CPU, RAM, batería, volumen y ajustes entre izquierda, centro y derecha
+- **Paleta adaptativa al wallpaper**: muestrea el fondo activo (`awww`, `swww` o `hyprpaper`) con ImageMagick y tiñe barra, overlays y acentos
+- **Dynamic island**: pulsa la cápsula central para abrir un panel rápido con hora, fecha, sistema, volumen y atajos
+- **Widgets de escritorio** opcionales: reloj grande y tarjeta de sistema que se pueden arrastrar y escalar sobre el fondo
 - Basado en el framework de Quickshell
 
 ## Inicio rápido
 
-Requisitos: [Quickshell](https://quickshell.org) 0.3.2+, PipeWire, UPower y Hyprland.
+Requisitos: [Quickshell](https://quickshell.org) 0.3.2+, PipeWire, UPower y Hyprland. La sincronización con el wallpaper también necesita ImageMagick (`magick` o `convert`) y un daemon de fondos (`awww`, `swww` o `hyprpaper`); el resto del shell funciona sin ellos.
 
 Ejecuta Dopamine directamente desde el repositorio:
 
@@ -202,9 +235,9 @@ qs -p ~/Documentos/Dopamine ipc call settings toggle
 
 El panel incluye:
 
-- **Apariencia**: tema, color de acento, fuentes de interfaz y monoespaciada, escala de texto e idioma
-- **Barra**: estilo integrado/flotante, posición arriba/abajo, altura, opacidad, margen, radio, cantidad de workspaces y separadores
-- **Módulos**: muestra u oculta cada elemento de la barra
+- **Apariencia**: tema, color de acento, sincronización con el wallpaper, fuentes de interfaz y monoespaciada, escala de texto e idioma
+- **Barra**: estilo integrado/flotante/cápsula, posición arriba/abajo, altura, opacidad, margen exterior X/Y, padding interior, grosor del borde, radio, cantidad de workspaces y separadores
+- **Módulos**: arrastra módulos entre izquierda, centro y derecha, reordénalos, ocúltalos o restablece el layout; activa y escala los widgets de escritorio
 - **Launcher**: ancho, alto, descripciones y búsqueda difusa
 - **Avanzado**: abrir el archivo/carpeta de configuración y restablecer valores
 
@@ -224,7 +257,15 @@ qs -p ~/Documentos/Dopamine ipc call launcher toggle
 qs -p ~/Documentos/Dopamine ipc call settings toggle
 qs -p ~/Documentos/Dopamine ipc call settings setTheme catppuccin-mocha
 qs -p ~/Documentos/Dopamine ipc call settings setAccent "#7aa2f7"
+qs -p ~/Documentos/Dopamine ipc call settings setWallpaperSync true
+qs -p ~/Documentos/Dopamine ipc call settings setDesktopWidgets true
 qs -p ~/Documentos/Dopamine ipc call settings reset
+
+# Dynamic island
+qs -p ~/Documentos/Dopamine ipc call island toggle
+
+# Paleta del wallpaper
+qs -p ~/Documentos/Dopamine ipc call wallpaper refresh
 
 # Volumen
 qs -p ~/Documentos/Dopamine ipc call audio setVolume 40
@@ -244,8 +285,10 @@ dopamine/
   ├── shell.qml                  # Entrada principal
   ├── Config/
   │   ├── Colors.qml             # Colores, fuentes y geometría reactivos
+  │   ├── Modules.qml            # Catálogo y metadatos de módulos de barra
   │   ├── Settings.qml           # Ajustes persistentes (JSON)
   │   ├── Themes.qml             # Paletas incluidas y presets de acento
+  │   ├── Wallpaper.qml          # Extracción de la paleta del wallpaper activo
   │   └── qmldir
   ├── Services/
   │   ├── Audio.qml              # Volumen nativo con PipeWire
@@ -258,19 +301,34 @@ dopamine/
   ├── Widgets/
   │   ├── Launcher.qml           # Overlay del launcher de aplicaciones
   │   ├── SettingsPanel.qml      # Overlay de personalización
-  │   ├── controls/              # Toggle, Slider, Segmented, ThemeCard…
+  │   ├── DynamicIsland.qml      # Panel rápido de la cápsula central
+  │   ├── DesktopWidgets.qml     # Reloj y sistema opcionales sobre el fondo
+  │   ├── controls/              # Toggle, Slider, Segmented, ModuleEditor…
   │   ├── settings/              # Apariencia, Barra, Módulos, Launcher, Avanzado
   │   └── qmldir
   └── Modules/
       └── bar/
           ├── Bar.qml            # Barra principal
-          ├── LeftSection.qml    # Botón launcher + workspaces
-          ├── CenterSection.qml  # Reloj + fecha
-          ├── RightSection.qml   # Indicadores, volumen y ajustes
+          ├── BarModule.qml      # Renderiza un módulo configurable
+          ├── LeftSection.qml    # Fila de módulos izquierda
+          ├── CenterSection.qml  # Cápsula central / fila de módulos
+          ├── RightSection.qml   # Fila de módulos derecha
           └── qmldir
 ```
 
 ## Changelog
+
+### v0.4.0
+
+- **Añadida** paleta adaptativa al wallpaper (`Config/Wallpaper.qml`): lee el fondo activo de `awww`, `swww` o `hyprpaper` y extrae superficies, texto y acentos con ImageMagick.
+- **Añadido** toggle de sincronización en vivo y extracción manual de la paleta desde la página Apariencia.
+- **Añadidos** controles completos de geometría de la barra: margen exterior horizontal/vertical, padding interior, opacidad, grosor del borde, radio y estilo cápsula.
+- **Añadido** catálogo de módulos y layout configurable izquierda/centro/derecha.
+- **Añadido** editor de módulos drag-and-drop con reordenación, visibilidad, módulos sin colocar y reinicio del layout.
+- **Añadido** dynamic island que se expande desde la cápsula central con hora, fecha, sistema, volumen y atajos.
+- **Añadidos** widgets de escritorio opcionales: reloj y tarjeta de sistema con posición arrastrable, persistente y escala.
+- **Corregido** que la tira de workspaces creciera con workspaces persistentes altos; ahora sigue la cantidad configurada más los ocupados o activos.
+- **Mejorado** el fondo de la barra con margen, padding, borde y radio independientes para estilos integrado, flotante y cápsula.
 
 ### v0.3.0
 
