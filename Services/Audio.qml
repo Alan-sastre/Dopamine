@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 
 // Servicio de audio — usa PipeWire nativo de Quickshell.
@@ -52,5 +53,18 @@ Scope {
     function toggleMute(): void {
         if (!root.ready) return
         root.sink.audio.muted = !root.sink.audio.muted
+    }
+
+    // IPC para scripts, atajos y pruebas:
+    //   qs -p . ipc call audio setVolume 40
+    property var ipc: IpcHandler {
+        target: "audio"
+
+        function setVolume(percent: int): void { root.setVolume(percent) }
+        function increase(step: int): void { root.increaseVolume(step) }
+        function decrease(step: int): void { root.decreaseVolume(step) }
+        function mute(): void { if (root.ready) root.sink.audio.muted = true }
+        function unmute(): void { if (root.ready) root.sink.audio.muted = false }
+        function toggleMute(): void { root.toggleMute() }
     }
 }

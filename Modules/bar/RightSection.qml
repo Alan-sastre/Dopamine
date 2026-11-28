@@ -1,10 +1,9 @@
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import "../../Config"
 import "../../Services" as Svc
 
-// Sección derecha — volumen + indicadores de sistema
+// Sección derecha — indicadores, volumen y acceso a ajustes.
 Item {
     id: root
 
@@ -15,7 +14,6 @@ Item {
     property var clock: Svc.Clock
     property var system: Svc.SystemInfo
 
-    // ── Contenido ────────────────────────────────────────────────
     Row {
         id: rightRow
         anchors.centerIn: parent
@@ -23,35 +21,38 @@ Item {
 
         // ── CPU ──────────────────────────────────────────────────
         StatChip {
+            visible: Settings.showCpu
             icon:  "󰻠"
             value: Math.round(system.cpuUsage) + "%"
         }
 
         // ── RAM ──────────────────────────────────────────────────
         StatChip {
+            visible: Settings.showRam
             icon:  "󰍛"
             value: Math.round(system.memUsage) + "%"
         }
 
         // ── Batería (solo si existe) ─────────────────────────────
         StatChip {
+            visible: Settings.showBattery && system.hasBattery
             icon:    system.batteryIcon
             value:   Math.round(system.batteryPercent) + "%"
-            visible: system.hasBattery
         }
 
         // ── Control de volumen ───────────────────────────────────
         Item {
             id: volumeChip
+            visible: Settings.showVolume
             width:  volumeRow.implicitWidth + Colors.spacingMd * 2
             height: Colors.barHeight - 8
-            anchors.verticalCenter: parent.verticalCenter
 
-            // Fondo del chip
+            readonly property bool hovered: volumeHover.hovered
+
             Rectangle {
                 anchors.fill: parent
                 radius: Colors.radiusSm
-                color:  volumeHover.hovered ? Colors.surface : "transparent"
+                color:  volumeChip.hovered ? Colors.surface : "transparent"
 
                 Behavior on color { ColorAnimation { duration: Colors.animFast } }
             }
@@ -61,87 +62,165 @@ Item {
                 anchors.centerIn: parent
                 spacing: Colors.spacingXs
 
-                // Icono del altavoz
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text:           audio.icon
-                    font.family:    Colors.fontFamily
-                    font.pixelSize: Colors.iconSize
-                    color:          audio.muted ? Colors.textMuted : Colors.text
+                // Icono: click para silenciar
+                Item {
+                    width:  22
+                    height: Colors.barHeight - 8
+
+                    Text {
+                        anchors.centerIn: parent
+                        text:           root.audio.icon
+                        font.family:    Colors.iconFont
+                        font.pixelSize: Colors.iconSize
+                        color:          root.audio.muted ? Colors.textMuted : Colors.text
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.audio.toggleMute()
+                    }
                 }
 
-                // Porcentaje
+                // Porcentaje con ancho fijo para evitar saltos
                 Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text:           audio.muted ? "Mute" : audio.volume + "%"
+                    width:  36
+                    height: Colors.barHeight - 8
+                    text:   root.audio.ready
+                        ? (root.audio.muted ? "Mute" : root.audio.volume + "%")
+                        : "—"
                     font.family:    Colors.fontFamily
                     font.pixelSize: Colors.fontSizeSm
-                    color:          audio.muted ? Colors.textMuted : Colors.text
-                    opacity:        volumeHover.hovered ? 1 : 0.85
-
-                    Behavior on opacity { NumberAnimation { duration: Colors.animFast } }
+                    color:          root.audio.muted ? Colors.textMuted : Colors.text
+                    horizontalAlignment: Text.AlignRight
+                    verticalAlignment:   Text.AlignVCenter
                 }
 
-                // Barra de volumen (visible al hover)
+                // Slider siempre visible: se puede arrastrar para cambiar
+                // el volumen, no solo hacer scroll.
                 Item {
-                    width:   volumeHover.hovered ? 60 : 0
-                    height:  4
-                    anchors.verticalCenter: parent.verticalCenter
-                    clip:    true
-
-                    Behavior on width { NumberAnimation { duration: Colors.animNormal; easing.type: Easing.OutCubic } }
+                    id: volumeSlider
+                    width:  56
+                    height: Colors.barHeight - 8
 
                     Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
                         width:  parent.width
-                        height: parent.height
+                        height: 4
                         radius: 2
                         color:  Colors.surface
                     }
 
                     Rectangle {
-                        width:  parent.width * (audio.volume / 100)
-                        height: parent.height
+                        anchors.verticalCenter: parent.verticalCenter
+                        width:  volumeSlider.width * (root.audio.volume / 100)
+                        height: 4
                         radius: 2
-                        color:  audio.muted ? Colors.textMuted : Colors.accent
+                        color:  root.audio.muted ? Colors.textSubtle : Colors.accent
 
                         Behavior on width { NumberAnimation { duration: Colors.animFast } }
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width:  6
+                        height: 6
+                        radius: 3
+                        x: Math.max(0, Math.min(volumeSlider.width - width,
+                            volumeSlider.width * (root.audio.volume / 100) - width / 2))
+                        color: Colors.accent
+                        visible: volumeChip.hovered || volumeSliderMouse.containsMouse
+                    }
+
+                    MouseArea {
+                        id: volumeSliderMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+
+                        function setFromX(x) {
+                            const ratio = Math.max(0, Math.min(1, x / width))
+                            root.audio.setVolume(Math.round(ratio * 100))
+                        }
+
+                        onPressed: mouse => setFromX(mouse.x)
+                        onPositionChanged: mouse => {
+                            if (pressed) setFromX(mouse.x)
+                        }
                     }
                 }
             }
 
             HoverHandler { id: volumeHover }
 
-            // Click izquierdo → mute, scroll → volumen
-            TapHandler {
-                onTapped: audio.toggleMute()
-            }
-
             WheelHandler {
                 onWheel: event => {
                     if (event.angleDelta.y > 0)
-                        audio.increaseVolume(5)
+                        root.audio.increaseVolume(5)
                     else
-                        audio.decreaseVolume(5)
+                        root.audio.decreaseVolume(5)
                 }
             }
         }
 
         // ── Separador ────────────────────────────────────────────
-        Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            width:  1
-            height: 14
-            color:  Colors.border
-            opacity: 0.5
+        Item {
+            visible: Settings.showSeparators
+            width: 1
+            height: Colors.barHeight - 8
+
+            Rectangle {
+                anchors.centerIn: parent
+                width:  1
+                height: 14
+                color:  Colors.border
+                opacity: 0.55
+            }
         }
 
-        // ── Hora compacta (lado derecho) ─────────────────────────
+        // ── Hora compacta (opcional) ─────────────────────────────
         Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text:           clock.timeShort
+            visible: Settings.showTimeRight
+            text:           root.clock.timeShort
+            height:         Colors.barHeight - 8
             font.family:    Colors.fontFamily
             font.pixelSize: Colors.fontSizeSm
             color:          Colors.textMuted
+            verticalAlignment: Text.AlignVCenter
+        }
+
+        // ── Ajustes ──────────────────────────────────────────────
+        Item {
+            id: settingsButton
+            width:  28
+            height: Colors.barHeight - 8
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Colors.radiusSm
+                color:  settingsPointer.containsMouse ? Colors.surface : "transparent"
+
+                Behavior on color { ColorAnimation { duration: Colors.animFast } }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                text:           "󰒓"
+                font.family:    Colors.iconFont
+                font.pixelSize: Colors.iconSize
+                color:          settingsPointer.containsMouse ? Colors.accent : Colors.textMuted
+
+                Behavior on color { ColorAnimation { duration: Colors.animFast } }
+            }
+
+            MouseArea {
+                id: settingsPointer
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Svc.UI.toggleSettings()
+            }
         }
     }
 
@@ -154,7 +233,6 @@ Item {
 
         width:  chipRow.implicitWidth + Colors.spacingSm
         height: Colors.barHeight - 8
-        anchors.verticalCenter: parent.verticalCenter
 
         Row {
             id: chipRow
@@ -162,19 +240,23 @@ Item {
             spacing: 3
 
             Text {
-                anchors.verticalCenter: parent.verticalCenter
                 text:           chip.icon
-                font.family:    Colors.fontFamily
+                height:         Colors.barHeight - 8
+                font.family:    Colors.iconFont
                 font.pixelSize: Colors.fontSizeMd
                 color:          Colors.textMuted
+                verticalAlignment: Text.AlignVCenter
             }
 
             Text {
-                anchors.verticalCenter: parent.verticalCenter
                 text:           chip.value
+                width:          32
+                height:         Colors.barHeight - 8
                 font.family:    Colors.fontFamily
                 font.pixelSize: Colors.fontSizeSm
                 color:          Colors.text
+                horizontalAlignment: Text.AlignRight
+                verticalAlignment:   Text.AlignVCenter
             }
         }
     }

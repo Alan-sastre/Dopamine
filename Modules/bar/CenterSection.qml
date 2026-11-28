@@ -1,10 +1,9 @@
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import "../../Config"
 import "../../Services" as Svc
 
-// Sección central — reloj + fecha con tooltip al hacer hover
+// Sección central — reloj + fecha. Su ancho no cambia al hacer hover.
 Item {
     id: root
 
@@ -13,7 +12,6 @@ Item {
 
     property var clock: Svc.Clock
 
-    // ── Contenido ────────────────────────────────────────────────
     Row {
         id: clockRow
         anchors.centerIn: parent
@@ -34,20 +32,20 @@ Item {
 
         // Separador
         Rectangle {
+            visible: Settings.showDate
             anchors.verticalCenter: parent.verticalCenter
             width:   1
             height:  14
             color:   Colors.border
-            opacity: hoverHandler.hovered ? 0 : 0.6
-
-            Behavior on opacity { NumberAnimation { duration: Colors.animFast } }
+            opacity: 0.6
         }
 
-        // Fecha corta (se oculta al hacer hover para mostrar fecha larga)
+        // Fecha corta: siempre el mismo texto para no mover el layout.
         Text {
             id: dateText
+            visible: Settings.showDate
             anchors.verticalCenter: parent.verticalCenter
-            text:           hoverHandler.hovered ? clock.dateFull : clock.dateShort
+            text:           clock.dateShort
             font.family:    Colors.fontUi
             font.pixelSize: Colors.fontSizeSm
             color:          hoverHandler.hovered ? Colors.accentAlt : Colors.textMuted
@@ -63,11 +61,14 @@ Item {
         height:  Colors.barHeight - 8
         radius:  Colors.radiusSm
         color:   Colors.surface
-        opacity: hoverHandler.hovered ? 1 : 0
+        opacity: hoverHandler.hovered ? 0.7 : 0
         z:       -1
 
         Behavior on opacity { NumberAnimation { duration: Colors.animFast } }
     }
 
-    HoverHandler { id: hoverHandler }
+    HoverHandler {
+        id: hoverHandler
+        cursorShape: Qt.PointingHandCursor
+    }
 }
