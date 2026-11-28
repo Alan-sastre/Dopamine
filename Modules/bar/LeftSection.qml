@@ -161,7 +161,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: Svc.Launcher.toggle()
+            onClicked: Svc.UI.toggleLauncher()
         }
     }
 }
