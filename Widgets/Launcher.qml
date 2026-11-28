@@ -42,8 +42,14 @@ PanelWindow {
         return (value ?? "").toString().toLowerCase()
     }
 
+    function keywordList(app) {
+        if (!app.keywords)
+            return []
+        return Array.isArray(app.keywords) ? app.keywords : [app.keywords]
+    }
+
     function appHaystack(app) {
-        const keywords = (app.keywords ?? []).map(k => normalize(k)).join(" ")
+        const keywords = keywordList(app).map(keyword => normalize(keyword)).join(" ")
         return normalize(app.name) + " " + normalize(app.genericName) + " " +
                normalize(app.comment) + " " + keywords
     }
@@ -86,7 +92,7 @@ PanelWindow {
             return 35
         if (normalize(app.comment).includes(term))
             return 25
-        if ((app.keywords ?? []).some(keyword => normalize(keyword).includes(term)))
+        if (keywordList(app).some(keyword => normalize(keyword).includes(term)))
             return 30
 
         return subsequenceScore(term, name)

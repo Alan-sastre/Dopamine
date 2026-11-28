@@ -14,7 +14,9 @@ Scope {
     readonly property bool ready: root.sink ? root.sink.ready : false
 
     readonly property bool muted: root.ready ? root.sink.audio.muted : false
-    readonly property real volumeRatio: root.ready ? root.sink.audio.volume : 0
+    readonly property real volumeRatio: root.ready
+        ? Math.max(0, Math.min(1, root.sink.audio.volume))
+        : 0
     readonly property int volume: Math.round(root.volumeRatio * 100)
 
     readonly property string sinkName: root.sink
