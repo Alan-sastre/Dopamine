@@ -97,7 +97,7 @@ PanelWindow {
         id: panel
 
         width:  Math.min(960, parent.width  - 64)
-        height: Math.min(660, parent.height - 64)
+        height: Math.min(700, parent.height - 64)
 
         anchors.centerIn: parent
         radius:       Colors.radiusLg
@@ -323,6 +323,21 @@ PanelWindow {
                         width: flick.width
                         source: root.pageSource
                     }
+
+                }
+
+                // Indicador de scroll: deja claro que hay más ajustes
+                // debajo cuando la página no cabe completa.
+                Rectangle {
+                    parent:  content
+                    visible: flick.contentHeight > flick.height
+                    width:   4
+                    height:  Math.max(28, flick.visibleArea.heightRatio * flick.height)
+                    radius:  2
+                    color:   Colors.textSubtle
+                    opacity: 0.7
+                    x:       flick.x + flick.width - 8
+                    y:       flick.y + flick.visibleArea.yPosition * flick.height
                 }
             }
         }
