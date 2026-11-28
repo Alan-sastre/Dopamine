@@ -1,3 +1,5 @@
 module Config
 
-singleton Colors 1.0 Colors.qml
+singleton Settings 1.0 Settings.qml
+singleton Themes   1.0 Themes.qml
+singleton Colors   1.0 Colors.qml
