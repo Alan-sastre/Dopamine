@@ -1,0 +1,9 @@
+module Widgets.controls
+
+Toggle       1.0 Toggle.qml
+Slider       1.0 Slider.qml
+Segmented    1.0 Segmented.qml
+SettingRow   1.0 SettingRow.qml
+SectionTitle 1.0 SectionTitle.qml
+ThemeCard    1.0 ThemeCard.qml
+ActionButton 1.0 ActionButton.qml

@@ -11,6 +11,7 @@ Scope {
 
     property bool launcherOpen: false
     property bool settingsOpen: false
+    property string settingsPage: "appearance"
 
     // ── Launcher ─────────────────────────────────────────────────
     function toggleLauncher(): void {
@@ -77,6 +78,11 @@ Scope {
 
         function setAccent(hex: string): void {
             Cfg.Settings.accent = hex
+        }
+
+        function page(name: string): void {
+            root.settingsPage = name
+            root.showSettings()
         }
 
         function reset(): void {

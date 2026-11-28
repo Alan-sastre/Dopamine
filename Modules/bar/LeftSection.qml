@@ -57,6 +57,7 @@ Item {
             }
 
             delegate: WorkspaceButton {
+                visible:  Settings.showWorkspaces
                 wsId:     modelData + 1
                 isActive: (root.monitor?.activeWorkspace?.id ?? -1) === (modelData + 1)
                 hasWindows: {

@@ -1,3 +1,4 @@
 module Widgets
 
-Launcher 1.0 Launcher.qml
+Launcher       1.0 Launcher.qml
+SettingsPanel  1.0 SettingsPanel.qml

@@ -23,4 +23,7 @@ ShellRoot {
 
     // Launcher de aplicaciones (una sola instancia, sobre el monitor enfocado)
     Launcher {}
+
+    // Panel de personalización (una sola instancia, sobre el monitor enfocado)
+    SettingsPanel {}
 }
