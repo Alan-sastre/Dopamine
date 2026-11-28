@@ -25,6 +25,7 @@ PanelWindow {
         { id: "appearance", label: "Apariencia", icon: "󰏘" },
         { id: "bar",        label: "Barra",      icon: "󰍜" },
         { id: "modules",    label: "Módulos",    icon: "󰕰" },
+        { id: "island",     label: "Isla",       icon: "󰕰" },
         { id: "launcher",   label: "Launcher",   icon: "󰀻" },
         { id: "advanced",   label: "Avanzado",   icon: "󰒓" }
     ]
@@ -32,12 +33,14 @@ PanelWindow {
     readonly property string pageSource: root.page === "appearance" ? "settings/AppearancePage.qml"
         : root.page === "bar" ? "settings/BarPage.qml"
         : root.page === "modules" ? "settings/ModulesPage.qml"
+        : root.page === "island" ? "settings/IslandPage.qml"
         : root.page === "launcher" ? "settings/LauncherPage.qml"
         : "settings/AdvancedPage.qml"
 
     readonly property string pageTitle: root.page === "appearance" ? "Apariencia"
         : root.page === "bar" ? "Barra"
         : root.page === "modules" ? "Módulos"
+        : root.page === "island" ? "Isla"
         : root.page === "launcher" ? "Launcher"
         : "Avanzado"
 
@@ -47,6 +50,8 @@ PanelWindow {
             ? "Forma, posición y dimensiones de la barra."
         : root.page === "modules"
             ? "Elige qué elementos quieres ver en la barra."
+        : root.page === "island"
+            ? "Contenido de la isla central, reproductor y notificaciones."
         : root.page === "launcher"
             ? "Tamaño y comportamiento de la búsqueda de aplicaciones."
         : "Archivo de configuración, restablecimiento y versión."
