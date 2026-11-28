@@ -4,4 +4,5 @@ singleton Audio      1.0 Audio.qml
 singleton Clock      1.0 Clock.qml
 singleton SystemInfo 1.0 SystemInfo.qml
 singleton Launcher   1.0 Launcher.qml
+singleton UI         1.0 UI.qml
 singleton Hyprland   1.0 Hyprland.qml
