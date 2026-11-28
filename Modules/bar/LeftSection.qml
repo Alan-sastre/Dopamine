@@ -5,15 +5,18 @@ import Quickshell.Hyprland
 import "../../Config"
 import "../../Services" as Svc
 
-// Sección izquierda — botones de workspaces
+// Sección izquierda — launcher + workspaces
 Item {
     id: root
 
     implicitWidth:  workspacesRow.implicitWidth + Colors.spacingMd * 2
     implicitHeight: Colors.barHeight
 
-    // Cuántos workspaces mostrar como mínimo (aunque estén vacíos)
-    readonly property int minWorkspaces: 5
+    // Pantalla de esta barra; se usa para saber cuál es SU workspace activo.
+    property var screen: null
+    readonly property var monitor: root.screen ? Hyprland.monitorFor(root.screen) : Hyprland.focusedMonitor
+
+    readonly property int workspaceCount: Math.max(1, Settings.workspaceCount)
 
     // ── Helpers ──────────────────────────────────────────────────
 
@@ -32,14 +35,6 @@ Item {
             Hyprland.dispatch("workspace " + id)
     }
 
-    // Cambia de workspace de forma relativa (+1 / -1)
-    function focusWorkspaceRelative(delta) {
-        if (Hyprland.usingLua)
-            Hyprland.dispatch(`hl.dsp.focus({ workspace = "${delta > 0 ? "+" : ""}${delta}" })`)
-        else
-            Hyprland.dispatch("workspace " + (delta > 0 ? "r+" + delta : "r" + delta))
-    }
-
     // ── Workspaces ───────────────────────────────────────────────
     Row {
         id: workspacesRow
@@ -47,12 +42,14 @@ Item {
         spacing: Colors.spacingSm
 
         // Botón del launcher de apps
-        LauncherButton {}
+        LauncherButton {
+            visible: Settings.showLauncherButton
+        }
 
         Repeater {
-            // Mostrar al menos minWorkspaces, o más si hay ventanas abiertas
+            // Mostrar el mínimo configurado, o más si hay workspaces ocupados
             model: {
-                let maxId = root.minWorkspaces
+                let maxId = root.workspaceCount
                 for (const ws of Hyprland.workspaces.values) {
                     if (ws.id > maxId) maxId = ws.id
                 }
@@ -61,7 +58,7 @@ Item {
 
             delegate: WorkspaceButton {
                 wsId:     modelData + 1
-                isActive: Hyprland.focusedMonitor?.activeWorkspace?.id === (modelData + 1)
+                isActive: (root.monitor?.activeWorkspace?.id ?? -1) === (modelData + 1)
                 hasWindows: {
                     const ws = root.workspaceById(modelData + 1)
                     return ws ? ws.toplevels.values.length > 0 : false
@@ -77,24 +74,26 @@ Item {
         property int  wsId:       1
         property bool isActive:   false
         property bool hasWindows: false
+        readonly property bool hovered: pointer.containsMouse
 
-        width:  isActive ? 28 : 20
-        height: 20
+        width:  isActive ? 30 : 22
+        height: 22
         radius: Colors.radiusSm
 
         color: isActive
             ? Colors.accent
-            : hoverHandler.hovered
+            : hovered
                 ? Colors.overlay
                 : "transparent"
 
         Behavior on color { ColorAnimation { duration: Colors.animFast } }
-        Behavior on width  { NumberAnimation { duration: Colors.animFast; easing.type: Easing.OutCubic } }
+        Behavior on width { NumberAnimation { duration: Colors.animFast; easing.type: Easing.OutCubic } }
 
-        // Número o punto
+        // El número SIEMPRE se muestra. El punto inferior solo indica
+        // que el workspace tiene ventanas abiertas.
         Text {
             anchors.centerIn: parent
-            text:  wsBtn.isActive ? wsBtn.wsId.toString() : (wsBtn.hasWindows ? "•" : wsBtn.wsId.toString())
+            text:           wsBtn.wsId.toString()
             font.family:    Colors.fontFamily
             font.pixelSize: Colors.fontSizeSm
             font.bold:      wsBtn.isActive
@@ -103,6 +102,8 @@ Item {
                 : wsBtn.hasWindows
                     ? Colors.text
                     : Colors.textMuted
+
+            Behavior on color { ColorAnimation { duration: Colors.animFast } }
         }
 
         // Indicador inferior para workspace con ventanas
@@ -121,17 +122,12 @@ Item {
             Behavior on width { NumberAnimation { duration: Colors.animFast } }
         }
 
-        HoverHandler { id: hoverHandler }
-
-        TapHandler {
-            onTapped: root.focusWorkspace(wsBtn.wsId)
-        }
-
-        // Scroll para cambiar workspace
-        WheelHandler {
-            onWheel: event => {
-                root.focusWorkspaceRelative(event.angleDelta.y > 0 ? -1 : 1)
-            }
+        MouseArea {
+            id: pointer
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.focusWorkspace(wsBtn.wsId)
         }
     }
 
@@ -139,26 +135,32 @@ Item {
     component LauncherButton: Rectangle {
         id: launchBtn
 
-        width:  22
-        height: 20
+        readonly property bool hovered: pointer.containsMouse
+
+        width:  28
+        height: 24
         radius: Colors.radiusSm
 
-        color: hoverLauncher.hovered ? Colors.overlay : "transparent"
+        color: hovered ? Colors.overlay : "transparent"
 
         Behavior on color { ColorAnimation { duration: Colors.animFast } }
 
         Text {
             anchors.centerIn: parent
             text:           "󰀻"
-            font.family:    Colors.fontFamily
-            font.pixelSize: Colors.iconSize
-            color:          hoverLauncher.hovered ? Colors.accent : Colors.textMuted
+            font.family:    Colors.iconFont
+            font.pixelSize: Colors.iconSize + 1
+            color:          launchBtn.hovered ? Colors.accent : Colors.textMuted
+
+            Behavior on color { ColorAnimation { duration: Colors.animFast } }
         }
 
-        HoverHandler { id: hoverLauncher }
-
-        TapHandler {
-            onTapped: Svc.Launcher.toggle()
+        MouseArea {
+            id: pointer
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Svc.Launcher.toggle()
         }
     }
 }

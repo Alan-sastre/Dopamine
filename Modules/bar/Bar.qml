@@ -51,6 +51,7 @@ PanelWindow {
 
         // Izquierda — workspaces
         LeftSection {
+            screen: bar.screen
             Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
             Layout.fillWidth: false
         }
