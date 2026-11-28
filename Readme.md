@@ -1,7 +1,7 @@
-<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.4.0</font></h1>
+<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.5.0</font></h1>
 
 
-<font size="3">**⚠️​Warning⚠️**: This version (0.4.0) is a work in progress and may not be fully functional.</font>
+<font size="3">**⚠️​Warning⚠️**: This version (0.5.0) is a work in progress and may not be fully functional.</font>
 
 Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to customize and extend, while providing a clean and modern interface.
 
@@ -16,17 +16,22 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - Native **PipeWire** volume control with an inline slider in the bar
 - System indicators: CPU, RAM and battery (UPower)
 - Application launcher with **fuzzy search**, keyboard navigation and empty state
-- Three bar styles: **integrated**, **floating** and **capsule**, at the top or bottom
+- Three bar styles: **integrated**, **floating** and **capsule**, at the top or bottom, plus **autohide**, optional reserved space, full/bare surface and a soft drop shadow
 - Full bar geometry control: outer horizontal/vertical margin, inner padding, height, opacity, border width and corner radius
-- **Drag-and-drop module editor**: move launcher, workspaces, clock, date, CPU, RAM, battery, volume and settings between left, centre and right
+- **Workspace styles**: numbers, dots, bars or rings, with per-monitor active state
+- **Chip styles**: icon or progress ring, with values always, on hover or never
+- **Quick layout presets**: island, grouped, spread, minimal and bezel
+- **Drag-and-drop module editor**: move launcher, workspaces, clock, date, CPU, RAM, battery, volume, media, notifications and settings between left, centre and right
 - **Wallpaper-adaptive palette**: sample the active wallpaper (`awww`, `swww` or `hyprpaper`) with ImageMagick and tint the bar, overlays and accents
-- **Dynamic island**: click the centre capsule to open a quick panel with time, date, system stats, volume and shortcuts
+- **Dynamic island**: the centre capsule opens a dynamic panel with calendar, system gauges, battery, audio, MPRIS media and SwayNC notifications
+- **Media and notification modules**: MPRIS playback controls in the island and SwayNC integration without replacing your notification daemon
 - Optional **desktop widgets**: a large clock and a system card that can be dragged and scaled over the wallpaper
+- Optional **rounded screen corners** for a softer bezel
 - Based on the Quickshell framework
 
 ## Quickstart
 
-Requirements: [Quickshell](https://quickshell.org) 0.3.2+, PipeWire, UPower and Hyprland. Wallpaper palette sync also needs ImageMagick (`magick` or `convert`) and a wallpaper daemon (`awww`, `swww` or `hyprpaper`); the rest of the shell works without them.
+Requirements: [Quickshell](https://quickshell.org) 0.3.2+, PipeWire, UPower and Hyprland. Wallpaper palette sync also needs ImageMagick (`magick` or `convert`) and a wallpaper daemon (`awww`, `swww` or `hyprpaper`). The media panel uses any MPRIS-compatible player. The notification panel integrates with SwayNC (`swaync-client`) and does not replace it; the rest of the shell works without these optional pieces.
 
 Run Dopamine directly from the repository:
 
@@ -53,8 +58,9 @@ qs -p ~/Documentos/Dopamine ipc call settings toggle
 The panel includes:
 
 - **Appearance**: theme, accent color, wallpaper palette sync, UI and monospace fonts, text scale and locale
-- **Bar**: integrated/floating/capsule style, top/bottom position, height, opacity, outer margin X/Y, inner padding, border width, radius, workspace count and separators
-- **Modules**: drag modules between left, centre and right, reorder them, hide them or reset the layout; enable and scale desktop widgets
+- **Bar**: integrated/floating/capsule style, top/bottom position, height, opacity, outer margin X/Y, inner padding, border width, radius, full/bare surface, autohide, reserved space, shadow, workspace count, workspace style, chip style/figure and separators
+- **Modules**: drag modules between left, centre and right, reorder them, hide them or reset the layout; media and notifications are available as bar modules; enable and scale desktop widgets
+- **Island**: enable the dynamic island, show/hide media and notifications, open the island, toggle SwayNC Do Not Disturb or open the SwayNC centre
 - **Launcher**: width, height, descriptions and fuzzy search
 - **Advanced**: open the config file/folder and restore defaults
 
@@ -80,6 +86,13 @@ qs -p ~/Documentos/Dopamine ipc call settings reset
 
 # Dynamic island
 qs -p ~/Documentos/Dopamine ipc call island toggle
+qs -p ~/Documentos/Dopamine ipc call island openPanel media
+qs -p ~/Documentos/Dopamine ipc call island panel clock
+
+# SwayNC notifications
+qs -p ~/Documentos/Dopamine ipc call notifications toggleDnd
+qs -p ~/Documentos/Dopamine ipc call notifications open
+qs -p ~/Documentos/Dopamine ipc call notifications clear
 
 # Wallpaper palette
 qs -p ~/Documentos/Dopamine ipc call wallpaper refresh
@@ -111,17 +124,20 @@ dopamine/
   │   ├── Audio.qml              # Native PipeWire volume
   │   ├── Clock.qml              # Localized date and time
   │   ├── Hyprland.qml           # Hyprland workspaces / windows
+  │   ├── Media.qml              # MPRIS player state and controls
+  │   ├── Notifications.qml      # SwayNC count, DND and actions
   │   ├── SystemInfo.qml         # CPU, RAM, battery
-  │   ├── UI.qml                 # Overlay state + launcher/settings IPC
+  │   ├── UI.qml                 # Overlay state + launcher/settings/island IPC
   │   ├── Launcher.qml           # Compatibility proxy for the launcher
   │   └── qmldir
   ├── Widgets/
   │   ├── Launcher.qml           # Application launcher overlay
   │   ├── SettingsPanel.qml      # Customization overlay
-  │   ├── DynamicIsland.qml      # Centre-capsule quick panel
+  │   ├── DynamicIsland.qml      # Dynamic island panels (home, clock, media…)
   │   ├── DesktopWidgets.qml     # Optional clock and system cards
+  │   ├── ScreenCorners.qml      # Optional rounded screen corners
   │   ├── controls/              # Toggle, Slider, Segmented, ModuleEditor…
-  │   ├── settings/              # Appearance, Bar, Modules, Launcher, Advanced
+  │   ├── settings/              # Appearance, Bar, Modules, Island, Launcher, Advanced
   │   └── qmldir
   └── Modules/
       └── bar/
@@ -134,6 +150,21 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.5.0
+
+- **Added** bar autohide with a thin reveal strip, optional reserved space, full/bare surface modes and a soft floating-bar shadow.
+- **Added** workspace styles: numbers, dots, bars and rings, keeping per-monitor active detection and always-visible numbers.
+- **Added** chip styles: icon or progress ring, with values shown always, on hover or never; CPU, RAM, battery and volume follow the same setting.
+- **Added** quick layout presets: island, grouped, spread, minimal and bezel.
+- **Added** optional rounded screen corners with a configurable radius.
+- **Added** a dynamic island with dedicated home, calendar, system, battery, audio, media and notification panels, animated height and back/close navigation.
+- **Added** MPRIS media support (`Services/Media.qml`): title, artist, album, cover, progress, play/pause, previous and next.
+- **Added** SwayNC integration (`Services/Notifications.qml`): active count, Do Not Disturb, open/close and clear actions without replacing the notification daemon.
+- **Added** media and notifications as bar modules.
+- **Added** an Island page to the settings panel for island visibility, media, notifications and quick SwayNC actions.
+- **Improved** volume display so the percentage can be hidden without losing the mute button or slider.
+- **Fixed** the dynamic island notification card overlapping its buttons.
 
 ### v0.4.0
 
@@ -199,17 +230,22 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 - Control de volumen nativo con **PipeWire** y slider integrado en la barra
 - Indicadores de sistema: CPU, RAM y batería (UPower)
 - Launcher de aplicaciones con **búsqueda difusa**, navegación por teclado y estado vacío
-- Tres estilos de barra: **integrada**, **flotante** y **cápsula**, arriba o abajo
+- Tres estilos de barra: **integrada**, **flotante** y **cápsula**, arriba o abajo, más **autoocultar**, espacio reservado opcional, superficie completa/desnuda y sombra suave
 - Control total de la geometría: margen exterior horizontal/vertical, padding interior, altura, opacidad, grosor del borde y radio de esquinas
-- **Editor de módulos drag-and-drop**: mueve launcher, workspaces, reloj, fecha, CPU, RAM, batería, volumen y ajustes entre izquierda, centro y derecha
+- **Estilos de workspaces**: números, puntos, barras o anillos, con detección del activo por monitor
+- **Estilos de indicadores**: icono o anillo de progreso, con cifras siempre, al pasar el puntero o nunca
+- **Layouts rápidos**: isla, agrupada, extendida, minimal y bisel
+- **Editor de módulos drag-and-drop**: mueve launcher, workspaces, reloj, fecha, CPU, RAM, batería, volumen, media, notificaciones y ajustes entre izquierda, centro y derecha
 - **Paleta adaptativa al wallpaper**: muestrea el fondo activo (`awww`, `swww` o `hyprpaper`) con ImageMagick y tiñe barra, overlays y acentos
-- **Dynamic island**: pulsa la cápsula central para abrir un panel rápido con hora, fecha, sistema, volumen y atajos
+- **Dynamic island**: la cápsula central abre un panel dinámico con calendario, sistema, batería, audio, media MPRIS y notificaciones de SwayNC
+- **Módulos de media y notificaciones**: controles MPRIS en la isla e integración con SwayNC sin reemplazar tu daemon de notificaciones
 - **Widgets de escritorio** opcionales: reloj grande y tarjeta de sistema que se pueden arrastrar y escalar sobre el fondo
+- **Esquinas de pantalla redondeadas** opcionales para un bisel más suave
 - Basado en el framework de Quickshell
 
 ## Inicio rápido
 
-Requisitos: [Quickshell](https://quickshell.org) 0.3.2+, PipeWire, UPower y Hyprland. La sincronización con el wallpaper también necesita ImageMagick (`magick` o `convert`) y un daemon de fondos (`awww`, `swww` o `hyprpaper`); el resto del shell funciona sin ellos.
+Requisitos: [Quickshell](https://quickshell.org) 0.3.2+, PipeWire, UPower y Hyprland. La sincronización con el wallpaper también necesita ImageMagick (`magick` o `convert`) y un daemon de fondos (`awww`, `swww` o `hyprpaper`). El panel de media usa cualquier reproductor compatible con MPRIS. El panel de notificaciones se integra con SwayNC (`swaync-client`) y no lo reemplaza; el resto del shell funciona sin estas piezas opcionales.
 
 Ejecuta Dopamine directamente desde el repositorio:
 
@@ -236,8 +272,9 @@ qs -p ~/Documentos/Dopamine ipc call settings toggle
 El panel incluye:
 
 - **Apariencia**: tema, color de acento, sincronización con el wallpaper, fuentes de interfaz y monoespaciada, escala de texto e idioma
-- **Barra**: estilo integrado/flotante/cápsula, posición arriba/abajo, altura, opacidad, margen exterior X/Y, padding interior, grosor del borde, radio, cantidad de workspaces y separadores
-- **Módulos**: arrastra módulos entre izquierda, centro y derecha, reordénalos, ocúltalos o restablece el layout; activa y escala los widgets de escritorio
+- **Barra**: estilo integrado/flotante/cápsula, posición arriba/abajo, altura, opacidad, margen exterior X/Y, padding interior, grosor del borde, radio, superficie completa/desnuda, autoocultar, espacio reservado, sombra, cantidad de workspaces, estilo de workspaces, estilo de indicadores y separadores
+- **Módulos**: arrastra módulos entre izquierda, centro y derecha, reordénalos, ocúltalos o restablece el layout; media y notificaciones están disponibles como módulos; activa y escala los widgets de escritorio
+- **Isla**: activa la isla dinámica, muestra u oculta media y notificaciones, abre la isla, alterna No molestar de SwayNC o abre su centro
 - **Launcher**: ancho, alto, descripciones y búsqueda difusa
 - **Avanzado**: abrir el archivo/carpeta de configuración y restablecer valores
 
@@ -263,6 +300,13 @@ qs -p ~/Documentos/Dopamine ipc call settings reset
 
 # Dynamic island
 qs -p ~/Documentos/Dopamine ipc call island toggle
+qs -p ~/Documentos/Dopamine ipc call island openPanel media
+qs -p ~/Documentos/Dopamine ipc call island panel clock
+
+# Notificaciones de SwayNC
+qs -p ~/Documentos/Dopamine ipc call notifications toggleDnd
+qs -p ~/Documentos/Dopamine ipc call notifications open
+qs -p ~/Documentos/Dopamine ipc call notifications clear
 
 # Paleta del wallpaper
 qs -p ~/Documentos/Dopamine ipc call wallpaper refresh
@@ -294,17 +338,20 @@ dopamine/
   │   ├── Audio.qml              # Volumen nativo con PipeWire
   │   ├── Clock.qml              # Fecha y hora localizadas
   │   ├── Hyprland.qml           # Workspaces / ventanas de Hyprland
+  │   ├── Media.qml              # Estado y controles MPRIS
+  │   ├── Notifications.qml      # Contador, DND y acciones de SwayNC
   │   ├── SystemInfo.qml         # CPU, RAM, batería
-  │   ├── UI.qml                 # Estado de overlays + IPC de launcher/ajustes
+  │   ├── UI.qml                 # Estado de overlays + IPC de launcher/ajustes/isla
   │   ├── Launcher.qml           # Proxy de compatibilidad del launcher
   │   └── qmldir
   ├── Widgets/
   │   ├── Launcher.qml           # Overlay del launcher de aplicaciones
   │   ├── SettingsPanel.qml      # Overlay de personalización
-  │   ├── DynamicIsland.qml      # Panel rápido de la cápsula central
+  │   ├── DynamicIsland.qml      # Paneles de la isla (inicio, reloj, media…)
   │   ├── DesktopWidgets.qml     # Reloj y sistema opcionales sobre el fondo
+  │   ├── ScreenCorners.qml      # Esquinas de pantalla redondeadas opcionales
   │   ├── controls/              # Toggle, Slider, Segmented, ModuleEditor…
-  │   ├── settings/              # Apariencia, Barra, Módulos, Launcher, Avanzado
+  │   ├── settings/              # Apariencia, Barra, Módulos, Isla, Launcher, Avanzado
   │   └── qmldir
   └── Modules/
       └── bar/
@@ -317,6 +364,21 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.5.0
+
+- **Añadido** autoocultar de la barra con una franja fina para revelarla, espacio reservado opcional, superficie completa/desnuda y sombra suave en barras flotantes.
+- **Añadidos** estilos de workspaces: números, puntos, barras y anillos, manteniendo la detección del activo por monitor y los números siempre visibles.
+- **Añadidos** estilos de indicadores: icono o anillo de progreso, con cifras siempre, al pasar el puntero o nunca; CPU, RAM, batería y volumen siguen el mismo ajuste.
+- **Añadidos** layouts rápidos: isla, agrupada, extendida, minimal y bisel.
+- **Añadidas** esquinas de pantalla redondeadas opcionales con radio configurable.
+- **Añadida** una isla dinámica con paneles de inicio, calendario, sistema, batería, audio, media y notificaciones, altura animada y navegación atrás/cerrar.
+- **Añadido** soporte MPRIS (`Services/Media.qml`): título, artista, álbum, carátula, progreso, play/pausa, anterior y siguiente.
+- **Añadida** integración con SwayNC (`Services/Notifications.qml`): contador activo, No molestar, abrir/cerrar y limpiar sin reemplazar el daemon de notificaciones.
+- **Añadidos** media y notificaciones como módulos de la barra.
+- **Añadida** una página Isla en el panel de ajustes para visibilidad, media, notificaciones y acciones rápidas de SwayNC.
+- **Mejorado** el volumen para poder ocultar el porcentaje sin perder el botón de mute ni el slider.
+- **Corregido** el solapamiento de la tarjeta de notificaciones de la isla con sus botones.
 
 ### v0.4.0
 
