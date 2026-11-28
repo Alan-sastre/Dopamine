@@ -8,13 +8,14 @@ import "../../Config"
 PanelWindow {
     id: bar
 
-    readonly property bool floating: Settings.barStyle === "floating"
+    readonly property bool floating: Settings.barStyle !== "integrated"
+    readonly property bool capsule:  Settings.barStyle === "capsule"
     readonly property bool atTop:    Settings.barPosition !== "bottom"
-    readonly property int contentMargin: floating
-        ? Colors.barMargin + Colors.spacingMd
-        : Colors.spacingMd
+    readonly property int marginX:   floating ? Colors.barMarginX : 0
+    readonly property int marginY:   floating ? Colors.barMarginY : 0
+    readonly property int contentMarginX: marginX + Colors.barPadding
 
-    implicitHeight: Colors.barHeight + (floating ? Colors.barMargin * 2 : 0)
+    implicitHeight: Colors.barHeight + (floating ? marginY * 2 : 0)
 
     anchors {
         top:    bar.atTop
@@ -35,30 +36,35 @@ PanelWindow {
     // ── Fondo ────────────────────────────────────────────────────
     Rectangle {
         id: background
-        anchors.fill:    parent
-        anchors.margins: bar.floating ? Colors.barMargin : 0
+        anchors.fill: parent
+        anchors.leftMargin:   bar.marginX
+        anchors.rightMargin:  bar.marginX
+        anchors.topMargin:    bar.marginY
+        anchors.bottomMargin: bar.marginY
 
         color:  Colors.bgTransparent
-        radius: bar.floating ? Colors.radiusLg : 0
-        border.width:  bar.floating ? 1 : 0
-        border.color:  Colors.border
+        radius: bar.floating
+            ? (bar.capsule ? height / 2 : Colors.barRadius)
+            : 0
+        border.width: bar.floating ? Colors.barBorderWidth : 0
+        border.color: Colors.border
 
         // Borde interior de la barra integrada (solo el lado que da
         // hacia las ventanas).
         Rectangle {
-            visible: !bar.floating && bar.atTop
+            visible: !bar.floating && bar.atTop && Colors.barBorderWidth > 0
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            height: 1
+            height: Colors.barBorderWidth
             color:  Colors.border
-            opacity: 0.55
+            opacity: 0.65
         }
 
         Rectangle {
-            visible: !bar.floating && !bar.atTop
+            visible: !bar.floating && !bar.atTop && Colors.barBorderWidth > 0
             anchors { left: parent.left; right: parent.right; top: parent.top }
-            height: 1
+            height: Colors.barBorderWidth
             color:  Colors.border
-            opacity: 0.55
+            opacity: 0.65
         }
     }
 
@@ -67,16 +73,17 @@ PanelWindow {
         screen: bar.screen
         anchors {
             left:           parent.left
-            leftMargin:     bar.contentMargin
+            leftMargin:     bar.contentMarginX
             verticalCenter: parent.verticalCenter
         }
         z: 1
     }
 
     RightSection {
+        screen: bar.screen
         anchors {
             right:          parent.right
-            rightMargin:    bar.contentMargin
+            rightMargin:    bar.contentMarginX
             verticalCenter: parent.verticalCenter
         }
         z: 1
@@ -85,8 +92,8 @@ PanelWindow {
     // El reloj se superpone al centro real de la pantalla, no al hueco
     // que queda entre las secciones laterales.
     CenterSection {
+        screen: bar.screen
         anchors.centerIn: parent
-        visible: Settings.showClock
         z: 2
     }
 }

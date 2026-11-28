@@ -1,0 +1,41 @@
+pragma Singleton
+import QtQuick
+
+// Catálogo de módulos que pueden vivir en la barra. El orden y el lado
+// se guardan en Settings.leftModules / centerModules / rightModules.
+QtObject {
+    id: root
+
+    readonly property var list: [
+        { id: "launcher",   label: "Launcher",   icon: "󰀻", description: "Abre la búsqueda de aplicaciones." },
+        { id: "workspaces", label: "Workspaces", icon: "󰕰", description: "Escritorios de Hyprland." },
+        { id: "clock",      label: "Reloj",      icon: "󰥔", description: "Hora principal." },
+        { id: "date",       label: "Fecha",      icon: "󰃭", description: "Fecha corta del día." },
+        { id: "time",       label: "Hora compacta", icon: "󰥔", description: "Hora secundaria opcional." },
+        { id: "cpu",        label: "CPU",        icon: "󰻠", description: "Uso del procesador." },
+        { id: "ram",        label: "RAM",        icon: "󰍛", description: "Uso de memoria." },
+        { id: "battery",    label: "Batería",    icon: "󰁹", description: "Estado de la batería." },
+        { id: "volume",     label: "Volumen",    icon: "󰕾", description: "Volumen y silencio de PipeWire." },
+        { id: "settings",   label: "Ajustes",    icon: "󰒓", description: "Abre este panel." }
+    ]
+
+    function info(id) {
+        for (const item of root.list)
+            if (item.id === id) return item
+        return null
+    }
+
+    function label(id) {
+        const item = root.info(id)
+        return item ? item.label : id
+    }
+
+    function icon(id) {
+        const item = root.info(id)
+        return item ? item.icon : "󰘳"
+    }
+
+    function exists(id) {
+        return root.info(id) !== null
+    }
+}

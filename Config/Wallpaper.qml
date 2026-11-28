@@ -1,0 +1,198 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Lee el wallpaper activo y extrae una paleta con ImageMagick.
+// Soporta awww, swww y hyprpaper; si no encuentra ninguno, se queda
+// con la paleta del tema seleccionado.
+Scope {
+    id: root
+
+    property string path: ""
+    property string source: ""
+    property bool ready: false
+    property bool isLight: false
+
+    property color bg:       "#1a1b26"
+    property color bgAlt:    "#16161e"
+    property color bgFloat:  "#1f2335"
+    property color surface:  "#24283b"
+    property color overlay:  "#292e42"
+    property color border:   "#3b4261"
+    property color accent:   "#7aa2f7"
+    property color accentAlt: "#bb9af7"
+    property color text:     "#c0caf5"
+    property color textMuted: "#7f8bb5"
+
+    property bool _extracting: false
+    property bool _usingConvert: false
+    property var _entries: []
+
+    // ── Consulta del wallpaper activo ───────────────────────────
+    Process {
+        id: query
+        command: ["sh", "-c",
+            "(awww query 2>/dev/null || swww query 2>/dev/null || hyprctl hyprpaper listactive 2>/dev/null || true)"]
+        stdout: StdioCollector {
+            onStreamFinished: root._parseQuery(text)
+        }
+    }
+
+    // ── Extracción de colores ───────────────────────────────────
+    Process {
+        id: extractor
+        command: []
+        stdout: StdioCollector {
+            onStreamFinished: root._parsePalette(text)
+        }
+        onExited: {
+            root._extracting = false
+            if (!root.ready && !root._usingConvert && root.path !== "") {
+                root._usingConvert = true
+                root._extract()
+            }
+        }
+    }
+
+    Timer {
+        interval: 4000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.refresh()
+    }
+
+    function refresh() {
+        if (!query.running) query.running = true
+    }
+
+    function _parseQuery(output) {
+        var found = ""
+        var src = ""
+
+        var awww = output.match(/currently displaying:\s*image:\s*(.+)$/m)
+        var swww = output.match(/image:\s*(\/.+)$/m)
+        var hypr = output.match(/=\s*(\/.+)$/m)
+
+        if (awww) { found = awww[1].trim(); src = "awww" }
+        else if (swww) { found = swww[1].trim(); src = "swww" }
+        else if (hypr) { found = hypr[1].trim(); src = "hyprpaper" }
+
+        if (found === "") return
+
+        if (found !== root.path) {
+            root.path = found
+            root.source = src
+            root.ready = false
+            root._usingConvert = false
+        }
+
+        // Reintenta si el wallpaper cambió o si la extracción falló.
+        if (!root.ready && !root._extracting) root._extract()
+    }
+
+    function _extract() {
+        if (root.path === "" || root._extracting) return
+        var tool = root._usingConvert ? "convert" : "magick"
+        extractor.command = [
+            tool, root.path,
+            "-resize", "90x90^", "-gravity", "center", "-extent", "90x90",
+            "-colors", "12", "-depth", "8", "-alpha", "off",
+            "-format", "%c", "histogram:info:"
+        ]
+        root._extracting = true
+        extractor.running = true
+    }
+
+    function _parsePalette(output) {
+        var entries = []
+        for (const line of output.split("\n")) {
+            var match = line.match(/^\s*(\d+):\s*\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d+))?\)/)
+            if (!match) continue
+            entries.push({
+                count: parseInt(match[1]),
+                color: Qt.rgba(parseInt(match[2]) / 255,
+                               parseInt(match[3]) / 255,
+                               parseInt(match[4]) / 255, 1)
+            })
+        }
+        if (entries.length === 0) {
+            root.ready = false
+            return
+        }
+
+        entries.sort((a, b) => b.count - a.count)
+        root._entries = entries
+
+        const dominant = entries[0].color
+        const ink = Qt.rgba(0.025, 0.03, 0.045, 1)
+        const paper = Qt.rgba(0.96, 0.97, 1.0, 1)
+
+        const base = root._mix(dominant, ink, 0.82)
+        root.bg = base
+        root.bgAlt = root._mix(base, ink, 0.22)
+        root.bgFloat = root._mix(base, paper, 0.07)
+        root.surface = root._mix(base, paper, 0.13)
+        root.overlay = root._mix(base, paper, 0.19)
+
+        // Acento: el color más vivo y presente del wallpaper.
+        var best = null
+        var second = null
+        for (const entry of entries) {
+            const c = entry.color
+            if (c.hsvSaturation < 0.18 || c.hsvValue < 0.25) continue
+            const score = Math.pow(entry.count, 0.34)
+                        * Math.pow(c.hsvSaturation, 1.3)
+                        * Math.pow(c.hsvValue, 0.2)
+            if (best === null || score > best.score) {
+                second = best
+                best = { color: c, score: score }
+            } else if (second === null || score > second.score) {
+                second = { color: c, score: score }
+            }
+        }
+
+        if (best !== null) {
+            var picked = second !== null
+                ? root._mix(best.color, second.color, 0.28)
+                : best.color
+            const h = picked.hsvHue
+            const s = Math.max(0.38, Math.min(0.92, picked.hsvSaturation))
+            const v = Math.max(0.70, Math.min(1.0, picked.hsvValue))
+            root.accent = Qt.hsva(h, s, v, 1)
+            root.accentAlt = Qt.hsva((h + 0.09) % 1.0, s * 0.86, v, 1)
+        }
+
+        root.border = root._mix(base, root.accent, 0.32)
+        root.text = "#f1f4ff"
+        root.textMuted = root._mix(root.text, root.bg, 0.42)
+
+        var luma = 0
+        var total = 0
+        for (const entry of entries) {
+            const c = entry.color
+            luma += (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * entry.count
+            total += entry.count
+        }
+        root.isLight = total > 0 && (luma / total) > 0.62
+
+        root.ready = true
+    }
+
+    function _mix(a, b, t) {
+        return Qt.rgba(
+            a.r * (1 - t) + b.r * t,
+            a.g * (1 - t) + b.g * t,
+            a.b * (1 - t) + b.b * t,
+            1)
+    }
+
+    // ── IPC para probar la sincronización ──────────────────────
+    property var ipc: IpcHandler {
+        target: "wallpaper"
+        function refresh(): void { root.refresh() }
+    }
+
+    Component.onCompleted: refresh()
+}

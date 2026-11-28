@@ -28,6 +28,65 @@ Column {
         }
     }
 
+    SectionTitle { text: "Fondo de pantalla" }
+
+    SettingRow {
+        width: root.width
+        title: "Sincronizar con el wallpaper"
+        description: "Extrae la paleta del fondo activo y la aplica a toda la shell."
+
+        Toggle {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.wallpaperSync
+            onToggled: value => {
+                Settings.wallpaperSync = value
+                if (value) Wallpaper.refresh()
+            }
+        }
+    }
+
+    Row {
+        width: root.width
+        spacing: 10
+
+        ActionButton {
+            text: "Extraer ahora"
+            icon: "󰑐"
+            onClicked: Wallpaper.refresh()
+        }
+
+        Rectangle {
+            width: 28
+            height: 28
+            radius: 14
+            color: Wallpaper.ready ? Wallpaper.accent : Colors.surface
+            border.width: 1
+            border.color: Colors.border
+        }
+
+        Rectangle {
+            width: 28
+            height: 28
+            radius: 14
+            color: Wallpaper.ready ? Wallpaper.bg : Colors.bg
+            border.width: 1
+            border.color: Colors.border
+        }
+
+        Text {
+            width: parent.width - 100
+            anchors.verticalCenter: parent.verticalCenter
+            text: Wallpaper.ready
+                ? (Wallpaper.path.split("/").pop() + " · " + Wallpaper.source)
+                : "Sin wallpaper detectado (awww, swww o hyprpaper)"
+            color: Colors.textMuted
+            font.family: Colors.fontFamily
+            font.pixelSize: Colors.fontSizeXs
+            elide: Text.ElideMiddle
+        }
+    }
+
     SectionTitle { text: "Color de acento" }
 
     Row {

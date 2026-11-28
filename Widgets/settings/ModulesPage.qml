@@ -1,4 +1,5 @@
 import QtQuick
+import "."
 import "../../Config"
 import "../controls"
 
@@ -8,134 +9,113 @@ Column {
     width: parent ? parent.width : 0
     spacing: 12
 
-    SectionTitle { text: "Elementos de la barra" }
-
-    SettingRow {
-        width: root.width
-        title: "Botón del launcher"
-        description: "Abre la búsqueda de aplicaciones desde la izquierda."
-
-        Toggle {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: Settings.showLauncherButton
-            onToggled: value => Settings.showLauncherButton = value
-        }
-    }
-
-    SettingRow {
-        width: root.width
-        title: "Workspaces"
-        description: "Números de escritorio y actividad de Hyprland."
-
-        Toggle {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: Settings.showWorkspaces
-            onToggled: value => Settings.showWorkspaces = value
-        }
-    }
-
-    SettingRow {
-        width: root.width
-        title: "Reloj"
-        description: "Hora principal en el centro de la barra."
-
-        Toggle {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: Settings.showClock
-            onToggled: value => Settings.showClock = value
-        }
-    }
-
-    SettingRow {
-        width: root.width
-        title: "Fecha"
-        description: "Fecha corta junto al reloj."
-
-        Toggle {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: Settings.showDate
-            onToggled: value => Settings.showDate = value
-        }
-    }
-
-    SettingRow {
-        width: root.width
-        title: "CPU"
-        description: "Uso del procesador."
-
-        Toggle {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: Settings.showCpu
-            onToggled: value => Settings.showCpu = value
-        }
-    }
-
-    SettingRow {
-        width: root.width
-        title: "RAM"
-        description: "Uso de memoria."
-
-        Toggle {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: Settings.showRam
-            onToggled: value => Settings.showRam = value
-        }
-    }
-
-    SettingRow {
-        width: root.width
-        title: "Batería"
-        description: "Solo aparece si el equipo tiene batería."
-
-        Toggle {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: Settings.showBattery
-            onToggled: value => Settings.showBattery = value
-        }
-    }
-
-    SettingRow {
-        width: root.width
-        title: "Volumen"
-        description: "Icono, porcentaje y slider de PipeWire."
-
-        Toggle {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: Settings.showVolume
-            onToggled: value => Settings.showVolume = value
-        }
-    }
-
-    SettingRow {
-        width: root.width
-        title: "Hora a la derecha"
-        description: "Muestra una segunda hora compacta antes de los ajustes."
-
-        Toggle {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: Settings.showTimeRight
-            onToggled: value => Settings.showTimeRight = value
-        }
-    }
-
-    SectionTitle { text: "Próximamente" }
+    SectionTitle { text: "Editor de módulos" }
 
     Text {
         width: root.width
-        text: "Los widgets se podrán agregar a la barra desde este panel. La base ya está preparada para módulos independientes."
+        text: "Arrastra los módulos a la columna donde quieras verlos. Puedes ocultar uno sin quitarlo de la barra, o devolverlo a la bandeja inferior para colocarlo después."
         color: Colors.textMuted
         font.family: Colors.fontUi
         font.pixelSize: Colors.fontSizeSm
         wrapMode: Text.WordWrap
         lineHeight: 1.25
+    }
+
+    ModuleEditor {
+        width: root.width
+    }
+
+    SectionTitle { text: "Visibilidad" }
+
+    Text {
+        width: root.width
+        text: "El ojo de cada chip controla si el módulo se dibuja en la barra. Los módulos ocultos siguen guardando su posición para que puedas recuperarlos con un clic."
+        color: Colors.textMuted
+        font.family: Colors.fontUi
+        font.pixelSize: Colors.fontSizeSm
+        wrapMode: Text.WordWrap
+        lineHeight: 1.25
+    }
+
+    SectionTitle { text: "Widgets de escritorio" }
+
+    SettingRow {
+        width: root.width
+        title: "Mostrar widgets"
+        description: "Coloca el reloj y el estado del sistema directamente sobre el fondo."
+
+        Toggle {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.desktopWidgetsEnabled
+            onToggled: value => Settings.desktopWidgetsEnabled = value
+        }
+    }
+
+    SettingRow {
+        width: root.width
+        title: "Reloj grande"
+        description: "Hora y fecha completas en una tarjeta."
+
+        Toggle {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.desktopClockEnabled
+            onToggled: value => Settings.desktopClockEnabled = value
+        }
+    }
+
+    SettingRow {
+        width: root.width
+        title: "Estado del sistema"
+        description: "CPU, RAM y batería en una tarjeta."
+
+        Toggle {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.desktopSystemEnabled
+            onToggled: value => Settings.desktopSystemEnabled = value
+        }
+    }
+
+    SettingRow {
+        width: root.width
+        title: "Escala"
+        description: "Tamaño de las tarjetas del escritorio."
+
+        Slider {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: 260
+            from: 0.6
+            to: 1.6
+            step: 0.05
+            decimals: 1
+            suffix: "×"
+            value: Settings.desktopWidgetsScale
+            onMoved: value => Settings.desktopWidgetsScale = value
+        }
+    }
+
+    Text {
+        width: root.width
+        text: "Con los widgets activos, arrastra las tarjetas sobre el escritorio para colocarlas donde quieras. Su posición se guarda automáticamente."
+        color: Colors.textSubtle
+        font.family: Colors.fontUi
+        font.pixelSize: Colors.fontSizeXs
+        wrapMode: Text.WordWrap
+        lineHeight: 1.25
+        topPadding: 4
+    }
+
+    Text {
+        width: root.width
+        text: "Próximamente: widgets adicionales y módulos de terceros se podrán arrastrar desde esta misma bandeja."
+        color: Colors.textSubtle
+        font.family: Colors.fontUi
+        font.pixelSize: Colors.fontSizeXs
+        wrapMode: Text.WordWrap
+        lineHeight: 1.25
+        topPadding: 4
     }
 }

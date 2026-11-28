@@ -1,74 +1,62 @@
 import QtQuick
-import Quickshell
 import "../../Config"
 import "../../Services" as Svc
 
-// Sección central — reloj + fecha. Su ancho no cambia al hacer hover.
+// Sección central — los módulos centrales viven dentro de una cápsula
+// interactiva: la "isla" de Dopamine.
 Item {
     id: root
 
-    implicitWidth:  clockRow.implicitWidth + Colors.spacingLg * 2
+    property var screen: null
+
+    readonly property bool island: Settings.islandEnabled
+    readonly property bool hasContent: centerRow.implicitWidth > 0
+    readonly property bool hovered: islandPointer.containsMouse
+
+    implicitWidth: root.island && root.hasContent
+        ? centerRow.implicitWidth + Colors.spacingLg * 2
+        : centerRow.implicitWidth
     implicitHeight: Colors.barHeight
 
-    property var clock: Svc.Clock
+    Rectangle {
+        id: islandBackground
+        anchors.centerIn: parent
+        width:  Math.min(parent.width, centerRow.implicitWidth + Colors.spacingLg * 2)
+        height: Math.min(Colors.barHeight - 4, 30)
+        radius: height / 2
+        visible: root.island && root.hasContent
+
+        color: root.hovered ? Colors.overlay : Colors.surface
+        border.width: Colors.barBorderWidth > 0 ? 1 : 0
+        border.color: root.hovered ? Colors.accent : Colors.border
+        opacity: 0.92
+
+        Behavior on color { ColorAnimation { duration: Colors.animFast } }
+        Behavior on border.color { ColorAnimation { duration: Colors.animFast } }
+    }
+
+    MouseArea {
+        id: islandPointer
+        anchors.fill: islandBackground
+        enabled: root.island && root.hasContent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: Svc.UI.toggleIsland()
+    }
 
     Row {
-        id: clockRow
+        id: centerRow
         anchors.centerIn: parent
         spacing: Colors.spacingSm
 
-        // Hora principal
-        Text {
-            id: timeText
-            anchors.verticalCenter: parent.verticalCenter
-            text:           clock.timeShort
-            font.family:    Colors.fontFamily
-            font.pixelSize: Colors.fontSizeLg
-            font.bold:      true
-            color:          hoverHandler.hovered ? Colors.accent : Colors.text
+        Repeater {
+            model: Settings.modulesFor("center")
 
-            Behavior on color { ColorAnimation { duration: Colors.animFast } }
+            delegate: BarModule {
+                required property var modelData
+                moduleId: modelData
+                screen: root.screen
+            }
         }
-
-        // Separador
-        Rectangle {
-            visible: Settings.showDate
-            anchors.verticalCenter: parent.verticalCenter
-            width:   1
-            height:  14
-            color:   Colors.border
-            opacity: 0.6
-        }
-
-        // Fecha corta: siempre el mismo texto para no mover el layout.
-        Text {
-            id: dateText
-            visible: Settings.showDate
-            anchors.verticalCenter: parent.verticalCenter
-            text:           clock.dateShort
-            font.family:    Colors.fontUi
-            font.pixelSize: Colors.fontSizeSm
-            color:          hoverHandler.hovered ? Colors.accentAlt : Colors.textMuted
-
-            Behavior on color { ColorAnimation { duration: Colors.animFast } }
-        }
-    }
-
-    // Fondo sutil al hacer hover
-    Rectangle {
-        anchors.centerIn: parent
-        width:   clockRow.implicitWidth + Colors.spacingMd * 2
-        height:  Colors.barHeight - 8
-        radius:  Colors.radiusSm
-        color:   Colors.surface
-        opacity: hoverHandler.hovered ? 0.7 : 0
-        z:       -1
-
-        Behavior on opacity { NumberAnimation { duration: Colors.animFast } }
-    }
-
-    HoverHandler {
-        id: hoverHandler
-        cursorShape: Qt.PointingHandCursor
     }
 }

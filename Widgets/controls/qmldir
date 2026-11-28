@@ -7,3 +7,4 @@ SettingRow   1.0 SettingRow.qml
 SectionTitle 1.0 SectionTitle.qml
 ThemeCard    1.0 ThemeCard.qml
 ActionButton 1.0 ActionButton.qml
+ModuleEditor 1.0 ModuleEditor.qml

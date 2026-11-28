@@ -11,6 +11,7 @@ Scope {
 
     property bool launcherOpen: false
     property bool settingsOpen: false
+    property bool islandOpen: false
     property string settingsPage: "appearance"
 
     // ── Launcher ─────────────────────────────────────────────────
@@ -20,12 +21,14 @@ Scope {
         } else {
             root.launcherOpen = true
             root.settingsOpen = false
+            root.islandOpen = false
         }
     }
 
     function showLauncher(): void {
         root.launcherOpen = true
         root.settingsOpen = false
+        root.islandOpen = false
     }
 
     function closeLauncher(): void {
@@ -39,24 +42,56 @@ Scope {
         } else {
             root.settingsOpen = true
             root.launcherOpen = false
+            root.islandOpen = false
         }
     }
 
     function showSettings(): void {
         root.settingsOpen = true
         root.launcherOpen = false
+        root.islandOpen = false
     }
 
     function closeSettings(): void {
         root.settingsOpen = false
     }
 
-    function closeAll(): void {
+    // ── Isla central ─────────────────────────────────────────────
+    function toggleIsland(): void {
+        if (root.islandOpen) {
+            root.islandOpen = false
+        } else {
+            root.islandOpen = true
+            root.launcherOpen = false
+            root.settingsOpen = false
+        }
+    }
+
+    function showIsland(): void {
+        root.islandOpen = true
         root.launcherOpen = false
         root.settingsOpen = false
     }
 
+    function closeIsland(): void {
+        root.islandOpen = false
+    }
+
+    function closeAll(): void {
+        root.launcherOpen = false
+        root.settingsOpen = false
+        root.islandOpen = false
+    }
+
     // ── IPC ──────────────────────────────────────────────────────
+    property var islandIpc: IpcHandler {
+        target: "island"
+
+        function toggle(): void { root.toggleIsland() }
+        function open(): void { root.showIsland() }
+        function close(): void { root.closeIsland() }
+    }
+
     property var launcherIpc: IpcHandler {
         target: "launcher"
 
@@ -83,6 +118,15 @@ Scope {
         function page(name: string): void {
             root.settingsPage = name
             root.showSettings()
+        }
+
+        function setWallpaperSync(enabled: bool): void {
+            Cfg.Settings.wallpaperSync = enabled
+            if (enabled) Cfg.Wallpaper.refresh()
+        }
+
+        function setDesktopWidgets(enabled: bool): void {
+            Cfg.Settings.desktopWidgetsEnabled = enabled
         }
 
         function reset(): void {

@@ -13,14 +13,15 @@ Column {
     SettingRow {
         width: root.width
         title: "Estilo de la barra"
-        description: "Integrada a los bordes o flotante con esquinas redondeadas."
+        description: "Integrada a los bordes, flotante o cápsula."
 
         Segmented {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             options: [
                 { value: "integrated", label: "Integrada" },
-                { value: "floating", label: "Flotante" }
+                { value: "floating", label: "Flotante" },
+                { value: "capsule", label: "Cápsula" }
             ]
             current: Settings.barStyle
             onSelected: value => Settings.barStyle = value
@@ -80,33 +81,103 @@ Column {
         }
     }
 
+    SectionTitle { text: "Márgenes y borde" }
+
     SettingRow {
         width: root.width
-        title: "Margen flotante"
-        description: "Separación con los bordes cuando el estilo es flotante."
+        title: "Margen exterior horizontal"
+        description: "Separación lateral entre la barra y la pantalla."
 
         Slider {
             width: parent.width
             anchors.verticalCenter: parent.verticalCenter
             from: 0
-            to: 24
+            to: 40
             step: 1
-            value: Settings.barMargin
+            value: Settings.effectiveBarMarginX
             suffix: " px"
-            onMoved: value => Settings.barMargin = Math.round(value)
+            onMoved: value => Settings.barMarginX = Math.round(value)
         }
     }
 
     SettingRow {
         width: root.width
-        title: "Radio de las esquinas"
-        description: "Redondeo de barras, menús y tarjetas."
+        title: "Margen exterior vertical"
+        description: "Separación superior o inferior de la barra."
 
         Slider {
             width: parent.width
             anchors.verticalCenter: parent.verticalCenter
             from: 0
-            to: 20
+            to: 40
+            step: 1
+            value: Settings.effectiveBarMarginY
+            suffix: " px"
+            onMoved: value => Settings.barMarginY = Math.round(value)
+        }
+    }
+
+    SettingRow {
+        width: root.width
+        title: "Padding interior"
+        description: "Espacio entre los módulos y el borde de la barra."
+
+        Slider {
+            width: parent.width
+            anchors.verticalCenter: parent.verticalCenter
+            from: 0
+            to: 32
+            step: 1
+            value: Settings.barPadding
+            suffix: " px"
+            onMoved: value => Settings.barPadding = Math.round(value)
+        }
+    }
+
+    SettingRow {
+        width: root.width
+        title: "Grosor del borde"
+        description: "Borde de la barra flotante o línea interior de la integrada."
+
+        Slider {
+            width: parent.width
+            anchors.verticalCenter: parent.verticalCenter
+            from: 0
+            to: 4
+            step: 1
+            value: Settings.barBorderWidth
+            suffix: " px"
+            onMoved: value => Settings.barBorderWidth = Math.round(value)
+        }
+    }
+
+    SettingRow {
+        width: root.width
+        title: "Radio de la barra"
+        description: "Redondeo de la superficie de la barra."
+
+        Slider {
+            width: parent.width
+            anchors.verticalCenter: parent.verticalCenter
+            from: 0
+            to: 28
+            step: 1
+            value: Settings.barRadius
+            suffix: " px"
+            onMoved: value => Settings.barRadius = Math.round(value)
+        }
+    }
+
+    SettingRow {
+        width: root.width
+        title: "Radio de tarjetas y paneles"
+        description: "Redondeo de ajustes, launcher y menús."
+
+        Slider {
+            width: parent.width
+            anchors.verticalCenter: parent.verticalCenter
+            from: 0
+            to: 28
             step: 1
             value: Settings.radius
             suffix: " px"
@@ -127,6 +198,19 @@ Column {
             step: 1
             value: Settings.workspaceCount
             onMoved: value => Settings.workspaceCount = Math.round(value)
+        }
+    }
+
+    SettingRow {
+        width: root.width
+        title: "Isla central"
+        description: "El reloj central se convierte en una cápsula interactiva."
+
+        Toggle {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.islandEnabled
+            onToggled: value => Settings.islandEnabled = value
         }
     }
 

@@ -21,9 +21,22 @@ ShellRoot {
         }
     }
 
+    // Widgets de escritorio, una instancia por monitor
+    Variants {
+        model: Quickshell.screens
+
+        DesktopWidgets {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
     // Launcher de aplicaciones (una sola instancia, sobre el monitor enfocado)
     Launcher {}
 
     // Panel de personalización (una sola instancia, sobre el monitor enfocado)
     SettingsPanel {}
+
+    // Isla central expandida (información y acciones rápidas)
+    DynamicIsland {}
 }

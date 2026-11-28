@@ -1,6 +1,7 @@
 module Modules.bar
 
 Bar             1.0 Bar.qml
+BarModule       1.0 BarModule.qml
 LeftSection     1.0 LeftSection.qml
 CenterSection   1.0 CenterSection.qml
 RightSection    1.0 RightSection.qml

@@ -2,4 +2,6 @@ module Config
 
 singleton Settings 1.0 Settings.qml
 singleton Themes   1.0 Themes.qml
+singleton Modules  1.0 Modules.qml
+singleton Wallpaper 1.0 Wallpaper.qml
 singleton Colors   1.0 Colors.qml

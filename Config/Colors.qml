@@ -8,24 +8,34 @@ QtObject {
 
     readonly property var palette: Themes.get(Settings.theme)
 
-    // ── Colores base ────────────────────────────────────────────
-    readonly property color bg:          palette.bg
-    readonly property color bgAlt:       palette.bgAlt
-    readonly property color bgFloat:     palette.bgFloat
-    readonly property color surface:     palette.surface
-    readonly property color overlay:     palette.overlay
+    // Cuando la sincronización está activa y hay una paleta válida,
+    // las superficies y el acento salen del wallpaper activo.
+    readonly property bool wallpaperActive: Settings.wallpaperSync && Wallpaper.ready
 
-    readonly property color border:      palette.border
-    readonly property color borderFocus: Settings.accent !== "" ? Settings.accent : palette.borderFocus
+    // ── Colores base ────────────────────────────────────────────
+    readonly property color bg:          wallpaperActive ? Wallpaper.bg : palette.bg
+    readonly property color bgAlt:       wallpaperActive ? Wallpaper.bgAlt : palette.bgAlt
+    readonly property color bgFloat:     wallpaperActive ? Wallpaper.bgFloat : palette.bgFloat
+    readonly property color surface:     wallpaperActive ? Wallpaper.surface : palette.surface
+    readonly property color overlay:     wallpaperActive ? Wallpaper.overlay : palette.overlay
+
+    readonly property color border:      wallpaperActive ? Wallpaper.border : palette.border
+    readonly property color borderFocus: Settings.accent !== ""
+        ? Settings.accent
+        : wallpaperActive ? Wallpaper.accent : palette.borderFocus
 
     // ── Texto ────────────────────────────────────────────────────
-    readonly property color text:        palette.text
-    readonly property color textMuted:   palette.textMuted
-    readonly property color textSubtle:  palette.textSubtle
+    readonly property color text:        wallpaperActive ? Wallpaper.text : palette.text
+    readonly property color textMuted:   wallpaperActive ? Wallpaper.textMuted : palette.textMuted
+    readonly property color textSubtle:  wallpaperActive
+        ? Qt.rgba(Wallpaper.textMuted.r, Wallpaper.textMuted.g, Wallpaper.textMuted.b, 0.62)
+        : palette.textSubtle
 
     // ── Acentos ─────────────────────────────────────────────────
-    readonly property color accent:      Settings.accent !== "" ? Settings.accent : palette.accent
-    readonly property color accentAlt:   palette.accentAlt
+    readonly property color accent:      Settings.accent !== ""
+        ? Settings.accent
+        : wallpaperActive ? Wallpaper.accent : palette.accent
+    readonly property color accentAlt:   wallpaperActive ? Wallpaper.accentAlt : palette.accentAlt
     readonly property color green:       palette.green
     readonly property color yellow:      palette.yellow
     readonly property color orange:      palette.orange
@@ -50,11 +60,16 @@ QtObject {
     readonly property int fontSizeXxl: Math.max(16, Math.round(20 * Settings.fontScale))
 
     // ── Geometría ────────────────────────────────────────────────
-    readonly property int barHeight: Settings.barHeight
-    readonly property int barMargin: Settings.barMargin
-    readonly property int radius:    Settings.radius
-    readonly property int radiusSm:  Math.max(2, Math.round(Settings.radius * 0.5))
-    readonly property int radiusLg:  Settings.radius + 4
+    readonly property int barHeight:      Settings.barHeight
+    readonly property int barMargin:      Settings.effectiveBarMarginX
+    readonly property int barMarginX:     Settings.effectiveBarMarginX
+    readonly property int barMarginY:     Settings.effectiveBarMarginY
+    readonly property int barPadding:     Math.max(0, Settings.barPadding)
+    readonly property int barBorderWidth: Math.max(0, Settings.barBorderWidth)
+    readonly property int barRadius:      Math.max(0, Settings.barRadius)
+    readonly property int radius:         Settings.radius
+    readonly property int radiusSm:       Math.max(2, Math.round(Settings.radius * 0.5))
+    readonly property int radiusLg:       Settings.radius + 4
 
     readonly property int spacingXs: 4
     readonly property int spacingSm: 8
