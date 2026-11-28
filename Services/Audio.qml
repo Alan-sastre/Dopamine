@@ -1,97 +1,56 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Io
+import Quickshell.Services.Pipewire
 
-// Servicio de audio — lee y controla volumen/mute via pactl (PipeWire compatible)
-QtObject {
+// Servicio de audio — usa PipeWire nativo de Quickshell.
+// A diferencia de pactl por polling, los cambios de volumen son inmediatos
+// y el estado se mantiene sincronizado con el sink por defecto.
+Scope {
     id: root
 
-    // ── Estado ───────────────────────────────────────────────────
-    property int  volume:  50      // 0-100
-    property bool muted:   false
+    readonly property var sink: Pipewire.defaultAudioSink
+    readonly property bool ready: root.sink ? root.sink.ready : false
+
+    readonly property bool muted: root.ready ? root.sink.audio.muted : false
+    readonly property real volumeRatio: root.ready ? root.sink.audio.volume : 0
+    readonly property int volume: Math.round(root.volumeRatio * 100)
+
+    readonly property string sinkName: root.sink
+        ? (root.sink.description || root.sink.nickname || root.sink.name || "")
+        : ""
 
     // Icono según volumen y estado mute
     readonly property string icon: {
-        if (muted || volume === 0) return "󰝟"
-        if (volume < 34)           return "󰕿"
-        if (volume < 67)           return "󰖀"
+        if (!root.ready || root.muted || root.volume === 0) return "󰝟"
+        if (root.volume < 34) return "󰕿"
+        if (root.volume < 67) return "󰖀"
         return "󰕾"
     }
 
-    // ── Leer volumen al iniciar y periódicamente ─────────────────
-    property var pollTimer: Timer {
-        interval: 2000
-        running:  true
-        repeat:   true
-        onTriggered: root.refresh()
-    }
-
-    // Proceso para leer el volumen del sink por defecto
-    property var readerProcess: Process {
-        id: volumeReader
-        command: ["pactl", "get-sink-volume", "@DEFAULT_SINK@"]
-        running: false
-        stdout: SplitParser {
-            onRead: data => root._parseVolume(data)
-        }
-    }
-
-    property var muteReaderProcess: Process {
-        id: muteReader
-        command: ["pactl", "get-sink-mute", "@DEFAULT_SINK@"]
-        running: false
-        stdout: SplitParser {
-            onRead: data => root._parseMute(data)
-        }
-    }
-
-    // ── Proceso para modificar volumen/mute ──────────────────────
-    property var writerProcess: Process {
-        id: volumeWriter
-        running: false
-        onExited: root.refresh()
+    // Necesario para que el nodo exponga sus propiedades de audio.
+    PwObjectTracker {
+        objects: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : []
     }
 
     // ── API pública ──────────────────────────────────────────────
-
-    function refresh() {
-        volumeReader.running = true
-        muteReader.running   = true
+    function setVolume(value): void {
+        if (!root.ready) return
+        const ratio = Math.max(0, Math.min(1, value / 100))
+        root.sink.audio.muted = false
+        root.sink.audio.volume = ratio
     }
 
-    function setVolume(val) {
-        val = Math.max(0, Math.min(100, val))
-        volumeWriter.command = ["pactl", "set-sink-volume", "@DEFAULT_SINK@", val + "%"]
-        volumeWriter.running = true
+    function increaseVolume(step): void {
+        root.setVolume(root.volume + (step ?? 5))
     }
 
-    function increaseVolume(step) {
-        setVolume(volume + (step ?? 5))
+    function decreaseVolume(step): void {
+        root.setVolume(root.volume - (step ?? 5))
     }
 
-    function decreaseVolume(step) {
-        setVolume(volume - (step ?? 5))
+    function toggleMute(): void {
+        if (!root.ready) return
+        root.sink.audio.muted = !root.sink.audio.muted
     }
-
-    function toggleMute() {
-        volumeWriter.command = ["pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"]
-        volumeWriter.running = true
-    }
-
-    // ── Parsers internos ─────────────────────────────────────────
-
-    function _parseVolume(line) {
-        // Salida típica: "Volume: front-left: 65536 / 100% / 0.00 dB, ..."
-        const match = line.match(/(\d+)%/)
-        if (match) root.volume = parseInt(match[1])
-    }
-
-    function _parseMute(line) {
-        // Salida típica: "Mute: yes" o "Mute: no"
-        root.muted = line.includes("yes")
-    }
-
-    // Leer al arrancar
-    Component.onCompleted: refresh()
 }
