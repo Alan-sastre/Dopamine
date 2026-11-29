@@ -13,17 +13,17 @@ Item {
     default property alias content: slot.data
 
     implicitWidth:  460
-    implicitHeight: Math.max(52, textColumn.implicitHeight) + 20
+    implicitHeight: Math.max(54, textColumn.implicitHeight) + 28
 
     RowLayout {
         anchors.fill: parent
-        spacing: 48
+        spacing: 58
 
         ColumnLayout {
             id: textColumn
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            spacing: 4
+            spacing: 5
 
             Text {
                 text:           root.title
@@ -41,6 +41,7 @@ Item {
                 font.family:    Colors.fontUi
                 font.pixelSize: Colors.fontSizeSm
                 wrapMode:       Text.WordWrap
+                lineHeight:     1.25
                 Layout.fillWidth: true
             }
         }

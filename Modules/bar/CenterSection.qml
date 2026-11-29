@@ -52,7 +52,6 @@ Item {
         id: centerRow
         anchors.centerIn: parent
         spacing: Colors.spacingSm
-        enabled: false
 
         Repeater {
             model: Settings.modulesFor("center")

@@ -101,8 +101,8 @@ PanelWindow {
     Rectangle {
         id: panel
 
-        width:  Math.min(1040, parent.width  - 72)
-        height: Math.min(760, parent.height - 72)
+        width:  Math.min(1080, parent.width  - 72)
+        height: Math.min(800, parent.height - 72)
 
         anchors.centerIn: parent
         radius:       Colors.radiusLg
@@ -121,7 +121,7 @@ PanelWindow {
             // ── Barra lateral ────────────────────────────────────
             Rectangle {
                 id: sidebar
-                width:  238
+                width:  248
                 height: parent.height
                 color:  Colors.bgAlt
 
@@ -131,9 +131,9 @@ PanelWindow {
                         top:   parent.top
                         left:  parent.left
                         right: parent.right
-                        margins: 22
+                        margins: 24
                     }
-                    spacing: 6
+                    spacing: 7
 
                     Row {
                         width:  parent.width
@@ -282,7 +282,7 @@ PanelWindow {
                         top:   parent.top
                         left:  parent.left
                         right: parent.right
-                        margins: 32
+                        margins: 34
                     }
                     height: implicitHeight
                     spacing: 4
@@ -313,10 +313,10 @@ PanelWindow {
                         left:   parent.left
                         right:  parent.right
                         bottom: parent.bottom
-                        topMargin:    24
-                        leftMargin:   32
-                        rightMargin:  32
-                        bottomMargin: 28
+                        topMargin:    26
+                        leftMargin:   38
+                        rightMargin:  48
+                        bottomMargin: 30
                     }
                     contentWidth: width
                     contentHeight: pageLoader.implicitHeight + 4
@@ -336,12 +336,12 @@ PanelWindow {
                 Rectangle {
                     parent:  content
                     visible: flick.contentHeight > flick.height
-                    width:   4
-                    height:  Math.max(28, flick.visibleArea.heightRatio * flick.height)
+                    width:   5
+                    height:  Math.max(32, flick.visibleArea.heightRatio * flick.height)
                     radius:  2
                     color:   Colors.textSubtle
                     opacity: 0.7
-                    x:       flick.x + flick.width - 8
+                    x:       content.width - 11
                     y:       flick.y + flick.visibleArea.yPosition * flick.height
                 }
             }

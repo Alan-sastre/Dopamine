@@ -40,6 +40,13 @@ PanelWindow {
     WlrLayershell.namespace: "dopamine-popover"
 
     property bool grabArmed: false
+    property string copiedId: ""
+
+    Timer {
+        id: copiedReset
+        interval: 1400
+        onTriggered: root.copiedId = ""
+    }
 
     Timer {
         id: armGrab
@@ -125,6 +132,7 @@ PanelWindow {
                     text: root.pop.kind === "media" ? "REPRODUCIENDO"
                         : root.pop.kind === "volume" ? "AUDIO"
                         : root.pop.kind === "notifications" ? "NOTIFICACIONES"
+                        : root.pop.kind === "clipboard" ? "PORTAPAPELES"
                         : "BATERÍA"
                     color: Colors.textMuted
                     font.family: Colors.fontUi
@@ -157,6 +165,7 @@ PanelWindow {
                 sourceComponent: root.pop.kind === "media" ? mediaContent
                     : root.pop.kind === "volume" ? volumeContent
                     : root.pop.kind === "notifications" ? notificationsContent
+                    : root.pop.kind === "clipboard" ? clipboardContent
                     : batteryContent
             }
         }
@@ -173,34 +182,33 @@ PanelWindow {
                 width: parent.width
                 spacing: 12
 
-                Rectangle {
-                    width: 56
+                MediaArt {
+                    width: Settings.mediaVisual === "cover" ? 56 : 0
                     height: 56
+                    visible: width > 0
+                    radius: 10
+                    iconSize: 24
+                }
+
+                Rectangle {
+                    width: Settings.mediaVisual === "wave" ? 56 : 0
+                    height: 56
+                    visible: width > 0
                     radius: 10
                     color: Colors.overlay
-                    clip: true
 
-                    Image {
-                        id: popArt
-                        anchors.fill: parent
-                        source: Svc.Media.artUrl
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        visible: source.length > 0 && status === Image.Ready
-                    }
-
-                    Text {
+                    SoundWave {
                         anchors.centerIn: parent
-                        visible: !popArt.visible
-                        text: "󰝚"
-                        color: Colors.textSubtle
-                        font.family: Colors.iconFont
-                        font.pixelSize: 24
+                        width: 40
+                        height: 30
+                        bars: 5
+                        level: Svc.Audio.volume / 100
+                        active: Svc.Media.playing
                     }
                 }
 
                 Column {
-                    width: parent.width - 68
+                    width: parent.width - (Settings.mediaVisual === "title" ? 0 : 68)
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 3
 
@@ -470,6 +478,165 @@ PanelWindow {
                     icon: "󰆴"
                     text: "Limpiar"
                     onClicked: Svc.Notifications.clearAll()
+                }
+            }
+        }
+    }
+
+    // ── Portapapeles ────────────────────────────────────────────
+    Component {
+        id: clipboardContent
+        Column {
+            width: parent.width
+            spacing: 8
+
+            Text {
+                text: Svc.Clipboard.count === 0
+                    ? "Nada copiado todavía"
+                    : Svc.Clipboard.count + (Svc.Clipboard.count === 1
+                        ? " elemento" : " elementos")
+                color: Colors.textMuted
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXs
+            }
+
+            Column {
+                width: parent.width
+                spacing: 6
+
+                Repeater {
+                    model: Svc.Clipboard.items.slice(0, 6)
+
+                    delegate: Rectangle {
+                        required property var modelData
+
+                        width: parent.width
+                        height: 46
+                        radius: Colors.radiusSm
+                        color: entryMouse.containsMouse ? Colors.overlay : Colors.surface
+                        border.width: 1
+                        border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.45)
+
+                        Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+                        Row {
+                            anchors {
+                                fill: parent
+                                leftMargin: 10
+                                rightMargin: 8
+                            }
+                            spacing: 8
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: root.copiedId === modelData.id ? "󰄬" : "󰅍"
+                                color: root.copiedId === modelData.id ? Colors.green : Colors.textMuted
+                                font.family: Colors.iconFont
+                                font.pixelSize: 14
+                            }
+
+                            Column {
+                                width: parent.width - 100
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 2
+
+                                Text {
+                                    width: parent.width
+                                    text: root.copiedId === modelData.id
+                                        ? "Copiado" : modelData.preview
+                                    color: root.copiedId === modelData.id ? Colors.green : Colors.text
+                                    elide: Text.ElideRight
+                                    font.family: Colors.fontUi
+                                    font.pixelSize: Colors.fontSizeXs
+                                }
+
+                                Text {
+                                    width: parent.width
+                                    text: Svc.Clipboard.ago(modelData.time)
+                                    color: Colors.textSubtle
+                                    font.family: Colors.fontUi
+                                    font.pixelSize: 9
+                                }
+                            }
+
+                            Text {
+                                z: 1
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "󰅖"
+                                color: deleteMouse.containsMouse ? Colors.red : Colors.textSubtle
+                                font.family: Colors.iconFont
+                                font.pixelSize: 12
+
+                                MouseArea {
+                                    id: deleteMouse
+                                    anchors.fill: parent
+                                    anchors.margins: -6
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Svc.Clipboard.removeItem(modelData.id)
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: entryMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Svc.Clipboard.copy(modelData.id)
+                                root.copiedId = modelData.id
+                                copiedReset.restart()
+                            }
+                        }
+                    }
+                }
+            }
+
+            Item {
+                width: parent.width
+                height: 14
+                visible: Svc.Clipboard.count === 0
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "Lo que copies aparecerá aquí."
+                    color: Colors.textSubtle
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                }
+            }
+
+            Row {
+                width: parent.width
+                height: 26
+                visible: Svc.Clipboard.count > 0
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Svc.Clipboard.count + " en el historial"
+                    color: Colors.textSubtle
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                }
+
+                Item { width: parent.width - 190; height: 1 }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Vaciar historial"
+                    color: clearMouse.containsMouse ? Colors.red : Colors.textMuted
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+
+                    MouseArea {
+                        id: clearMouse
+                        anchors.fill: parent
+                        anchors.margins: -4
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Svc.Clipboard.clear()
+                    }
                 }
             }
         }

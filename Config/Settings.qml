@@ -8,7 +8,7 @@ import Quickshell.Io
 Scope {
     id: root
 
-    readonly property string version: "0.7.0"
+    readonly property string version: "0.8.0"
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME")
         || (Quickshell.env("HOME") + "/.config")) + "/dopamine"
     readonly property string configPath: configDir + "/settings.json"
@@ -55,6 +55,9 @@ Scope {
     property alias barPopovers: adapter.barPopovers
     property alias volumeMode: adapter.volumeMode
     property alias soundVisual: adapter.soundVisual
+    property alias mediaVisual: adapter.mediaVisual
+    property alias islandShowGithub: adapter.islandShowGithub
+    property alias islandShowClipboard: adapter.islandShowClipboard
     property alias cpuVisual: adapter.cpuVisual
     property alias ramVisual: adapter.ramVisual
 
@@ -142,6 +145,9 @@ Scope {
         barPopovers = true
         volumeMode = "full"
         soundVisual = "slider"
+        mediaVisual = "cover"
+        islandShowGithub = true
+        islandShowClipboard = true
         cpuVisual = "default"
         ramVisual = "default"
 
@@ -425,6 +431,9 @@ Scope {
             property bool barPopovers: true
             property string volumeMode: "full"
             property string soundVisual: "slider"
+            property string mediaVisual: "cover"
+            property bool islandShowGithub: true
+            property bool islandShowClipboard: true
             property string cpuVisual: "default"
             property string ramVisual: "default"
 

@@ -8,5 +8,5 @@ Text {
     font.weight: Font.DemiBold
     font.capitalization: Font.AllUppercase
     font.letterSpacing: 1.2
-    topPadding: 14
+    topPadding: 20
 }

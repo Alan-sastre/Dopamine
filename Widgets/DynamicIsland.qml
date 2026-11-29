@@ -30,6 +30,7 @@ PanelWindow {
         : panelId === "media" ? 400
         : panelId === "github" ? 420
         : panelId === "clipboard" ? 400
+        : panelId === "wallpaper" ? 560
         : panelId === "clock" ? 380
         : 380
     readonly property int chromeHeight: 16 + header.height + 8 + 16
@@ -198,6 +199,7 @@ PanelWindow {
                         : root.panelId === "media" ? "REPRODUCTOR"
                         : root.panelId === "github" ? "GITHUB"
                         : root.panelId === "clipboard" ? "PORTAPAPELES"
+                        : root.panelId === "wallpaper" ? "FONDO"
                         : "NOTIFICACIONES"
                     color: Colors.accent
                     font.family: Colors.fontUi
@@ -261,6 +263,7 @@ PanelWindow {
                 : root.panelId === "media" ? mediaPanel
                 : root.panelId === "github" ? githubPanel
                 : root.panelId === "clipboard" ? clipboardPanel
+                : root.panelId === "wallpaper" ? wallpaperPanel
                 : notificationsPanel
         }
     }
@@ -311,21 +314,44 @@ PanelWindow {
                     }
                 }
 
-                Text {
+                Row {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "󰃭"
-                    color: calendarPointer.containsMouse ? Colors.accent : Colors.textSubtle
-                    font.family: Colors.iconFont
-                    font.pixelSize: 15
+                    spacing: 12
 
-                    MouseArea {
-                        id: calendarPointer
-                        anchors.fill: parent
-                        anchors.margins: -6
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Svc.UI.openIsland("clock")
+                    Text {
+                        text: "󰸉"
+                        color: wallpaperPointer.containsMouse ? Colors.accent : Colors.textSubtle
+                        font.family: Colors.iconFont
+                        font.pixelSize: 15
+
+                        MouseArea {
+                            id: wallpaperPointer
+                            anchors.fill: parent
+                            anchors.margins: -6
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Wallpaper.scan()
+                                Svc.UI.openIsland("wallpaper")
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: "󰃭"
+                        color: calendarPointer.containsMouse ? Colors.accent : Colors.textSubtle
+                        font.family: Colors.iconFont
+                        font.pixelSize: 15
+
+                        MouseArea {
+                            id: calendarPointer
+                            anchors.fill: parent
+                            anchors.margins: -6
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Svc.UI.openIsland("clock")
+                        }
                     }
                 }
             }
@@ -346,36 +372,29 @@ PanelWindow {
                     }
                     spacing: 8
 
-                    Rectangle {
-                        width: 30
+                    MediaArt {
+                        width: Settings.mediaVisual === "cover" ? 30 : 0
                         height: 30
+                        visible: width > 0
                         radius: 9
-                        color: Colors.surface
-                        clip: true
+                        iconSize: 15
+                        fallbackIcon: Svc.Media.available ? "󰝚" : "󰝚"
                         anchors.verticalCenter: parent.verticalCenter
+                    }
 
-                        Image {
-                            id: miniArt
-                            anchors.fill: parent
-                            source: Svc.Media.artUrl
-                            visible: source !== "" && status === Image.Ready
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰝚"
-                            color: Svc.Media.available ? Colors.accent : Colors.textSubtle
-                            font.family: Colors.iconFont
-                            font.pixelSize: 15
-                            visible: Svc.Media.artUrl === ""
-                                || miniArt.status !== Image.Ready
-                        }
+                    SoundWave {
+                        width: Settings.mediaVisual === "wave" ? 30 : 0
+                        height: 24
+                        visible: width > 0
+                        bars: 4
+                        level: Svc.Audio.volume / 100
+                        active: Svc.Media.playing
+                        barColor: Svc.Media.available ? Colors.accent : Colors.textSubtle
+                        anchors.verticalCenter: parent.verticalCenter
                     }
 
                     Column {
-                        width: parent.width - 100
+                        width: parent.width - (Settings.mediaVisual === "title" ? 20 : 100)
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 1
 
@@ -563,6 +582,7 @@ PanelWindow {
 
             // Portapapeles
             Rectangle {
+                visible: Settings.islandShowClipboard
                 width: parent.width
                 height: 32
                 radius: Colors.radiusSm
@@ -613,6 +633,62 @@ PanelWindow {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: Svc.UI.openIsland("clipboard")
+                }
+            }
+
+            // GitHub
+            Rectangle {
+                visible: Settings.islandShowGithub
+                width: parent.width
+                height: 32
+                radius: Colors.radiusSm
+                color: githubPointer.containsMouse ? Colors.surface : "transparent"
+                border.width: 1
+                border.color: Colors.border
+
+                Row {
+                    anchors {
+                        fill: parent
+                        leftMargin: 8
+                        rightMargin: 8
+                    }
+                    spacing: 7
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "󰊤"
+                        color: Svc.Github.available ? Colors.accent : Colors.textMuted
+                        font.family: Colors.iconFont
+                        font.pixelSize: 14
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 80
+                        text: Svc.Github.available
+                            ? Svc.Github.totalLabel + " contribuciones este año"
+                            : "Actividad de GitHub"
+                        color: Colors.text
+                        elide: Text.ElideRight
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Abrir"
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                    }
+                }
+
+                MouseArea {
+                    id: githubPointer
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Svc.UI.openIsland("github")
                 }
             }
 
@@ -1270,35 +1346,34 @@ PanelWindow {
                 width: parent.width
                 spacing: 12
 
-                Rectangle {
-                    width: 64
+                MediaArt {
+                    width: Settings.mediaVisual === "cover" ? 64 : 0
                     height: 64
+                    visible: width > 0
+                    radius: Colors.radiusSm
+                    iconSize: 26
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Rectangle {
+                    width: Settings.mediaVisual === "wave" ? 64 : 0
+                    height: 64
+                    visible: width > 0
                     radius: Colors.radiusSm
                     color: Colors.surface
-                    clip: true
 
-                    Image {
-                        id: panelArt
-                        anchors.fill: parent
-                        source: Svc.Media.artUrl
-                        visible: source !== "" && status === Image.Ready
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                    }
-
-                    Text {
+                    SoundWave {
                         anchors.centerIn: parent
-                        text: "󰝚"
-                        color: Colors.textMuted
-                        font.family: Colors.iconFont
-                        font.pixelSize: 26
-                        visible: Svc.Media.artUrl === ""
-                            || panelArt.status !== Image.Ready
+                        width: 46
+                        height: 34
+                        bars: 5
+                        level: Svc.Audio.volume / 100
+                        active: Svc.Media.playing
                     }
                 }
 
                 Column {
-                    width: parent.width - 90
+                    width: parent.width - (Settings.mediaVisual === "title" ? 0 : 90)
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
 
@@ -1393,6 +1468,165 @@ PanelWindow {
                     width: 110
                     horizontalAlignment: Text.AlignRight
                 }
+            }
+        }
+    }
+
+    // ── Fondo de pantalla ──────────────────────────────────────
+    Component {
+        id: wallpaperPanel
+        Column {
+            width: parent.width
+            spacing: 12
+
+            Text {
+                width: parent.width
+                text: "Elige un fondo. Se aplicará con una transición animada."
+                color: Colors.textMuted
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeSm
+                wrapMode: Text.WordWrap
+            }
+
+            Row {
+                width: parent.width
+                height: 28
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Wallpaper.images.length + (Wallpaper.images.length === 1
+                        ? " fondo encontrado" : " fondos encontrados")
+                    color: Colors.textSubtle
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                }
+
+                Item { width: parent.width - 190; height: 1 }
+
+                Rectangle {
+                    width: 90
+                    height: 26
+                    radius: Colors.radiusSm
+                    color: refreshWallpaper.containsMouse ? Colors.overlay : Colors.surface
+
+                    Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: Wallpaper.scanning ? "Buscando…" : "Recargar"
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                    }
+
+                    MouseArea {
+                        id: refreshWallpaper
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Wallpaper.scan()
+                    }
+                }
+            }
+
+            Flickable {
+                width: parent.width
+                height: Math.min(352, wallpaperGrid.implicitHeight)
+                contentWidth: width
+                contentHeight: wallpaperGrid.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+
+                Grid {
+                    id: wallpaperGrid
+                    width: parent.width
+                    columns: 3
+                    spacing: 8
+
+                    Repeater {
+                        model: Wallpaper.images
+
+                        delegate: Rectangle {
+                            required property string modelData
+
+                            readonly property bool current: Wallpaper.path === modelData
+                            readonly property bool applying: Wallpaper.pendingPath === modelData
+                                && Wallpaper.applying
+
+                            width: (wallpaperGrid.width - wallpaperGrid.spacing * 2) / 3
+                            height: 88
+                            radius: Colors.radiusSm
+                            color: Colors.overlay
+                            clip: true
+                            border.width: current ? 2 : 1
+                            border.color: current ? Colors.accent : Colors.border
+
+                            Image {
+                                anchors.fill: parent
+                                source: modelData
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                cache: false
+                                sourceSize.width: 340
+                                sourceSize.height: 200
+                            }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                color: Qt.rgba(0, 0, 0, 0.35)
+                                visible: tilePointer.containsMouse || parent.current
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: parent.applying ? "Aplicando…" : ""
+                                color: Colors.text
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeXs
+                                font.weight: Font.Medium
+                            }
+
+                            Text {
+                                anchors {
+                                    left: parent.left
+                                    bottom: parent.bottom
+                                    margins: 6
+                                }
+                                width: parent.width - 12
+                                text: modelData.split("/").pop()
+                                color: Colors.text
+                                elide: Text.ElideMiddle
+                                font.family: Colors.fontUi
+                                font.pixelSize: 9
+                                opacity: tilePointer.containsMouse ? 1 : 0
+
+                                Behavior on opacity { NumberAnimation { duration: Colors.animFast } }
+                            }
+
+                            MouseArea {
+                                id: tilePointer
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Wallpaper.apply(modelData)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                width: parent.width
+                text: Wallpaper.images.length === 0
+                    ? "No se encontraron imágenes en ~/Descargas/Wallpapers ni en las otras carpetas conocidas."
+                    : (Wallpaper.applying ? "Aplicando el nuevo fondo…"
+                        : Wallpaper.images.length > 9
+                            ? "Desliza para ver más · se aplica con una transición animada"
+                            : "Se aplica con una transición animada")
+                color: Wallpaper.images.length === 0 ? Colors.yellow : Colors.textSubtle
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXs
+                wrapMode: Text.WordWrap
             }
         }
     }

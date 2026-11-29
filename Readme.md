@@ -1,7 +1,7 @@
-<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.7.0</font></h1>
+<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.8.0</font></h1>
 
 
-<font size="3">**⚠️​Warning⚠️**: This version (0.7.0) is a work in progress and may not be fully functional.</font>
+<font size="3">**⚠️​Warning⚠️**: This version (0.8.0) is a work in progress and may not be fully functional.</font>
 
 Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to customize and extend, while providing a clean and modern interface.
 
@@ -21,6 +21,7 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - Anchored popovers for media, volume, notifications and battery, with a toggle to use the centre island instead
 - Illustrated live previews and per-widget style pickers: collapsible volume, animated sound bars, CPU/RAM bars or pulse
 - Motion, clock format and menu opacity controls
+- Wallpaper gallery inside the island with animated transitions (awww)
 - **Workspace styles**: numbers, dots, bars or rings, with per-monitor active state
 - **Chip styles**: icon or progress ring, with values always, on hover or never
 - **Quick layout presets**: island, grouped, spread, minimal and bezel
@@ -153,6 +154,17 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.8.0
+
+- **Added** a wallpaper gallery inside the island with animated transitions through `awww`, plus a shortcut from the home panel.
+- **Added** an anchored clipboard popover so the history opens next to its bar widget instead of the centre.
+- **Added** media display styles: cover art, title only or animated sound waves, with a YouTube thumbnail fallback when the local cover is missing.
+- **Added** illustrated pickers for bar style, position, workspaces and indicator shape, so every visual choice has a preview.
+- **Added** a GitHub row and clipboard row in the island home panel, with visibility switches.
+- **Added** a collapse chevron to the volume widget in every mode.
+- **Fixed** reserved bar space being lost while the bar is auto-hidden.
+- **Fixed** the settings scrollbar overlapping text and increased spacing across every page.
 
 ### v0.7.0
 
@@ -389,6 +401,17 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.8.0
+
+- **Added** a wallpaper gallery inside the island with animated transitions through `awww`, plus a shortcut from the home panel.
+- **Added** an anchored clipboard popover so the history opens next to its bar widget instead of the centre.
+- **Added** media display styles: cover art, title only or animated sound waves, with a YouTube thumbnail fallback when the local cover is missing.
+- **Added** illustrated pickers for bar style, position, workspaces and indicator shape, so every visual choice has a preview.
+- **Added** a GitHub row and clipboard row in the island home panel, with visibility switches.
+- **Added** a collapse chevron to the volume widget in every mode.
+- **Fixed** reserved bar space being lost while the bar is auto-hidden.
+- **Fixed** the settings scrollbar overlapping text and increased spacing across every page.
 
 ### v0.7.0
 

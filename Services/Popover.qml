@@ -24,6 +24,7 @@ Scope {
         case "media":         return 360
         case "volume":        return 320
         case "notifications": return 340
+        case "clipboard":     return 400
         case "battery":       return 280
         default:              return 320
         }

@@ -29,6 +29,58 @@ Scope {
     property bool _usingConvert: false
     property var _entries: []
 
+    // ── Galería y cambio de fondo ───────────────────────────────
+    property var images: []
+    property bool scanning: false
+    property bool applying: false
+    property string pendingPath: ""
+
+    Process {
+        id: scanner
+        command: ["sh", "-c",
+            "for d in \"$HOME/Descargas/Wallpapers\" \"$HOME/Documentos/FORMATEADO/Fondos\" \"$HOME/Imágenes\" \"$HOME/Pictures\"; do " +
+            "if [ -d \"$d\" ]; then find \"$d\" -maxdepth 1 -type f " +
+            "\\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.gif' \\) -print; fi; " +
+            "done | sort"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const list = text.split("\n").map(line => line.trim()).filter(line => line.length > 0)
+                root.images = list
+                root.scanning = false
+            }
+        }
+        onExited: root.scanning = false
+    }
+
+    Process {
+        id: applier
+        command: []
+        onExited: {
+            root.applying = false
+            root.pendingPath = ""
+            root.refresh()
+        }
+    }
+
+    function scan() {
+        if (root.scanning) return
+        root.scanning = true
+        scanner.running = true
+    }
+
+    function apply(path, transition) {
+        if (!path || root.applying) return
+        root.applying = true
+        root.pendingPath = path
+        root.path = path
+        applier.command = ["awww", "img", path,
+            "--transition-type", transition || "random",
+            "--transition-duration", "1.2",
+            "--transition-fps", "60",
+            "--resize", "crop"]
+        applier.running = true
+    }
+
     // ── Consulta del wallpaper activo ───────────────────────────
     Process {
         id: query
@@ -192,7 +244,12 @@ Scope {
     property var ipc: IpcHandler {
         target: "wallpaper"
         function refresh(): void { root.refresh() }
+        function scan(): void { root.scan() }
+        function apply(path: string): void { root.apply(path) }
     }
 
-    Component.onCompleted: refresh()
+    Component.onCompleted: {
+        refresh()
+        scan()
+    }
 }

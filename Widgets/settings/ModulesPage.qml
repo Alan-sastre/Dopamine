@@ -7,7 +7,7 @@ Column {
     id: root
 
     width: parent ? parent.width : 0
-    spacing: 18
+    spacing: 22
 
     SectionTitle { text: "Editor de módulos" }
 
@@ -49,6 +49,13 @@ Column {
         kind: "sound"
         title: "Sonido"
         description: "Un slider clásico o un ecualizador animado que reacciona mientras suena audio."
+    }
+
+    WidgetStylePicker {
+        width: root.width
+        kind: "media"
+        title: "Música"
+        description: "Portada con carátula, solo el título, o una animación de ondas mientras suena."
     }
 
     WidgetStylePicker {

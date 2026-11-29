@@ -6,7 +6,7 @@ Column {
     id: root
 
     width: parent ? parent.width : 0
-    spacing: 18
+    spacing: 22
 
     SectionTitle { text: "Vista previa" }
 
@@ -14,39 +14,18 @@ Column {
 
     SectionTitle { text: "Diseño" }
 
-    SettingRow {
+    WidgetStylePicker {
         width: root.width
+        kind: "barStyle"
         title: "Estilo de la barra"
-        description: "Integrada a los bordes, flotante o cápsula."
-
-        Segmented {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            options: [
-                { value: "integrated", label: "Integrada" },
-                { value: "floating", label: "Flotante" },
-                { value: "capsule", label: "Cápsula" }
-            ]
-            current: Settings.barStyle
-            onSelected: value => Settings.barStyle = value
-        }
+        description: "Integrada a los bordes, flotante o cápsula. La miniatura muestra la forma real."
     }
 
-    SettingRow {
+    WidgetStylePicker {
         width: root.width
+        kind: "position"
         title: "Posición"
         description: "Arriba o abajo de la pantalla."
-
-        Segmented {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            options: [
-                { value: "top", label: "Arriba" },
-                { value: "bottom", label: "Abajo" }
-            ]
-            current: Settings.barPosition
-            onSelected: value => Settings.barPosition = value
-        }
     }
 
     SettingRow {
@@ -289,40 +268,18 @@ Column {
         }
     }
 
-    SettingRow {
+    WidgetStylePicker {
         width: root.width
+        kind: "workspace"
         title: "Estilo de workspaces"
         description: "Números, puntos, barras o anillos."
-
-        Segmented {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            options: [
-                { value: "numbers", label: "Números" },
-                { value: "dots", label: "Puntos" },
-                { value: "bars", label: "Barras" },
-                { value: "rings", label: "Anillos" }
-            ]
-            current: Settings.workspaceStyle
-            onSelected: value => Settings.workspaceStyle = value
-        }
     }
 
-    SettingRow {
+    WidgetStylePicker {
         width: root.width
+        kind: "chip"
         title: "Forma de los indicadores"
         description: "Icono simple o anillo de progreso."
-
-        Segmented {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            options: [
-                { value: "icon", label: "Icono" },
-                { value: "ring", label: "Anillo" }
-            ]
-            current: Settings.chipStyle
-            onSelected: value => Settings.chipStyle = value
-        }
     }
 
     SettingRow {

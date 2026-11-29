@@ -15,6 +15,18 @@ Scope {
     readonly property string artist: player ? (player.trackArtist || "") : ""
     readonly property string album: player ? (player.trackAlbum || "") : ""
     readonly property string artUrl: player ? (player.trackArtUrl || "") : ""
+    readonly property string trackUrl: {
+        if (!player || !player.metadata) return ""
+        return player.metadata["xesam:url"] || ""
+    }
+    readonly property string youtubeId: {
+        const match = root.trackUrl.match(
+            /(?:youtube\.com\/watch\?v=|youtu\.be\/|music\.youtube\.com\/watch\?v=)([A-Za-z0-9_-]{6,})/)
+        return match ? match[1] : ""
+    }
+    readonly property string fallbackArtUrl: root.youtubeId !== ""
+        ? "https://img.youtube.com/vi/" + root.youtubeId + "/hqdefault.jpg"
+        : ""
     readonly property string identity: player ? (player.identity || "") : ""
     readonly property real position: player ? (player.position || 0) : 0
     readonly property real length: player ? (player.length || 0) : 0

@@ -4,5 +4,7 @@ Launcher       1.0 Launcher.qml
 SettingsPanel  1.0 SettingsPanel.qml
 DynamicIsland  1.0 DynamicIsland.qml
 BarPopover     1.0 BarPopover.qml
+MediaArt       1.0 MediaArt.qml
+SoundWave      1.0 SoundWave.qml
 DesktopWidgets 1.0 DesktopWidgets.qml
 ScreenCorners  1.0 ScreenCorners.qml

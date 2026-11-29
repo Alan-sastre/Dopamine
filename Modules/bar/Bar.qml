@@ -33,8 +33,9 @@ PanelWindow {
     }
 
     // Reservar el espacio de la barra para que las ventanas no la tapen.
-    // Con autoocultado nunca reservamos: la barra flota sobre las ventanas.
-    exclusiveZone: (Settings.barAutohide || !Settings.barReserveSpace) ? 0 : fullHeight
+    // Incluso con autoocultado: si el usuario pidió reservar espacio, las
+    // ventanas no deben invadir la zona de la barra al ocultarse.
+    exclusiveZone: Settings.barReserveSpace ? fullHeight : 0
 
     HoverHandler {
         id: barHover

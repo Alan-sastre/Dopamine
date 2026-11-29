@@ -7,7 +7,7 @@ Column {
     id: root
 
     width: parent ? parent.width : 0
-    spacing: 18
+    spacing: 22
 
     SectionTitle { text: "Isla dinámica" }
 
@@ -57,6 +57,32 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             checked: Settings.islandShowNotifications
             onToggled: value => Settings.islandShowNotifications = value
+        }
+    }
+
+    SettingRow {
+        width: root.width
+        title: "GitHub en el inicio"
+        description: "Muestra el total de contribuciones y abre el panel de GitHub."
+
+        Toggle {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.islandShowGithub
+            onToggled: value => Settings.islandShowGithub = value
+        }
+    }
+
+    SettingRow {
+        width: root.width
+        title: "Portapapeles en el inicio"
+        description: "Muestra la última entrada copiada y abre el historial."
+
+        Toggle {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.islandShowClipboard
+            onToggled: value => Settings.islandShowClipboard = value
         }
     }
 

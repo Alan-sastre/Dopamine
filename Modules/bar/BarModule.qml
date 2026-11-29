@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import "../../Config"
 import "../../Services" as Svc
+import "../../Widgets"
 
 // Renderiza un módulo de la barra a partir de su id. El orden y el lado
 // viven en Settings; este componente solo conoce cómo dibujar cada uno.
@@ -434,7 +435,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Svc.UI.openIsland("clipboard")
+                onClicked: root.openModulePanel("clipboard")
             }
         }
     }
@@ -460,18 +461,18 @@ Item {
                 anchors.centerIn: parent
                 spacing: 5
 
-                Text {
-                    visible: Settings.soundVisual !== "bars"
-                    text: Svc.Media.playing ? "󰏤" : "󰝚"
-                    font.family: Colors.iconFont
-                    font.pixelSize: Colors.fontSizeMd
-                    color: Svc.Media.available ? Colors.accent : Colors.textSubtle
+                MediaArt {
+                    visible: Settings.mediaVisual === "cover"
+                    width: visible ? 18 : 0
+                    height: 18
+                    radius: 5
+                    iconSize: 11
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
                 SoundBars {
-                    visible: Settings.soundVisual === "bars"
-                    width: 18
+                    visible: Settings.mediaVisual === "wave"
+                    width: visible ? 18 : 0
                     height: 14
                     bars: 4
                     level: Svc.Audio.volume / 100
@@ -757,8 +758,9 @@ Item {
         readonly property bool hovered: volumeHover.hovered
         readonly property string mode: Settings.volumeMode
         property bool pinned: false
-        readonly property bool expanded: mode === "full"
-            || (mode === "hover" && hovered) || pinned
+        property bool collapsed: false
+        readonly property bool expanded: !collapsed && (mode === "full"
+            || (mode === "hover" && hovered) || pinned)
         readonly property bool bars: Settings.soundVisual === "bars"
 
         implicitWidth: volumeRow.implicitWidth + Colors.spacingSm * 2
@@ -901,12 +903,11 @@ Item {
 
             // En modo contraíble, un clic en este botón fija el slider abierto.
             Text {
-                visible: volumeChip.mode !== "full"
                 text: volumeChip.expanded ? "󰅀" : "󰅂"
                 color: chevronMouse.containsMouse ? Colors.accent : Colors.textSubtle
                 font.family: Colors.iconFont
                 font.pixelSize: 11
-                width: visible ? 12 : 0
+                width: 12
                 height: Colors.barHeight - 8
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: Text.AlignHCenter
@@ -916,7 +917,10 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: volumeChip.pinned = !volumeChip.pinned
+                    onClicked: {
+                    if (volumeChip.mode === "full") volumeChip.collapsed = !volumeChip.collapsed
+                    else volumeChip.pinned = !volumeChip.pinned
+                }
                 }
             }
         }
