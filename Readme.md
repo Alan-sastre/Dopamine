@@ -1,7 +1,7 @@
-<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.10.0</font></h1>
+<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.11.0</font></h1>
 
 
-<font size="3">**⚠️​Warning⚠️**: This version (0.10.0) is a work in progress and may not be fully functional.</font>
+<font size="3">**⚠️​Warning⚠️**: This version (0.11.0) is a work in progress and may not be fully functional.</font>
 
 Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to customize and extend, while providing a clean and modern interface.
 
@@ -32,6 +32,27 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - Optional **desktop widgets**: a large clock and a system card that can be dragged and scaled over the wallpaper
 - Optional **rounded screen corners** for a softer bezel
 - Based on the Quickshell framework
+
+## Pending for v1
+
+Dopamine is a personal beta. The following work is deliberately left for later; it is not implemented yet.
+
+- **Packaging and installation:** PKGBUILD and AUR package, support for a system install path, no hardcoded `/home/alan/Documentos/Dopamine`, dependency detection, installer/uninstaller and autostart for both `hyprland.lua` and a standard `hyprland.conf`.
+- **Reliable state:** Pomodoro that survives restarts and suspend, editable notes with due dates and reminders, settings backup/import and per-section reset, and per-monitor layouts.
+- **Notifications:** a native Quickshell notification server or full SwayNC history, actions and per-app rules.
+- **Control center:** network and Bluetooth device lists, connect/disconnect, VPN, brightness, night light and confirmation before suspending.
+- **Tray and launcher:** tray icons in the bar with attention state and icon fallback; file/window/web search, history and frequency ranking in the launcher.
+- **Clipboard and Pomodoro:** clipboard images, favourites and search; Pomodoro statistics, sounds, task linking, automatic DND and notification actions.
+- **Accessibility and i18n:** Qt translations and a complete English UI, keyboard navigation with visible focus rings, screen-reader labels and high-contrast mode.
+- **Session and system:** systemd user service or installer with restart, suspend/lock/monitor-hotplug handling, OSD for volume and brightness, media keys and idle inhibition while a Pomodoro runs.
+- **`dopamine doctor`:** checks dependencies, Quickshell/Hyprland/Qt versions, blur rules, autostart and configuration.
+- **Architecture and tests:** split the large QML components, document the service API, add automated tests, qmllint and CI across Arch/CachyOS/EndeavourOS/Manjaro and several Hyprland versions.
+- **Security and privacy:** optional encryption for notes and clipboard, clear on logout, a documented opt-out for the YouTube artwork fallback and backups before editing terminal configs.
+- **Product and community:** first-run onboarding, tooltips for hidden gestures, public roadmap, issue templates, CONTRIBUTING, screenshots/GIFs and a versioning policy.
+
+**Top five before v1:** packaging + installer + doctor; durable state (Pomodoro, notes, settings, per-monitor); native notifications or full SwayNC integration; accessibility, keyboard and translations; tests/CI and component refactors.
+
+**Not planned for v1:** weather, CalDAV, plugin marketplace, own lock screen, mobile sync and AI features.
 
 ## Quickstart
 
@@ -154,6 +175,11 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.11.0
+
+- **Added** a settings search box with accent-insensitive matching, page icons and quick navigation; press `/` to focus it and `Escape` to clear it.
+- **Documented** the pending v1 roadmap: packaging/AUR, durable state, native notifications, accessibility/i18n, tests/CI, security and community work.
 
 ### v0.10.0
 
@@ -301,6 +327,27 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 - **Esquinas de pantalla redondeadas** opcionales para un bisel más suave
 - Basado en el framework de Quickshell
 
+## Pendiente para v1
+
+Dopamine sigue siendo una beta personal. Esto queda apuntado para después; todavía no está implementado.
+
+- **Empaquetado e instalación:** PKGBUILD y paquete AUR, ruta de instalación del sistema, sin rutas fijas a `/home/alan/Documentos/Dopamine`, detección de dependencias, instalador/desinstalador y autostart tanto para `hyprland.lua` como para un `hyprland.conf` estándar.
+- **Estado fiable:** Pomodoro que sobreviva a reinicios y suspensión, notas editables con fechas y recordatorios, copia/importación de ajustes y reinicio por secciones, y layouts por monitor.
+- **Notificaciones:** servidor nativo de Quickshell o historial, acciones y reglas por aplicación de SwayNC.
+- **Centro de control:** listas de redes y dispositivos Bluetooth, conectar/desconectar, VPN, brillo, luz nocturna y confirmación antes de suspender.
+- **Bandeja y launcher:** iconos de bandeja en la barra con estado de atención y fallback de iconos; búsqueda de archivos/ventanas/web, historial y frecuencia en el launcher.
+- **Portapapeles y Pomodoro:** imágenes, favoritos y búsqueda en el portapapeles; estadísticas, sonidos, vínculo con tareas, DND automático y acciones en el Pomodoro.
+- **Accesibilidad e i18n:** traducciones Qt e interfaz completa en inglés, navegación por teclado con foco visible, etiquetas para lectores de pantalla y modo de alto contraste.
+- **Sesión y sistema:** servicio de usuario systemd o instalador con reinicio, manejo de suspensión/bloqueo/hotplug de monitores, OSD de volumen y brillo, teclas multimedia e inhibición de idle mientras corre un Pomodoro.
+- **`dopamine doctor`:** comprueba dependencias, versiones de Quickshell/Hyprland/Qt, reglas de blur, autostart y configuración.
+- **Arquitectura y pruebas:** dividir los componentes QML grandes, documentar la API de servicios, añadir pruebas automáticas, qmllint y CI en Arch/CachyOS/EndeavourOS/Manjaro y varias versiones de Hyprland.
+- **Seguridad y privacidad:** cifrado opcional de notas y portapapeles, limpieza al cerrar sesión, opción documentada para desactivar la carátula de YouTube y copias de seguridad antes de tocar configuraciones de terminal.
+- **Producto y comunidad:** onboarding inicial, tooltips para gestos ocultos, roadmap público, plantillas de issues, CONTRIBUTING, capturas/GIF y política de versiones.
+
+**Top cinco antes de v1:** empaquetado + instalador + doctor; estado duradero (Pomodoro, notas, ajustes, multimonitor); notificaciones nativas o integración completa con SwayNC; accesibilidad, teclado y traducciones; pruebas/CI y refactor de componentes.
+
+**No previsto para v1:** clima, CalDAV, marketplace de plugins, pantalla de bloqueo propia, sincronización móvil e IA.
+
 ## Inicio rápido
 
 Requisitos: [Quickshell](https://quickshell.org) 0.3.2+, PipeWire, UPower y Hyprland. La sincronización con el wallpaper también necesita ImageMagick (`magick` o `convert`) y un daemon de fondos (`awww`, `swww` o `hyprpaper`). El panel de media usa cualquier reproductor compatible con MPRIS. El panel de notificaciones se integra con SwayNC (`swaync-client`) y no lo reemplaza; el resto del shell funciona sin estas piezas opcionales.
@@ -422,6 +469,11 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.11.0
+
+- **Added** a settings search box with accent-insensitive matching, page icons and quick navigation; press `/` to focus it and `Escape` to clear it.
+- **Documented** the pending v1 roadmap: packaging/AUR, durable state, native notifications, accessibility/i18n, tests/CI, security and community work.
 
 ### v0.10.0
 
