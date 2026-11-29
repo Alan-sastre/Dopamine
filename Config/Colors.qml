@@ -68,8 +68,8 @@ QtObject {
     readonly property int barBorderWidth: Math.max(0, Settings.barBorderWidth)
     readonly property int barRadius:      Math.max(0, Settings.barRadius)
     readonly property int radius:         Settings.radius
-    readonly property int radiusSm:       Math.max(2, Math.round(Settings.radius * 0.5))
-    readonly property int radiusLg:       Settings.radius + 4
+    readonly property int radiusSm:       Math.max(6, Math.round(Settings.radius * 0.6))
+    readonly property int radiusLg:       Settings.radius + 8
 
     readonly property int spacingXs: 4
     readonly property int spacingSm: 8

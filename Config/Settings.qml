@@ -8,7 +8,7 @@ import Quickshell.Io
 Scope {
     id: root
 
-    readonly property string version: "0.5.0"
+    readonly property string version: "0.6.0"
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME")
         || (Quickshell.env("HOME") + "/.config")) + "/dopamine"
     readonly property string configPath: configDir + "/settings.json"
@@ -20,6 +20,7 @@ Scope {
     property alias fontUi:      adapter.fontUi
     property alias fontScale:   adapter.fontScale
     property alias locale:      adapter.locale
+    property alias githubUser:  adapter.githubUser
 
     // ── Barra ────────────────────────────────────────────────────
     property alias barStyle:     adapter.barStyle
@@ -98,18 +99,19 @@ Scope {
         fontUi = "Adwaita Sans"
         fontScale = 1.0
         locale = "es_MX"
+        githubUser = "Alan-sastre"
 
         barStyle = "integrated"
         barPosition = "top"
-        barHeight = 36
-        barOpacity = 1.0
-        barMargin = 6
+        barHeight = 34
+        barOpacity = 0.85
+        barMargin = 8
         barMarginX = -1
         barMarginY = -1
-        barPadding = 12
+        barPadding = 8
         barBorderWidth = 1
-        barRadius = 8
-        radius = 8
+        barRadius = 16
+        radius = 14
         showSeparators = true
         workspaceCount = 5
         islandEnabled = true
@@ -157,14 +159,14 @@ Scope {
         launcherDescriptions = true
         launcherFuzzy = true
 
-        adapter.schemaVersion = 3
+        adapter.schemaVersion = 4
     }
 
     // Las configuraciones creadas antes de v0.4.0 no tienen las claves
     // nuevas. JsonAdapter las inicializa a 0, así que aplicamos los valores
     // por defecto una sola vez y marcamos el esquema como migrado.
     function migrate() {
-        if (adapter.schemaVersion >= 3 || _migrating) return
+        if (adapter.schemaVersion >= 4 || _migrating) return
         _migrating = true
         if (adapter.schemaVersion < 1) {
             barMarginX = -1
@@ -173,11 +175,16 @@ Scope {
         // Solo rellenamos geometría que nunca se ha tocado; así respetamos
         // a quien ya haya elegido 0 px conscientemente.
         if (barPadding === 0 && barBorderWidth === 0 && barRadius === 0) {
-            barPadding = 12
+            barPadding = 8
             barBorderWidth = 1
-            barRadius = 8
+            barRadius = 16
         }
-        adapter.schemaVersion = 3
+        // Esquema 4: el diseño antiguo era demasiado cuadrado. Subimos los
+        // radios solo si siguen en valores de esquinas duras.
+        if (radius < 8) radius = 14
+        if (barRadius < 10) barRadius = 16
+        if (barHeight < 30) barHeight = 32
+        adapter.schemaVersion = 4
         _migrating = false
         saveTimer.restart()
     }
@@ -366,6 +373,7 @@ Scope {
             property string fontUi: "Adwaita Sans"
             property real fontScale: 1.0
             property string locale: "es_MX"
+            property string githubUser: "Alan-sastre"
 
             property string barStyle: "integrated"
             property string barPosition: "top"

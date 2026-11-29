@@ -1,7 +1,7 @@
-<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.5.0</font></h1>
+<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.6.0</font></h1>
 
 
-<font size="3">**⚠️​Warning⚠️**: This version (0.5.0) is a work in progress and may not be fully functional.</font>
+<font size="3">**⚠️​Warning⚠️**: This version (0.6.0) is a work in progress and may not be fully functional.</font>
 
 Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to customize and extend, while providing a clean and modern interface.
 
@@ -150,6 +150,18 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.6.0
+
+- **Added** GitHub contribution widget: yearly total in the bar and a panel with the last 30 weeks, streak, today and personal record.
+- **Added** clipboard history widget with a native `wl-paste` watcher, 40 deduplicated entries, previews, copy, delete and clear. Password-manager offers are ignored.
+- **Added** content-sized island panels with a translucent material, soft shadow, rounded corners and an opening animation.
+- **Added** a calendar shortcut in the home panel and made the centre capsule always toggle the home panel (left or middle click).
+- **Added** exact drag insertion in the module editor with an accent insertion line.
+- **Improved** the media cover with rounded corners and a graceful fallback when the artwork is missing.
+- **Improved** the bar volume slider width and the overall bar spacing.
+- **Removed** every meaningless AC/energy indicator on systems without a battery.
+- **Fixed** the island height clipping the bottom buttons and the inconsistent centre-capsule hit targets.
 
 ### v0.5.0
 
@@ -364,6 +376,18 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.6.0
+
+- **Añadido** widget de actividad de GitHub: total anual en la barra y panel con las últimas 30 semanas, racha, hoy y récord personal.
+- **Añadido** widget de historial de portapapeles con un watcher nativo de `wl-paste`, 40 entradas sin duplicados, vista previa, copiar, borrar y vaciar. Se ignoran las ofertas de gestores de contraseñas.
+- **Añadidos** paneles de isla con altura según el contenido, material translúcido, sombra suave, esquinas redondeadas y animación de apertura.
+- **Añadido** acceso al calendario desde el panel de inicio y la cápsula central ahora siempre abre el panel de inicio (clic izquierdo o central).
+- **Añadida** inserción exacta al arrastrar módulos, con una línea de acento que marca la posición.
+- **Mejorada** la carátula de media con esquinas redondeadas y un sustituto cuando falta la imagen.
+- **Mejorado** el ancho del slider de volumen y el espaciado general de la barra.
+- **Eliminados** los indicadores de energía/AC sin sentido en equipos sin batería.
+- **Corregido** el recorte de los botones inferiores de la isla y los objetivos de clic inconsistentes de la cápsula central.
 
 ### v0.5.0
 

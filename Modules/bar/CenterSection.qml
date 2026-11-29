@@ -35,19 +35,24 @@ Item {
         Behavior on border.color { ColorAnimation { duration: Colors.animFast } }
     }
 
+    // Toda la cápsula es una sola zona de clic: abre el panel de inicio y,
+    // si ya está abierto, lo cierra. Los módulos interiores no capturan el
+    // ratón para que el resultado no dependa de dónde caiga el puntero.
     MouseArea {
         id: islandPointer
         anchors.fill: islandBackground
         enabled: root.island && root.hasContent
         hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: Svc.UI.toggleIsland()
+        onClicked: Svc.UI.toggleHome()
     }
 
     Row {
         id: centerRow
         anchors.centerIn: parent
         spacing: Colors.spacingSm
+        enabled: false
 
         Repeater {
             model: Settings.modulesFor("center")

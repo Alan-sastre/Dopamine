@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -23,14 +24,22 @@ PanelWindow {
         + (Settings.barStyle !== "integrated" ? Settings.effectiveBarMarginY * 2 : 0)
     readonly property string panelId: Svc.UI.islandPanel
 
-    readonly property int panelWidth: 390
-    readonly property int panelHeight: panelId === "notifications" ? 372
-        : panelId === "clock" ? 390
-        : panelId === "media" ? 278
-        : panelId === "system" ? 310
-        : panelId === "battery" ? 258
-        : panelId === "volume" ? 238
-        : 330
+    // El panel mide lo que mide su contenido: nada de alturas fijas que
+    // recorten botones cuando cambia la escala de fuente o el contenido.
+    readonly property int panelWidth: panelId === "notifications" ? 400
+        : panelId === "media" ? 400
+        : panelId === "github" ? 420
+        : panelId === "clipboard" ? 400
+        : panelId === "clock" ? 380
+        : 380
+    readonly property int chromeHeight: 16 + header.height + 8 + 16
+    readonly property int contentHeight: contentLoader.item
+        ? contentLoader.item.implicitHeight : 0
+    readonly property int maxHeight: Math.max(220,
+        (root.focusedScreen ? root.focusedScreen.height : 1080)
+            - root.barTotal - 32)
+    readonly property int panelHeight: Math.min(root.maxHeight,
+        Math.max(96, root.chromeHeight + root.contentHeight))
 
     readonly property var calendarCells: root.calendarDays()
 
@@ -44,7 +53,12 @@ PanelWindow {
     WlrLayershell.namespace:     "dopamine-island"
 
     onVisibleChanged: {
-        if (root.visible) focusScope.forceActiveFocus()
+        if (root.visible) {
+            panel.opacity = 0
+            panel.scale = 0.96
+            openAnimation.restart()
+            focusScope.forceActiveFocus()
+        }
     }
 
     function closeOrBack() {
@@ -68,6 +82,15 @@ PanelWindow {
         return new Date().getDate()
     }
 
+    function githubColor(level) {
+        if (level === null || level === undefined) return "transparent"
+        if (level <= 0)
+            return Qt.rgba(Colors.surface.r, Colors.surface.g, Colors.surface.b, 0.7)
+        const alpha = 0.28 + level * 0.18
+        return Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b,
+            Math.min(1, alpha))
+    }
+
     Item {
         id: focusScope
         anchors.fill: parent
@@ -80,15 +103,28 @@ PanelWindow {
         onClicked: Svc.UI.closeIsland()
     }
 
+    RectangularShadow {
+        anchors.fill: panel
+        radius: panel.radius
+        blur: 46
+        color: Qt.rgba(0, 0, 0, 0.55)
+        offset.x: 0
+        offset.y: 16
+        z: -1
+    }
+
     Rectangle {
         id: panel
         width: root.panelWidth
         height: root.panelHeight
-        radius: Colors.radiusLg
-        color: Colors.bgFloat
+        radius: Math.max(18, Colors.radiusLg)
+        color: Qt.rgba(Colors.bgFloat.r, Colors.bgFloat.g, Colors.bgFloat.b, 0.9)
         border.width: 1
-        border.color: Colors.border
+        border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.5)
         clip: true
+        opacity: 0
+        scale: 0.96
+        transformOrigin: Item.Top
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: root.atTop ? parent.top : undefined
@@ -97,11 +133,25 @@ PanelWindow {
         anchors.bottomMargin: root.atTop ? 0 : root.barTotal + 10
 
         Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+
+        ParallelAnimation {
+            id: openAnimation
+            NumberAnimation {
+                target: panel; property: "opacity"
+                from: 0; to: 1; duration: 140
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: panel; property: "scale"
+                from: 0.96; to: 1; duration: 210
+                easing.type: Easing.OutCubic
+            }
+        }
 
         MouseArea { anchors.fill: parent }
 
-        Column {
+        Item {
             id: header
             anchors {
                 top: parent.top
@@ -109,12 +159,11 @@ PanelWindow {
                 right: parent.right
                 margins: 16
             }
-            height: 24
-            spacing: 0
+            height: 22
 
             Row {
-                width: parent.width
-                height: 20
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
 
                 Text {
@@ -142,6 +191,8 @@ PanelWindow {
                         : root.panelId === "battery" ? "BATERÍA"
                         : root.panelId === "volume" ? "AUDIO"
                         : root.panelId === "media" ? "REPRODUCTOR"
+                        : root.panelId === "github" ? "GITHUB"
+                        : root.panelId === "clipboard" ? "PORTAPAPELES"
                         : "NOTIFICACIONES"
                     color: Colors.accent
                     font.family: Colors.fontUi
@@ -150,17 +201,18 @@ PanelWindow {
                     font.letterSpacing: 1.2
                     anchors.verticalCenter: parent.verticalCenter
                 }
+            }
 
-                Item { width: parent.width - 120; height: 1 }
+            Row {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 10
 
                 Text {
                     text: Svc.Clock.dateShort
                     color: Colors.textMuted
                     font.family: Colors.fontUi
                     font.pixelSize: Colors.fontSizeXs
-                    elide: Text.ElideRight
-                    width: 120
-                    horizontalAlignment: Text.AlignRight
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -202,6 +254,8 @@ PanelWindow {
                 : root.panelId === "battery" ? batteryPanel
                 : root.panelId === "volume" ? volumePanel
                 : root.panelId === "media" ? mediaPanel
+                : root.panelId === "github" ? githubPanel
+                : root.panelId === "clipboard" ? clipboardPanel
                 : notificationsPanel
         }
     }
@@ -213,36 +267,60 @@ PanelWindow {
             width: parent.width
             spacing: 10
 
-            Row {
+            Item {
                 width: parent.width
-                spacing: 12
+                height: 42
 
-                Text {
-                    text: Svc.Clock.timeShort
-                    color: Colors.text
-                    font.family: Colors.fontFamily
-                    font.pixelSize: 34
-                    font.bold: true
-                }
-
-                Column {
+                Row {
+                    anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
+                    spacing: 12
 
                     Text {
-                        text: Svc.Clock.dateShort
+                        text: Svc.Clock.timeShort
                         color: Colors.text
-                        font.family: Colors.fontUi
-                        font.pixelSize: Colors.fontSizeSm
+                        font.family: Colors.fontFamily
+                        font.pixelSize: 34
+                        font.bold: true
                     }
 
-                    Text {
-                        text: Settings.wallpaperSync && Wallpaper.ready
-                            ? "Paleta del wallpaper activa"
-                            : "Tema " + Themes.name(Settings.theme)
-                        color: Colors.textMuted
-                        font.family: Colors.fontUi
-                        font.pixelSize: Colors.fontSizeXs
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+
+                        Text {
+                            text: Svc.Clock.dateShort
+                            color: Colors.text
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeSm
+                        }
+
+                        Text {
+                            text: Settings.wallpaperSync && Wallpaper.ready
+                                ? "Paleta del wallpaper activa"
+                                : "Tema " + Themes.name(Settings.theme)
+                            color: Colors.textMuted
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeXs
+                        }
+                    }
+                }
+
+                Text {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "󰃭"
+                    color: calendarPointer.containsMouse ? Colors.accent : Colors.textSubtle
+                    font.family: Colors.iconFont
+                    font.pixelSize: 15
+
+                    MouseArea {
+                        id: calendarPointer
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Svc.UI.openIsland("clock")
                     }
                 }
             }
@@ -263,23 +341,32 @@ PanelWindow {
                     }
                     spacing: 8
 
-                    Image {
+                    Rectangle {
                         width: 30
                         height: 30
+                        radius: 9
+                        color: Colors.surface
+                        clip: true
                         anchors.verticalCenter: parent.verticalCenter
-                        source: Svc.Media.artUrl
-                        visible: Svc.Media.artUrl !== ""
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                    }
 
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: Svc.Media.available ? "󰝚" : "󰝚"
-                        color: Svc.Media.available ? Colors.accent : Colors.textSubtle
-                        font.family: Colors.iconFont
-                        font.pixelSize: 15
-                        visible: Svc.Media.artUrl === ""
+                        Image {
+                            id: miniArt
+                            anchors.fill: parent
+                            source: Svc.Media.artUrl
+                            visible: source !== "" && status === Image.Ready
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰝚"
+                            color: Svc.Media.available ? Colors.accent : Colors.textSubtle
+                            font.family: Colors.iconFont
+                            font.pixelSize: 15
+                            visible: Svc.Media.artUrl === ""
+                                || miniArt.status !== Image.Ready
+                        }
                     }
 
                     Column {
@@ -333,7 +420,8 @@ PanelWindow {
                 spacing: 8
 
                 Stat {
-                    width: (parent.width - 16) / 3
+                    width: Svc.SystemInfo.hasBattery
+                        ? (parent.width - 16) / 3 : (parent.width - 8) / 2
                     icon: "󰻠"
                     label: "CPU"
                     value: Math.round(Svc.SystemInfo.cpuUsage) + "%"
@@ -341,7 +429,8 @@ PanelWindow {
                 }
 
                 Stat {
-                    width: (parent.width - 16) / 3
+                    width: Svc.SystemInfo.hasBattery
+                        ? (parent.width - 16) / 3 : (parent.width - 8) / 2
                     icon: "󰍛"
                     label: "RAM"
                     value: Math.round(Svc.SystemInfo.memUsage) + "%"
@@ -349,12 +438,11 @@ PanelWindow {
                 }
 
                 Stat {
+                    visible: Svc.SystemInfo.hasBattery
                     width: (parent.width - 16) / 3
-                    icon: Svc.SystemInfo.hasBattery ? Svc.SystemInfo.batteryIcon : "󰚥"
-                    label: Svc.SystemInfo.hasBattery ? "Batería" : "Energía"
-                    value: Svc.SystemInfo.hasBattery
-                        ? Math.round(Svc.SystemInfo.batteryPercent) + "%"
-                        : "AC"
+                    icon: Svc.SystemInfo.batteryIcon
+                    label: "Batería"
+                    value: Math.round(Svc.SystemInfo.batteryPercent) + "%"
                     onClicked: Svc.UI.openIsland("battery")
                 }
             }
@@ -466,6 +554,61 @@ PanelWindow {
                 }
             }
 
+            // Portapapeles
+            Rectangle {
+                width: parent.width
+                height: 32
+                radius: Colors.radiusSm
+                color: clipboardPointer.containsMouse ? Colors.surface : "transparent"
+                border.width: 1
+                border.color: Colors.border
+
+                Row {
+                    anchors {
+                        fill: parent
+                        leftMargin: 8
+                        rightMargin: 8
+                    }
+                    spacing: 7
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "󰅍"
+                        color: Colors.textMuted
+                        font.family: Colors.iconFont
+                        font.pixelSize: 14
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 80
+                        text: Svc.Clipboard.count > 0 && Svc.Clipboard.items[0]
+                            ? Svc.Clipboard.items[0].preview
+                            : "Portapapeles vacío"
+                        color: Svc.Clipboard.count > 0 ? Colors.text : Colors.textMuted
+                        elide: Text.ElideRight
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Abrir"
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                    }
+                }
+
+                MouseArea {
+                    id: clipboardPointer
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Svc.UI.openIsland("clipboard")
+                }
+            }
+
             Row {
                 width: parent.width
                 spacing: 8
@@ -483,6 +626,340 @@ PanelWindow {
                     label: "Personalizar"
                     onClicked: { Svc.UI.closeIsland(); Svc.UI.showSettings() }
                 }
+            }
+        }
+    }
+
+    // ── GitHub ──────────────────────────────────────────────────
+    Component {
+        id: githubPanel
+        Column {
+            width: parent.width
+            spacing: 12
+
+            Row {
+                width: parent.width
+
+                Column {
+                    spacing: 2
+
+                    Text {
+                        text: Svc.Github.available ? Svc.Github.totalLabel : "—"
+                        color: Colors.text
+                        font.family: Colors.fontFamily
+                        font.pixelSize: 26
+                        font.bold: true
+                    }
+
+                    Text {
+                        text: Svc.Github.loading && !Svc.Github.available
+                            ? "Leyendo el perfil…" : "contribuciones este año"
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                    }
+                }
+
+                Item { width: parent.width - 160; height: 1 }
+
+                Text {
+                    width: 150
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "@" + (Svc.Github.user || "—")
+                    color: Colors.accent
+                    elide: Text.ElideRight
+                    horizontalAlignment: Text.AlignRight
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                }
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 7 * 12 + 20
+                radius: Colors.radiusSm
+                color: Colors.overlay
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 9
+
+                    Row {
+                        spacing: 3
+
+                        Repeater {
+                            model: Svc.Github.weeks.slice(-30)
+
+                            delegate: Column {
+                                id: weekColumn
+                                property var weekData: modelData
+                                spacing: 3
+
+                                Repeater {
+                                    model: weekColumn.weekData
+
+                                    delegate: Rectangle {
+                                        width: 9
+                                        height: 9
+                                        radius: 2
+                                        color: root.githubColor(modelData)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Row {
+                        spacing: 5
+
+                        Text {
+                            text: "Menos"
+                            color: Colors.textSubtle
+                            font.family: Colors.fontUi
+                            font.pixelSize: 9
+                        }
+
+                        Repeater {
+                            model: 5
+
+                            delegate: Rectangle {
+                                width: 9
+                                height: 9
+                                radius: 2
+                                color: root.githubColor(index)
+                            }
+                        }
+
+                        Text {
+                            text: "Más"
+                            color: Colors.textSubtle
+                            font.family: Colors.fontUi
+                            font.pixelSize: 9
+                        }
+                    }
+                }
+
+                Text {
+                    visible: Svc.Github.weeks.length === 0
+                    anchors.centerIn: parent
+                    text: Svc.Github.loading ? "Cargando…"
+                        : Svc.Github.userUnknown ? "Perfil no encontrado"
+                        : "Sin datos"
+                    color: Colors.textMuted
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                }
+            }
+
+            Row {
+                width: parent.width
+                spacing: 8
+
+                GithubStat {
+                    width: (parent.width - 16) / 3
+                    label: "Racha"
+                    value: Svc.Github.streak
+                        + (Svc.Github.streak === 1 ? " día" : " días")
+                }
+
+                GithubStat {
+                    width: (parent.width - 16) / 3
+                    label: "Hoy"
+                    value: String(Svc.Github.today)
+                }
+
+                GithubStat {
+                    width: (parent.width - 16) / 3
+                    label: "Récord"
+                    value: String(Svc.Github.busiest)
+                }
+            }
+
+            Text {
+                visible: Svc.Github.reason === "network" && !Svc.Github.loading
+                width: parent.width
+                text: "No se pudo conectar con GitHub. Se reintentará solo."
+                color: Colors.textMuted
+                wrapMode: Text.WordWrap
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXs
+            }
+        }
+    }
+
+    // ── Portapapeles ────────────────────────────────────────────
+    Component {
+        id: clipboardPanel
+        Column {
+            id: clipboardContent
+            width: parent.width
+            spacing: 8
+            property string copiedId: ""
+
+            function copy(id) {
+                Svc.Clipboard.copy(id)
+                clipboardContent.copiedId = id
+                copiedTimer.restart()
+            }
+
+            Rectangle {
+                visible: Svc.Clipboard.count === 0
+                width: parent.width
+                height: 96
+                radius: Colors.radiusSm
+                color: Colors.overlay
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "󰅍"
+                        color: Colors.textSubtle
+                        font.family: Colors.iconFont
+                        font.pixelSize: 22
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "Nada copiado todavía"
+                        color: Colors.text
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeSm
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "Lo que copies aparecerá aquí."
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                    }
+                }
+            }
+
+            Repeater {
+                model: Svc.Clipboard.items.slice(0, 6)
+
+                delegate: Rectangle {
+                    id: clipRow
+                    required property var modelData
+                    width: clipboardContent.width
+                    height: 50
+                    radius: Colors.radiusSm
+                    color: rowPointer.containsMouse ? Colors.surface : Colors.overlay
+
+                    Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+                    MouseArea {
+                        id: rowPointer
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: clipboardContent.copy(clipRow.modelData.id)
+                    }
+
+                    Row {
+                        anchors {
+                            fill: parent
+                            leftMargin: 10
+                            rightMargin: 6
+                        }
+                        spacing: 10
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: clipboardContent.copiedId === clipRow.modelData.id
+                                ? "󰄬" : "󰅍"
+                            color: clipboardContent.copiedId === clipRow.modelData.id
+                                ? Colors.accent : Colors.textMuted
+                            font.family: Colors.iconFont
+                            font.pixelSize: 15
+                        }
+
+                        Column {
+                            width: parent.width - 68
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+
+                            Text {
+                                width: parent.width
+                                text: clipRow.modelData.preview
+                                color: Colors.text
+                                elide: Text.ElideRight
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeSm
+                            }
+
+                            Text {
+                                text: clipboardContent.copiedId === clipRow.modelData.id
+                                    ? "Copiado" : Svc.Clipboard.ago(clipRow.modelData.time)
+                                color: clipboardContent.copiedId === clipRow.modelData.id
+                                    ? Colors.accent : Colors.textMuted
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeXs
+                            }
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "✕"
+                            color: deletePointer.containsMouse ? Colors.red : Colors.textSubtle
+                            font.family: Colors.fontUi
+                            font.pixelSize: 11
+
+                            MouseArea {
+                                id: deletePointer
+                                anchors.fill: parent
+                                anchors.margins: -6
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Svc.Clipboard.removeItem(clipRow.modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Row {
+                visible: Svc.Clipboard.count > 0
+                width: parent.width
+                height: 22
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Svc.Clipboard.count
+                        + (Svc.Clipboard.count === 1 ? " elemento" : " elementos")
+                    color: Colors.textMuted
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                }
+
+                Item { width: Math.max(8, parent.width - 190); height: 1 }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Vaciar historial"
+                    color: clearPointer.containsMouse ? Colors.red : Colors.textMuted
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+
+                    MouseArea {
+                        id: clearPointer
+                        anchors.fill: parent
+                        anchors.margins: -4
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Svc.Clipboard.clear()
+                    }
+                }
+            }
+
+            Timer {
+                id: copiedTimer
+                interval: 1400
+                onTriggered: clipboardContent.copiedId = ""
             }
         }
     }
@@ -608,19 +1085,19 @@ PanelWindow {
                 spacing: 8
 
                 Stat {
-                    width: (parent.width - 8) / 2
+                    width: Svc.SystemInfo.hasBattery
+                        ? (parent.width - 8) / 2 : parent.width
                     icon: "󰍛"
                     label: "Memoria usada"
                     value: Math.round(Svc.SystemInfo.memUsedKb / 1024) + " MB"
                 }
 
                 Stat {
+                    visible: Svc.SystemInfo.hasBattery
                     width: (parent.width - 8) / 2
-                    icon: "󰚥"
-                    label: "Energía"
-                    value: Svc.SystemInfo.hasBattery
-                        ? Math.round(Svc.SystemInfo.batteryPercent) + "%"
-                        : "AC"
+                    icon: Svc.SystemInfo.batteryIcon
+                    label: "Batería"
+                    value: Math.round(Svc.SystemInfo.batteryPercent) + "%"
                     onClicked: Svc.UI.openIsland("battery")
                 }
             }
@@ -671,7 +1148,7 @@ PanelWindow {
                     Text {
                         text: Svc.SystemInfo.hasBattery
                             ? Math.round(Svc.SystemInfo.batteryPercent) + "%"
-                            : "Conectado a corriente"
+                            : "—"
                         color: Colors.text
                         font.family: Colors.fontFamily
                         font.pixelSize: 28
@@ -699,7 +1176,8 @@ PanelWindow {
 
             Text {
                 width: parent.width
-                text: "UPower · " + (Svc.SystemInfo.hasBattery ? "batería del sistema" : "alimentación AC")
+                text: "UPower · " + (Svc.SystemInfo.hasBattery
+                    ? "batería del sistema" : "sin batería detectada")
                 color: Colors.textMuted
                 font.family: Colors.fontUi
                 font.pixelSize: Colors.fontSizeXs
@@ -785,21 +1263,21 @@ PanelWindow {
                 width: parent.width
                 spacing: 12
 
-                Image {
-                    width: 64
-                    height: 64
-                    source: Svc.Media.artUrl
-                    visible: Svc.Media.artUrl !== ""
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                }
-
                 Rectangle {
                     width: 64
                     height: 64
-                    visible: Svc.Media.artUrl === ""
                     radius: Colors.radiusSm
                     color: Colors.surface
+                    clip: true
+
+                    Image {
+                        id: panelArt
+                        anchors.fill: parent
+                        source: Svc.Media.artUrl
+                        visible: source !== "" && status === Image.Ready
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
 
                     Text {
                         anchors.centerIn: parent
@@ -807,6 +1285,8 @@ PanelWindow {
                         color: Colors.textMuted
                         font.family: Colors.iconFont
                         font.pixelSize: 26
+                        visible: Svc.Media.artUrl === ""
+                            || panelArt.status !== Image.Ready
                     }
                 }
 
@@ -1073,8 +1553,37 @@ PanelWindow {
         }
     }
 
-    component Gauge: Item {
-        id: gauge
+    component GithubStat: Rectangle {
+        property string label
+        property string value
+        height: 44
+        radius: Colors.radiusSm
+        color: Colors.overlay
+
+        Column {
+            anchors.centerIn: parent
+            spacing: 1
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: label
+                color: Colors.textMuted
+                font.family: Colors.fontUi
+                font.pixelSize: 9
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: value
+                color: Colors.text
+                font.family: Colors.fontFamily
+                font.pixelSize: Colors.fontSizeSm
+                font.bold: true
+            }
+        }
+    }
+
+    component Gauge: Item {        id: gauge
         property string label
         property real value
         property real ratio

@@ -8,3 +8,5 @@ singleton UI         1.0 UI.qml
 singleton Media      1.0 Media.qml
 singleton Notifications 1.0 Notifications.qml
 singleton Hyprland   1.0 Hyprland.qml
+singleton Github 1.0 Github.qml
+singleton Clipboard 1.0 Clipboard.qml

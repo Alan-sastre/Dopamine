@@ -75,8 +75,15 @@ Scope {
         }
     }
 
+    // La cápsula central de la barra siempre abre el panel de inicio;
+    // si la isla ya está abierta (en cualquier panel), la cierra.
+    function toggleHome(): void {
+        if (root.islandOpen) root.closeIsland()
+        else root.openIsland("home")
+    }
+
     function showIsland(panel): void {
-        root.openIsland(panel)
+        root.openIsland(panel === undefined || panel === "" ? "home" : panel)
     }
 
     function closeIsland(): void {

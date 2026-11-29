@@ -41,6 +41,8 @@ Item {
         case "battery":    return batteryComponent
         case "volume":     return volumeComponent
         case "media":      return mediaComponent
+        case "github":     return githubComponent
+        case "clipboard":  return clipboardComponent
         case "notifications": return notificationsComponent
         case "settings":   return settingsComponent
         default:           return emptyComponent
@@ -329,6 +331,96 @@ Item {
         VolumeChip {}
     }
 
+    // ── GitHub ──────────────────────────────────────────────────
+    Component {
+        id: githubComponent
+        Rectangle {
+            id: githubChip
+            implicitWidth: githubRow.implicitWidth + 14
+            implicitHeight: Colors.barHeight - 8
+            radius: Colors.radiusSm
+            color: githubPointer.containsMouse ? Colors.overlay : "transparent"
+
+            Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+            Row {
+                id: githubRow
+                anchors.centerIn: parent
+                spacing: 5
+
+                Text {
+                    text: "󰊤"
+                    color: Svc.Github.available ? Colors.accent : Colors.textMuted
+                    font.family: Colors.iconFont
+                    font.pixelSize: Colors.iconSize
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    visible: Svc.Github.available && Svc.Github.total > 0
+                    text: Svc.Github.totalLabel
+                    color: Colors.textMuted
+                    font.family: Colors.fontFamily
+                    font.pixelSize: Colors.fontSizeXs
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+
+            MouseArea {
+                id: githubPointer
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Svc.UI.openIsland("github")
+            }
+        }
+    }
+
+    // ── Portapapeles ────────────────────────────────────────────
+    Component {
+        id: clipboardComponent
+        Rectangle {
+            id: clipboardChip
+            implicitWidth: clipboardRow.implicitWidth + 14
+            implicitHeight: Colors.barHeight - 8
+            radius: Colors.radiusSm
+            color: clipboardPointer.containsMouse ? Colors.overlay : "transparent"
+
+            Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+            Row {
+                id: clipboardRow
+                anchors.centerIn: parent
+                spacing: 5
+
+                Text {
+                    text: "󰅍"
+                    color: Svc.Clipboard.count > 0 ? Colors.accent : Colors.textMuted
+                    font.family: Colors.iconFont
+                    font.pixelSize: Colors.iconSize
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    visible: Svc.Clipboard.count > 0
+                    text: String(Svc.Clipboard.count)
+                    color: Colors.textMuted
+                    font.family: Colors.fontFamily
+                    font.pixelSize: Colors.fontSizeXs
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+
+            MouseArea {
+                id: clipboardPointer
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Svc.UI.openIsland("clipboard")
+            }
+        }
+    }
+
     // ── Media ───────────────────────────────────────────────────
     Component {
         id: mediaComponent
@@ -600,7 +692,7 @@ Item {
             }
 
             Text {
-                width: Settings.chipFigure === "never" ? 0 : 34
+                width: Settings.chipFigure === "never" ? 0 : 38
                 height: Colors.barHeight - 8
                 text: Svc.Audio.ready
                     ? (Svc.Audio.muted ? "Mute" : Svc.Audio.volume + "%")
@@ -624,7 +716,7 @@ Item {
 
             Item {
                 id: volumeSlider
-                width: 52
+                width: 84
                 height: Colors.barHeight - 8
 
                 Rectangle {

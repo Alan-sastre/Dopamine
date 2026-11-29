@@ -16,6 +16,11 @@ Item {
     property real dragX: 0
     property real dragY: 0
     property string dropSide: ""
+    property int dropIndex: -1
+    property bool dropIsNew: false
+
+    readonly property int slotChipsTop: 30   // margen 8 + título 16 + gap 6
+    readonly property int slotStep: 36       // chip 32 + gap 4
 
     // Forzamos la lectura de las tres listas para que el binding se actualice
     // cuando el editor mueve un módulo.
@@ -57,8 +62,37 @@ Item {
         return ""
     }
 
+    function _modelFor(side) {
+        return side === "left" ? root.leftModel
+            : side === "center" ? root.centerModel
+            : side === "right" ? root.rightModel
+            : []
+    }
+
+    // Índice de inserción según la altura del puntero dentro de la columna.
+    function _indexAt(side, point) {
+        const slot = side === "left" ? leftSlot
+            : side === "center" ? centerSlot : rightSlot
+        const p = slot.mapFromItem(root, point.x, point.y)
+        const model = _modelFor(side)
+        let index = 0
+        for (let i = 0; i < model.length; i++) {
+            const center = root.slotChipsTop + i * root.slotStep + 16
+            if (p.y > center) index = i + 1
+        }
+        // Al mover dentro de la misma columna, el chip arrastrado sigue en la
+        // lista: descontarlo para que el destino coincida con lo que se ve.
+        const from = Settings.moduleSide(root.dragId)
+        const oldIndex = from !== "" ? _modelFor(from).indexOf(root.dragId) : -1
+        if (side === from && oldIndex !== -1 && oldIndex < index) index--
+        return Math.max(0, Math.min(index, model.length))
+    }
+
     function _updateDrop(point) {
-        root.dropSide = _sideAt(point)
+        const side = _sideAt(point)
+        root.dropSide = side
+        root.dropIndex = side === "" ? -1 : _indexAt(side, point)
+        root.dropIsNew = side !== "" && Settings.moduleSide(root.dragId) !== side
     }
 
     function startDrag(id, chip, mx, my) {
@@ -80,18 +114,21 @@ Item {
 
     function finishDrag(chip, mx, my) {
         if (!root.dragging) return
-        const side = _sideAt(_point(chip, mx, my))
-        if (side !== "")
-            Settings.moveModule(root.dragId, side)
-        root.dragging = false
-        root.dragId = ""
-        root.dropSide = ""
+        const point = _point(chip, mx, my)
+        const side = _sideAt(point)
+        if (side !== "") {
+            const index = _indexAt(side, point)
+            Settings.moveModule(root.dragId, side, index)
+        }
+        cancelDrag()
     }
 
     function cancelDrag() {
         root.dragging = false
         root.dragId = ""
         root.dropSide = ""
+        root.dropIndex = -1
+        root.dropIsNew = false
     }
 
     Column {
@@ -343,6 +380,20 @@ Item {
                     topPadding: 14
                 }
             }
+        }
+
+        // Marca de inserción: indica exactamente dónde caerá el módulo.
+        Rectangle {
+            visible: root.dragging && root.dropSide === slot.side
+                && root.dropIndex >= 0
+            x: 8
+            width: slot.width - 16
+            height: 2
+            radius: 1
+            color: Colors.accent
+            y: Math.min(root.slotChipsTop + root.dropIndex * root.slotStep - 2,
+                slot.height - 10)
+            z: 10
         }
     }
 

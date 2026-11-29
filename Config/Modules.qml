@@ -17,6 +17,8 @@ QtObject {
         { id: "battery",    label: "Batería",    icon: "󰁹", description: "Estado de la batería." },
         { id: "volume",     label: "Volumen",    icon: "󰕾", description: "Volumen y silencio de PipeWire." },
         { id: "media",      label: "Media",      icon: "󰝚", description: "Reproductor MPRIS y carátula." },
+        { id: "github",     label: "GitHub",     icon: "󰊤", description: "Actividad de contribuciones del perfil." },
+        { id: "clipboard",  label: "Portapapeles", icon: "󰅍", description: "Historial de lo último que copiaste." },
         { id: "notifications", label: "Notificaciones", icon: "󰂚", description: "Centro de notificaciones y No molestar." },
         { id: "settings",   label: "Ajustes",    icon: "󰒓", description: "Abre este panel." }
     ]
