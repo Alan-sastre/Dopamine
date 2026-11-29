@@ -1,7 +1,10 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Widgets
+import Quickshell.Services.SystemTray
 import Quickshell.Hyprland
 import "../Config"
 import "../Services" as Svc
@@ -133,6 +136,7 @@ PanelWindow {
                         : root.pop.kind === "volume" ? "AUDIO"
                         : root.pop.kind === "notifications" ? "NOTIFICACIONES"
                         : root.pop.kind === "clipboard" ? "PORTAPAPELES"
+                        : root.pop.kind === "control" ? "CENTRO DE CONTROL"
                         : "BATERÍA"
                     color: Colors.textMuted
                     font.family: Colors.fontUi
@@ -166,6 +170,7 @@ PanelWindow {
                     : root.pop.kind === "volume" ? volumeContent
                     : root.pop.kind === "notifications" ? notificationsContent
                     : root.pop.kind === "clipboard" ? clipboardContent
+                    : root.pop.kind === "control" ? controlContent
                     : batteryContent
             }
         }
@@ -643,6 +648,184 @@ PanelWindow {
         }
     }
 
+    // ── Centro de control ───────────────────────────────────────
+    Component {
+        id: controlContent
+        Column {
+            width: parent.width
+            spacing: 12
+
+            Grid {
+                width: parent.width
+                columns: 2
+                rowSpacing: 8
+                columnSpacing: 8
+
+                ControlTile {
+                    width: (parent.width - parent.columnSpacing) / 2
+                    icon: Svc.SystemControls.wifiEnabled ? "󰖩" : "󰖪"
+                    label: "Wi-Fi"
+                    detail: Svc.SystemControls.wifiEnabled ? "Activado" : "Apagado"
+                    active: Svc.SystemControls.wifiEnabled
+                    onClicked: Svc.SystemControls.toggleWifi()
+                }
+
+                ControlTile {
+                    width: (parent.width - parent.columnSpacing) / 2
+                    icon: Svc.SystemControls.bluetoothEnabled ? "󰂯" : "󰂲"
+                    label: "Bluetooth"
+                    detail: Svc.SystemControls.bluetoothEnabled ? "Activado" : "Apagado"
+                    active: Svc.SystemControls.bluetoothEnabled
+                    onClicked: Svc.SystemControls.toggleBluetooth()
+                }
+
+                ControlTile {
+                    width: (parent.width - parent.columnSpacing) / 2
+                    icon: Svc.Notifications.dnd ? "󰂛" : "󰂚"
+                    label: "No molestar"
+                    detail: Svc.Notifications.dnd ? "Silenciado" : "Normal"
+                    active: Svc.Notifications.dnd
+                    onClicked: Svc.Notifications.toggleDnd()
+                }
+
+                ControlTile {
+                    width: (parent.width - parent.columnSpacing) / 2
+                    icon: "󰓅"
+                    label: "Energía"
+                    detail: Svc.SystemControls.powerProfile === "performance" ? "Rendimiento"
+                        : Svc.SystemControls.powerProfile === "power-saver" ? "Ahorro"
+                        : "Equilibrado"
+                    active: Svc.SystemControls.powerProfile === "performance"
+                    onClicked: Svc.SystemControls.cyclePowerProfile()
+                }
+            }
+
+            Row {
+                width: parent.width
+                spacing: 10
+
+                Text {
+                    text: Svc.Audio.icon
+                    color: Svc.Audio.muted ? Colors.textMuted : Colors.accent
+                    font.family: Colors.iconFont
+                    font.pixelSize: 18
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                SliderBar {
+                    width: parent.width - 60
+                    value: Svc.Audio.volume / 100
+                    onMoved: value => Svc.Audio.setVolume(Math.round(value * 100))
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    text: Svc.Audio.volume + "%"
+                    color: Colors.text
+                    font.family: Colors.fontFamily
+                    font.pixelSize: Colors.fontSizeXs
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+
+            Grid {
+                width: parent.width
+                columns: 2
+                rowSpacing: 8
+                columnSpacing: 8
+
+                PopButton {
+                    width: (parent.width - parent.columnSpacing) / 2
+                    icon: "󰌾"
+                    text: "Bloquear"
+                    onClicked: root.runAction(["hyprlock"])
+                }
+
+                PopButton {
+                    width: (parent.width - parent.columnSpacing) / 2
+                    icon: "󰒲"
+                    text: "Suspender"
+                    onClicked: root.runAction(["systemctl", "suspend"])
+                }
+
+                PopButton {
+                    width: (parent.width - parent.columnSpacing) / 2
+                    icon: "󰒓"
+                    text: "Ajustes"
+                    onClicked: {
+                        Svc.Popover.close()
+                        Svc.UI.showSettings()
+                    }
+                }
+
+                PopButton {
+                    width: (parent.width - parent.columnSpacing) / 2
+                    icon: "󰀻"
+                    text: "Launcher"
+                    onClicked: {
+                        Svc.Popover.close()
+                        Svc.UI.showLauncher()
+                    }
+                }
+            }
+
+            Column {
+                width: parent.width
+                spacing: 6
+                visible: SystemTray.items.values.length > 0
+
+                Text {
+                    text: "BANDEJA DEL SISTEMA"
+                    color: Colors.textMuted
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 1.1
+                }
+
+                Row {
+                    spacing: 6
+
+                    Repeater {
+                        model: SystemTray.items
+
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: 30
+                            height: 30
+                            radius: 8
+                            color: trayMouse.containsMouse ? Colors.overlay : Colors.surface
+
+                            Image {
+                                anchors.centerIn: parent
+                                width: 18
+                                height: 18
+                                source: Quickshell.iconPath(modelData.icon, "application-x-executable")
+                                fillMode: Image.PreserveAspectFit
+                            }
+
+                            MouseArea {
+                                id: trayMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: mouse => {
+                                    if (mouse.button === Qt.RightButton && modelData.hasMenu) {
+                                        const point = mapToItem(null, width, height)
+                                        modelData.display(root, point.x, point.y)
+                                    } else if (mouse.button === Qt.LeftButton) {
+                                        modelData.activate()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // ── Batería ─────────────────────────────────────────────────
     Component {
         id: batteryContent
@@ -686,7 +869,80 @@ PanelWindow {
         }
     }
 
+    function runAction(command) {
+        actionProc.command = command
+        actionProc.running = true
+        Svc.Popover.close()
+    }
+
+    Process {
+        id: actionProc
+        command: ["true"]
+    }
+
     // ── Piezas ──────────────────────────────────────────────────
+    component ControlTile: Rectangle {
+        id: tile
+        property string icon: ""
+        property string label: ""
+        property string detail: ""
+        property bool active: false
+        signal clicked()
+
+        height: 62
+        radius: Colors.radiusSm
+        color: active
+            ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.16)
+            : tileMouse.containsMouse ? Colors.overlay : Colors.surface
+        border.width: 1
+        border.color: active ? Colors.accent
+            : Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.5)
+
+        Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+        Row {
+            anchors.fill: parent
+            anchors.margins: 10
+            spacing: 9
+
+            Text {
+                text: tile.icon
+                color: tile.active ? Colors.accent : Colors.textMuted
+                font.family: Colors.iconFont
+                font.pixelSize: 18
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 1
+
+                Text {
+                    text: tile.label
+                    color: Colors.text
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeSm
+                    font.weight: Font.Medium
+                }
+
+                Text {
+                    text: tile.detail
+                    color: Colors.textMuted
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                }
+            }
+        }
+
+        MouseArea {
+            id: tileMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: tile.clicked()
+        }
+    }
+
     component PopButton: Rectangle {
         id: button
         property string icon: ""

@@ -1,7 +1,7 @@
-<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.9.0</font></h1>
+<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.10.0</font></h1>
 
 
-<font size="3">**⚠️​Warning⚠️**: This version (0.9.0) is a work in progress and may not be fully functional.</font>
+<font size="3">**⚠️​Warning⚠️**: This version (0.10.0) is a work in progress and may not be fully functional.</font>
 
 Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to customize and extend, while providing a clean and modern interface.
 
@@ -154,6 +154,15 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.10.0
+
+- **Added** a control centre popover with Wi-Fi, Bluetooth, Do Not Disturb, power profile, volume, lock/suspend and shortcuts.
+- **Added** a system tray bar module with click, right-click DBusMenu and scroll support.
+- **Added** calculator and quick commands to the launcher (`=8*3-4`, settings, notes, pomodoro, wallpaper, lock, suspend…).
+- **Added** persistent notes and tasks with add, complete, delete and clear-done.
+- **Added** a customizable Pomodoro with focus/short/long durations, interval, auto-start and notifications.
+- **Added** IPC search for the launcher and quick documentation for the new modules.
 
 ### v0.9.0
 
@@ -413,6 +422,15 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.10.0
+
+- **Added** a control centre popover with Wi-Fi, Bluetooth, Do Not Disturb, power profile, volume, lock/suspend and shortcuts.
+- **Added** a system tray bar module with click, right-click DBusMenu and scroll support.
+- **Added** calculator and quick commands to the launcher (`=8*3-4`, settings, notes, pomodoro, wallpaper, lock, suspend…).
+- **Added** persistent notes and tasks with add, complete, delete and clear-done.
+- **Added** a customizable Pomodoro with focus/short/long durations, interval, auto-start and notifications.
+- **Added** IPC search for the launcher and quick documentation for the new modules.
 
 ### v0.9.0
 

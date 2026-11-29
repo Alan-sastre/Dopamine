@@ -26,6 +26,7 @@ Scope {
         case "notifications": return 340
         case "clipboard":     return 400
         case "battery":       return 280
+        case "control":       return 400
         default:              return 320
         }
     }

@@ -14,6 +14,7 @@ Scope {
     property bool islandOpen: false
     property string islandPanel: "home"
     property string settingsPage: "appearance"
+    property string launcherPrefill: ""
 
     // ── Launcher ─────────────────────────────────────────────────
     function toggleLauncher(): void {
@@ -93,6 +94,18 @@ Scope {
         root.islandOpen = false
     }
 
+    function showControlCenter(): void {
+        const s = Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+        Popover.show("control", s, s ? s.width / 2 : 960,
+            Cfg.Settings.barHeight
+                + (Cfg.Settings.barStyle !== "integrated"
+                    ? Cfg.Settings.effectiveBarMarginY * 2 : 0),
+            Cfg.Settings.barPosition !== "bottom")
+        root.launcherOpen = false
+        root.settingsOpen = false
+        root.islandOpen = false
+    }
+
     function closeAll(): void {
         root.launcherOpen = false
         root.settingsOpen = false
@@ -118,6 +131,11 @@ Scope {
         function toggle(): void { root.toggleLauncher() }
         function open(): void { root.showLauncher() }
         function close(): void { root.closeLauncher() }
+
+        function search(text: string): void {
+            root.launcherPrefill = text
+            root.showLauncher()
+        }
     }
 
     property var popoverIpc: IpcHandler {

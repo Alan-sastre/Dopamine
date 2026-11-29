@@ -6,6 +6,7 @@ Item {
     id: root
 
     property var screen: null
+    property var barWindow: null
 
     implicitWidth:  moduleRow.implicitWidth
     implicitHeight: Colors.barHeight
@@ -22,6 +23,7 @@ Item {
                 required property var modelData
                 moduleId: modelData
                 screen: root.screen
+                barWindow: root.barWindow
             }
         }
     }

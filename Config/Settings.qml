@@ -8,7 +8,7 @@ import Quickshell.Io
 Scope {
     id: root
 
-    readonly property string version: "0.9.0"
+    readonly property string version: "0.10.0"
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME")
         || (Quickshell.env("HOME") + "/.config")) + "/dopamine"
     readonly property string configPath: configDir + "/settings.json"
@@ -29,6 +29,12 @@ Scope {
     property alias terminalOpacity: adapter.terminalOpacity
     property alias terminalPadding: adapter.terminalPadding
     property alias clock24h:    adapter.clock24h
+    property alias pomodoroFocus:    adapter.pomodoroFocus
+    property alias pomodoroShort:    adapter.pomodoroShort
+    property alias pomodoroLong:     adapter.pomodoroLong
+    property alias pomodoroInterval: adapter.pomodoroInterval
+    property alias pomodoroAutoStart: adapter.pomodoroAutoStart
+    property alias pomodoroNotify:   adapter.pomodoroNotify
     property alias animationsEnabled: adapter.animationsEnabled
     property alias menuOpacity: adapter.menuOpacity
     property alias panelOpacity: adapter.panelOpacity
@@ -127,6 +133,12 @@ Scope {
         terminalOpacity = 0.95
         terminalPadding = 12
         clock24h = true
+        pomodoroFocus = 25
+        pomodoroShort = 5
+        pomodoroLong = 15
+        pomodoroInterval = 4
+        pomodoroAutoStart = true
+        pomodoroNotify = true
         animationsEnabled = true
         menuOpacity = 0.9
         panelOpacity = 1.0
@@ -420,6 +432,12 @@ Scope {
             property real terminalOpacity: 0.95
             property int terminalPadding: 12
             property bool clock24h: true
+            property int pomodoroFocus: 25
+            property int pomodoroShort: 5
+            property int pomodoroLong: 15
+            property int pomodoroInterval: 4
+            property bool pomodoroAutoStart: true
+            property bool pomodoroNotify: true
             property bool animationsEnabled: true
             property real menuOpacity: 0.9
             property real panelOpacity: 1.0

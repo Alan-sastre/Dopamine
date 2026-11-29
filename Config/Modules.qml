@@ -20,6 +20,10 @@ QtObject {
         { id: "github",     label: "GitHub",     icon: "󰊤", description: "Actividad de contribuciones del perfil." },
         { id: "clipboard",  label: "Portapapeles", icon: "󰅍", description: "Historial de lo último que copiaste." },
         { id: "notifications", label: "Notificaciones", icon: "󰂚", description: "Centro de notificaciones y No molestar." },
+        { id: "control",    label: "Centro de control", icon: "󰕮", description: "Wi-Fi, Bluetooth, energía y accesos rápidos." },
+        { id: "tray",       label: "Bandeja del sistema", icon: "󰍜", description: "Iconos de las aplicaciones en segundo plano." },
+        { id: "notes",      label: "Notas y tareas", icon: "󰠮", description: "Notas rápidas y tareas pendientes." },
+        { id: "pomodoro",   label: "Pomodoro", icon: "󰔛", description: "Temporizador de enfoque y descansos." },
         { id: "settings",   label: "Ajustes",    icon: "󰒓", description: "Abre este panel." }
     ]
 

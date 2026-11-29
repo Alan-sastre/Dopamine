@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -132,6 +133,207 @@ PanelWindow {
             .map(entry => entry.app)
     }
 
+    // ── Calculadora ─────────────────────────────────────────────
+    function evaluateExpression(input) {
+        let text = input.trim()
+        if (text.startsWith("=")) text = text.slice(1).trim()
+        if (text.length === 0) return null
+        if (!/[0-9]/.test(text)) return null
+        if (!/^[0-9+\-*/().,%^ ]+$/.test(text)) return null
+        if (!/[+\-*/^%]/.test(text)) return null
+
+        let pos = 0
+        function skip() { while (pos < text.length && text[pos] === " ") pos++ }
+        function peek() { skip(); return text[pos] }
+        function parseExpression() {
+            let value = parseTerm()
+            if (value === null) return null
+            while (true) {
+                const op = peek()
+                if (op !== "+" && op !== "-") break
+                pos++
+                const rhs = parseTerm()
+                if (rhs === null) return null
+                value = op === "+" ? value + rhs : value - rhs
+            }
+            return value
+        }
+        function parseTerm() {
+            let value = parseFactor()
+            if (value === null) return null
+            while (true) {
+                const op = peek()
+                if (op !== "*" && op !== "/" && op !== "%") break
+                pos++
+                const rhs = parseFactor()
+                if (rhs === null) return null
+                if (op === "*") value *= rhs
+                else if (op === "/") value /= rhs
+                else value %= rhs
+            }
+            return value
+        }
+        function parseFactor() {
+            const op = peek()
+            if (op === "-") { pos++; const v = parseFactor(); return v === null ? null : -v }
+            if (op === "+") { pos++; return parseFactor() }
+            let value = parsePrimary()
+            if (value === null) return null
+            if (peek() === "^") {
+                pos++
+                const exponent = parseFactor()
+                if (exponent === null) return null
+                value = Math.pow(value, exponent)
+            }
+            return value
+        }
+        function parsePrimary() {
+            skip()
+            if (text[pos] === "(") {
+                pos++
+                const value = parseExpression()
+                if (value === null || peek() !== ")") return null
+                pos++
+                return value
+            }
+            const start = pos
+            while (pos < text.length && /[0-9.]/.test(text[pos])) pos++
+            if (start === pos) return null
+            let value = parseFloat(text.slice(start, pos))
+            if (isNaN(value)) return null
+            if (text[pos] === "%") { pos++; value /= 100 }
+            return value
+        }
+
+        const result = parseExpression()
+        skip()
+        if (result === null || pos !== text.length || !isFinite(result)) return null
+        return result
+    }
+
+    function formatNumber(value) {
+        const rounded = Math.round(value * 1000000) / 1000000
+        return String(rounded)
+    }
+
+    readonly property var calculator: {
+        const value = root.evaluateExpression(search.text)
+        return value === null ? null : { value: value, text: root.formatNumber(value) }
+    }
+
+    readonly property var commands: [
+        { id: "settings", label: "Abrir ajustes", keywords: "ajustes config preferencias settings", icon: "󰒓" },
+        { id: "notes", label: "Notas y tareas", keywords: "notas tareas pendientes notas", icon: "󰠮" },
+        { id: "pomodoro", label: "Pomodoro", keywords: "pomodoro temporizador enfoque timer", icon: "󰔛" },
+        { id: "wallpaper", label: "Cambiar fondo", keywords: "fondo wallpaper pared", icon: "󰸉" },
+        { id: "clipboard", label: "Portapapeles", keywords: "portapapeles clipboard copiar", icon: "󰅍" },
+        { id: "github", label: "Actividad de GitHub", keywords: "github contribuciones", icon: "󰊤" },
+        { id: "control", label: "Centro de control", keywords: "centro control wifi bluetooth energia", icon: "󰕮" },
+        { id: "lock", label: "Bloquear pantalla", keywords: "bloquear lock pantalla", icon: "󰌾" },
+        { id: "suspend", label: "Suspender equipo", keywords: "suspender dormir sleep", icon: "󰒲" },
+        { id: "mute", label: "Silenciar audio", keywords: "silenciar mute audio sonido", icon: "󰝟" },
+        { id: "dnd", label: "No molestar", keywords: "no molestar dnd notificaciones", icon: "󰂛" }
+    ]
+
+    readonly property var specialResults: {
+        const query = search.text.trim().toLowerCase()
+        if (query === "") return []
+        const results = []
+
+        if (root.calculator !== null) {
+            results.push({
+                type: "calc",
+                title: "= " + root.calculator.text,
+                subtitle: "Enter para copiar el resultado",
+                icon: "󰃬",
+                value: root.calculator.text
+            })
+        }
+
+        const terms = query.split(/\s+/).filter(Boolean)
+        for (const command of root.commands) {
+            const haystack = (command.label + " " + command.keywords).toLowerCase()
+            if (terms.every(term => haystack.includes(term))) {
+                // Evita duplicar el comando si el usuario ya escribió la acción exacta.
+                if (query === command.id || query === command.label.toLowerCase()) {
+                    results.unshift({
+                        type: "command",
+                        title: command.label,
+                        subtitle: "Acción de Dopamine",
+                        icon: command.icon,
+                        command: command.id
+                    })
+                } else {
+                    results.push({
+                        type: "command",
+                        title: command.label,
+                        subtitle: "Acción de Dopamine",
+                        icon: command.icon,
+                        command: command.id
+                    })
+                }
+            }
+        }
+
+        return results.slice(0, 5)
+    }
+
+    function runCommand(id) {
+        switch (id) {
+        case "settings":
+            Svc.UI.settingsPage = "appearance"
+            Svc.UI.showSettings()
+            break
+        case "notes":
+            Svc.UI.openIsland("notes")
+            break
+        case "pomodoro":
+            Svc.UI.openIsland("pomodoro")
+            break
+        case "wallpaper":
+            Svc.UI.openIsland("wallpaper")
+            break
+        case "clipboard":
+            Svc.UI.openIsland("clipboard")
+            break
+        case "github":
+            Svc.UI.openIsland("github")
+            break
+        case "control":
+            Svc.UI.closeLauncher()
+            Svc.UI.showControlCenter()
+            break
+        case "lock":
+            Svc.UI.closeLauncher()
+            root.execProc.command = ["hyprlock"]
+            root.execProc.running = true
+            break
+        case "suspend":
+            Svc.UI.closeLauncher()
+            root.execProc.command = ["systemctl", "suspend"]
+            root.execProc.running = true
+            break
+        case "mute":
+            Svc.Audio.toggleMute()
+            Svc.UI.closeLauncher()
+            break
+        case "dnd":
+            Svc.Notifications.toggleDnd()
+            Svc.UI.closeLauncher()
+            break
+        }
+    }
+
+    function runSpecial(item) {
+        if (item.type === "calc") {
+            copyProc.command = ["wl-copy", item.value]
+            copyProc.running = true
+            Svc.UI.closeLauncher()
+        } else if (item.type === "command") {
+            root.runCommand(item.command)
+        }
+    }
+
     function launch(app) {
         if (!app)
             return
@@ -140,6 +342,10 @@ PanelWindow {
     }
 
     function launchCurrent() {
+        if (root.specialResults.length > 0) {
+            root.runSpecial(root.specialResults[0])
+            return
+        }
         if (results.currentIndex >= 0 && results.currentIndex < root.filteredApps.length)
             root.launch(root.filteredApps[results.currentIndex])
     }
@@ -147,7 +353,8 @@ PanelWindow {
     // Resetear al abrir.
     onVisibleChanged: {
         if (root.visible) {
-            search.text = ""
+            search.text = Svc.UI.launcherPrefill
+            Svc.UI.launcherPrefill = ""
             results.currentIndex = 0
             Qt.callLater(() => search.forceActiveFocus())
         }
@@ -285,6 +492,80 @@ PanelWindow {
                 }
             }
 
+            // Calculadora y comandos rápidos
+            Column {
+                Layout.fillWidth: true
+                spacing: 4
+                visible: root.specialResults.length > 0
+
+                Repeater {
+                    model: root.specialResults
+
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: parent.width
+                        height: 44
+                        radius: Colors.radiusSm
+                        color: specialMouse.containsMouse ? Colors.overlay : Colors.surface
+                        border.width: modelData.type === "calc" ? 1 : 0
+                        border.color: Colors.accent
+
+                        Row {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 10
+
+                            Text {
+                                text: modelData.icon
+                                color: modelData.type === "calc" ? Colors.accent : Colors.textMuted
+                                font.family: Colors.iconFont
+                                font.pixelSize: 16
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 1
+
+                                Text {
+                                    text: modelData.title
+                                    color: Colors.text
+                                    font.family: modelData.type === "calc" ? Colors.fontFamily : Colors.fontUi
+                                    font.pixelSize: Colors.fontSizeMd
+                                    font.weight: modelData.type === "calc" ? Font.Bold : Font.Medium
+                                }
+
+                                Text {
+                                    text: modelData.subtitle
+                                    color: Colors.textMuted
+                                    font.family: Colors.fontUi
+                                    font.pixelSize: Colors.fontSizeXs
+                                }
+                            }
+
+                            Item { width: parent.width - 320; height: 1 }
+
+                            Text {
+                                text: "↵"
+                                color: Colors.textSubtle
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeXs
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        MouseArea {
+                            id: specialMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.runSpecial(modelData)
+                        }
+                    }
+                }
+            }
+
             // Lista de resultados + estado vacío
             Item {
                 Layout.fillWidth:  true
@@ -391,7 +672,7 @@ PanelWindow {
                 Column {
                     anchors.centerIn: parent
                     spacing: 6
-                    visible: root.filteredApps.length === 0
+                    visible: root.filteredApps.length === 0 && root.specialResults.length === 0
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -476,5 +757,15 @@ PanelWindow {
                 }
             }
         }
+    }
+
+    Process {
+        id: copyProc
+        command: ["wl-copy", ""]
+    }
+
+    Process {
+        id: execProc
+        command: ["true"]
     }
 }

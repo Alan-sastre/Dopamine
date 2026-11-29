@@ -1,10 +1,12 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import "../Config"
 import "../Services" as Svc
+import "./controls"
 
 // Isla dinámica: un solo panel que cambia de contenido según el módulo que
 // se toca en la barra. Mantiene el espíritu de Impasto sin copiar su código.
@@ -32,6 +34,8 @@ PanelWindow {
         : panelId === "github" ? 420
         : panelId === "clipboard" ? 400
         : panelId === "wallpaper" ? 560
+        : panelId === "notes" ? 420
+        : panelId === "pomodoro" ? 380
         : panelId === "clock" ? 380
         : 380
     readonly property int chromeHeight: 16 + header.height + 8 + 16
@@ -204,6 +208,8 @@ PanelWindow {
                         : root.panelId === "github" ? "GITHUB"
                         : root.panelId === "clipboard" ? "PORTAPAPELES"
                         : root.panelId === "wallpaper" ? "FONDO"
+                        : root.panelId === "notes" ? "NOTAS Y TAREAS"
+                        : root.panelId === "pomodoro" ? "POMODORO"
                         : "NOTIFICACIONES"
                     color: Colors.accent
                     font.family: Colors.fontUi
@@ -268,6 +274,8 @@ PanelWindow {
                 : root.panelId === "github" ? githubPanel
                 : root.panelId === "clipboard" ? clipboardPanel
                 : root.panelId === "wallpaper" ? wallpaperPanel
+                : root.panelId === "notes" ? notesPanel
+                : root.panelId === "pomodoro" ? pomodoroPanel
                 : notificationsPanel
         }
     }
@@ -1846,6 +1854,602 @@ PanelWindow {
                 font.family: Colors.fontUi
                 font.pixelSize: Colors.fontSizeXs
                 horizontalAlignment: Text.AlignHCenter
+            }
+        }
+    }
+
+    // ── Notas y tareas ──────────────────────────────────────────
+    Component {
+        id: notesPanel
+        Column {
+            id: notesRoot
+            width: parent.width
+            spacing: 10
+
+            Component.onCompleted: noteInput.forceActiveFocus()
+
+            Rectangle {
+                width: parent.width
+                height: 40
+                radius: Colors.radiusSm
+                color: Colors.surface
+                border.width: noteInput.activeFocus ? 1 : 0
+                border.color: Colors.borderFocus
+
+                TextInput {
+                    id: noteInput
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    verticalAlignment: TextInput.AlignVCenter
+                    color: Colors.text
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeSm
+                    selectByMouse: true
+                    selectionColor: Colors.accent
+                    selectedTextColor: Colors.bg
+                    clip: true
+
+                    onAccepted: {
+                        Svc.Notes.add(text)
+                        text = ""
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Nueva nota o tarea…"
+                        visible: noteInput.text === ""
+                        color: Colors.textMuted
+                        font: noteInput.font
+                    }
+                }
+            }
+
+            ListView {
+                id: notesList
+                width: parent.width
+                height: Math.min(286, contentHeight)
+                clip: true
+                spacing: 4
+                model: {
+                    const list = Svc.Notes.items.slice()
+                    return list.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0))
+                }
+                boundsBehavior: Flickable.StopAtBounds
+
+                delegate: Rectangle {
+                    required property var modelData
+
+                    width: notesList.width
+                    height: 44
+                    radius: Colors.radiusSm
+                    color: noteMouse.containsMouse ? Colors.overlay : Colors.surface
+
+                    Rectangle {
+                        id: check
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 18
+                        height: 18
+                        radius: 6
+                        color: modelData.done ? Colors.accent : "transparent"
+                        border.width: 1
+                        border.color: modelData.done ? Colors.accent : Colors.border
+
+                        Text {
+                            anchors.centerIn: parent
+                            visible: modelData.done
+                            text: "󰄬"
+                            color: Colors.bg
+                            font.family: Colors.iconFont
+                            font.pixelSize: 11
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Svc.Notes.toggle(modelData.id)
+                        }
+                    }
+
+                    Text {
+                        anchors.left: check.right
+                        anchors.leftMargin: 10
+                        anchors.right: deleteButton.left
+                        anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modelData.text
+                        color: modelData.done ? Colors.textMuted : Colors.text
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeSm
+                        font.strikeout: modelData.done
+                        elide: Text.ElideRight
+                    }
+
+                    Text {
+                        id: deleteButton
+                        anchors.right: parent.right
+                        anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "󰅖"
+                        color: deleteMouse.containsMouse ? Colors.red : Colors.textSubtle
+                        font.family: Colors.iconFont
+                        font.pixelSize: 12
+
+                        MouseArea {
+                            id: deleteMouse
+                            anchors.fill: parent
+                            anchors.margins: -6
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Svc.Notes.remove(modelData.id)
+                        }
+                    }
+
+                    MouseArea {
+                        id: noteMouse
+                        anchors.fill: parent
+                        anchors.rightMargin: 30
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Svc.Notes.toggle(modelData.id)
+                    }
+                }
+            }
+
+            Row {
+                width: parent.width
+                spacing: 8
+
+                Text {
+                    text: Svc.Notes.count === 0 ? "Sin notas todavía"
+                        : Svc.Notes.pendingCount + " pendiente"
+                            + (Svc.Notes.pendingCount === 1 ? "" : "s")
+                    color: Colors.textMuted
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Item { width: parent.width - 220; height: 1 }
+
+                Text {
+                    visible: Svc.Notes.items.some(item => item.done)
+                    text: "Limpiar hechas"
+                    color: clearNotesMouse.containsMouse ? Colors.red : Colors.textMuted
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    MouseArea {
+                        id: clearNotesMouse
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Svc.Notes.clearDone()
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Pomodoro ────────────────────────────────────────────────
+    Component {
+        id: pomodoroPanel
+        Column {
+            width: parent.width
+            spacing: 12
+
+            Row {
+                width: parent.width
+                spacing: 6
+
+                Repeater {
+                    model: [
+                        { id: "focus", label: "Enfoque" },
+                        { id: "short", label: "Corto" },
+                        { id: "long", label: "Largo" }
+                    ]
+
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: (parent.width - parent.spacing * 2) / 3
+                        height: 30
+                        radius: Colors.radiusSm
+                        color: Svc.Pomodoro.phase === modelData.id
+                            ? Colors.accent : phaseMouse.containsMouse ? Colors.overlay : Colors.surface
+                        border.width: 1
+                        border.color: Svc.Pomodoro.phase === modelData.id ? Colors.accent : Colors.border
+
+                        Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData.label
+                            color: Svc.Pomodoro.phase === modelData.id ? Colors.bg : Colors.textMuted
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeXs
+                        }
+
+                        MouseArea {
+                            id: phaseMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Svc.Pomodoro.setPhase(modelData.id)
+                        }
+                    }
+                }
+            }
+
+            Item {
+                width: parent.width
+                height: 174
+
+                Shape {
+                    anchors.centerIn: parent
+                    width: 156
+                    height: 156
+
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: Colors.surface
+                        strokeWidth: 6
+                        PathAngleArc {
+                            centerX: 78
+                            centerY: 78
+                            radiusX: 70
+                            radiusY: 70
+                            startAngle: -90
+                            sweepAngle: 360
+                        }
+                    }
+
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: Colors.accent
+                        strokeWidth: 6
+                        capStyle: ShapePath.RoundCap
+                        PathAngleArc {
+                            centerX: 78
+                            centerY: 78
+                            radiusX: 70
+                            radiusY: 70
+                            startAngle: -90
+                            sweepAngle: 360 * Math.max(0, Math.min(1, Svc.Pomodoro.progress))
+                        }
+                    }
+                }
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 2
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: Svc.Pomodoro.timeText
+                        color: Colors.text
+                        font.family: Colors.fontFamily
+                        font.pixelSize: 38
+                        font.bold: true
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: Svc.Pomodoro.label
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: Svc.Pomodoro.completedFocus + " completados"
+                        color: Colors.textSubtle
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                    }
+                }
+            }
+
+            Row {
+                width: parent.width
+                spacing: 8
+
+                Rectangle {
+                    width: (parent.width - 16) * 0.5
+                    height: 38
+                    radius: Colors.radiusSm
+                    color: playPomodoroMouse.containsMouse ? Colors.accent : Colors.surface
+
+                    Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: Svc.Pomodoro.running ? "Pausar" : "Iniciar"
+                        color: playPomodoroMouse.containsMouse ? Colors.bg : Colors.text
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeSm
+                        font.weight: Font.Medium
+                    }
+
+                    MouseArea {
+                        id: playPomodoroMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Svc.Pomodoro.toggle()
+                    }
+                }
+
+                Rectangle {
+                    width: (parent.width - 16) * 0.25
+                    height: 38
+                    radius: Colors.radiusSm
+                    color: resetPomodoroMouse.containsMouse ? Colors.overlay : Colors.surface
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Reiniciar"
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                    }
+
+                    MouseArea {
+                        id: resetPomodoroMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Svc.Pomodoro.reset()
+                    }
+                }
+
+                Rectangle {
+                    width: (parent.width - 16) * 0.25
+                    height: 38
+                    radius: Colors.radiusSm
+                    color: skipPomodoroMouse.containsMouse ? Colors.overlay : Colors.surface
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Saltar"
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                    }
+
+                    MouseArea {
+                        id: skipPomodoroMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Svc.Pomodoro.skip()
+                    }
+                }
+            }
+
+            Rectangle {
+                width: parent.width
+                radius: Colors.radiusSm
+                color: Colors.surface
+                implicitHeight: settingsColumn.implicitHeight + 20
+
+                Column {
+                    id: settingsColumn
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        top: parent.top
+                        margins: 10
+                    }
+                    spacing: 8
+
+                    Text {
+                        text: "PERSONALIZAR"
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 1.1
+                    }
+
+                    Repeater {
+                        model: [
+                            { key: "focus", label: "Enfoque", value: Settings.pomodoroFocus, min: 5, max: 90 },
+                            { key: "short", label: "Descanso corto", value: Settings.pomodoroShort, min: 1, max: 30 },
+                            { key: "long", label: "Descanso largo", value: Settings.pomodoroLong, min: 5, max: 60 }
+                        ]
+
+                        delegate: Row {
+                            required property var modelData
+                            width: settingsColumn.width
+                            height: 26
+
+                            Text {
+                                width: parent.width - 104
+                                text: modelData.label
+                                color: Colors.textMuted
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeXs
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                width: 24
+                                text: "−"
+                                color: minusMouse.containsMouse ? Colors.accent : Colors.text
+                                font.family: Colors.fontUi
+                                font.pixelSize: 15
+                                horizontalAlignment: Text.AlignHCenter
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                MouseArea {
+                                    id: minusMouse
+                                    anchors.fill: parent
+                                    anchors.margins: -4
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (modelData.key === "focus")
+                                            Settings.pomodoroFocus = Math.max(modelData.min, Settings.pomodoroFocus - 1)
+                                        else if (modelData.key === "short")
+                                            Settings.pomodoroShort = Math.max(modelData.min, Settings.pomodoroShort - 1)
+                                        else
+                                            Settings.pomodoroLong = Math.max(modelData.min, Settings.pomodoroLong - 1)
+                                    }
+                                }
+                            }
+
+                            Text {
+                                width: 40
+                                text: {
+                                    const value = modelData.key === "focus" ? Settings.pomodoroFocus
+                                        : modelData.key === "short" ? Settings.pomodoroShort : Settings.pomodoroLong
+                                    return value + " min"
+                                }
+                                color: Colors.text
+                                font.family: Colors.fontFamily
+                                font.pixelSize: Colors.fontSizeXs
+                                horizontalAlignment: Text.AlignHCenter
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                width: 24
+                                text: "+"
+                                color: plusMouse.containsMouse ? Colors.accent : Colors.text
+                                font.family: Colors.fontUi
+                                font.pixelSize: 15
+                                horizontalAlignment: Text.AlignHCenter
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                MouseArea {
+                                    id: plusMouse
+                                    anchors.fill: parent
+                                    anchors.margins: -4
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (modelData.key === "focus")
+                                            Settings.pomodoroFocus = Math.min(modelData.max, Settings.pomodoroFocus + 1)
+                                        else if (modelData.key === "short")
+                                            Settings.pomodoroShort = Math.min(modelData.max, Settings.pomodoroShort + 1)
+                                        else
+                                            Settings.pomodoroLong = Math.min(modelData.max, Settings.pomodoroLong + 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Row {
+                        width: settingsColumn.width
+                        height: 24
+
+                        Text {
+                            width: parent.width - 60
+                            text: "Iniciar automáticamente"
+                            color: Colors.textMuted
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeXs
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Toggle {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            checked: Settings.pomodoroAutoStart
+                            onToggled: value => Settings.pomodoroAutoStart = value
+                        }
+                    }
+
+                    Row {
+                        width: settingsColumn.width
+                        height: 24
+
+                        Text {
+                            width: parent.width - 60
+                            text: "Notificar al terminar"
+                            color: Colors.textMuted
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeXs
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Toggle {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            checked: Settings.pomodoroNotify
+                            onToggled: value => Settings.pomodoroNotify = value
+                        }
+                    }
+
+                    Row {
+                        width: settingsColumn.width
+                        height: 24
+
+                        Text {
+                            width: parent.width - 100
+                            text: "Descanso largo cada"
+                            color: Colors.textMuted
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeXs
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            width: 24
+                            text: "−"
+                            color: intMinusMouse.containsMouse ? Colors.accent : Colors.text
+                            font.family: Colors.fontUi
+                            font.pixelSize: 15
+                            horizontalAlignment: Text.AlignHCenter
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            MouseArea {
+                                id: intMinusMouse
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Settings.pomodoroInterval = Math.max(2, Settings.pomodoroInterval - 1)
+                            }
+                        }
+
+                        Text {
+                            width: 36
+                            text: Settings.pomodoroInterval + "×"
+                            color: Colors.text
+                            font.family: Colors.fontFamily
+                            font.pixelSize: Colors.fontSizeXs
+                            horizontalAlignment: Text.AlignHCenter
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            width: 24
+                            text: "+"
+                            color: intPlusMouse.containsMouse ? Colors.accent : Colors.text
+                            font.family: Colors.fontUi
+                            font.pixelSize: 15
+                            horizontalAlignment: Text.AlignHCenter
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            MouseArea {
+                                id: intPlusMouse
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Settings.pomodoroInterval = Math.min(8, Settings.pomodoroInterval + 1)
+                            }
+                        }
+                    }
+                }
             }
         }
     }

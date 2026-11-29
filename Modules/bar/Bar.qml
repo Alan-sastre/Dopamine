@@ -140,6 +140,7 @@ PanelWindow {
 
         LeftSection {
             screen: bar.screen
+            barWindow: bar
             anchors {
                 left:           parent.left
                 leftMargin:     bar.contentMarginX
@@ -150,6 +151,7 @@ PanelWindow {
 
         RightSection {
             screen: bar.screen
+            barWindow: bar
             anchors {
                 right:          parent.right
                 rightMargin:    bar.contentMarginX
@@ -162,6 +164,7 @@ PanelWindow {
         // que queda entre las secciones laterales.
         CenterSection {
             screen: bar.screen
+            barWindow: bar
             anchors.centerIn: parent
             z: 2
         }

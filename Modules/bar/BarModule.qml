@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Services.SystemTray
 import "../../Config"
 import "../../Services" as Svc
 import "../../Widgets"
@@ -13,6 +14,7 @@ Item {
 
     property string moduleId: ""
     property var screen: null
+    property var barWindow: null
 
     readonly property var monitor: root.screen
         ? Hyprland.monitorFor(root.screen)
@@ -45,6 +47,10 @@ Item {
         case "github":     return githubComponent
         case "clipboard":  return clipboardComponent
         case "notifications": return notificationsComponent
+        case "control":    return controlComponent
+        case "tray":       return trayComponent
+        case "notes":      return notesComponent
+        case "pomodoro":   return pomodoroComponent
         case "settings":   return settingsComponent
         default:           return emptyComponent
         }
@@ -619,6 +625,174 @@ Item {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.openModulePanel("notifications")
+            }
+        }
+    }
+
+    // ── Centro de control ───────────────────────────────────────
+    Component {
+        id: controlComponent
+        Rectangle {
+            id: controlChip
+            implicitWidth: 30
+            implicitHeight: Colors.barHeight - 8
+            radius: Colors.radiusSm
+            color: controlPointer.containsMouse ? Colors.overlay : "transparent"
+
+            Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+            Text {
+                anchors.centerIn: parent
+                text: "󰕮"
+                color: controlPointer.containsMouse ? Colors.accent : Colors.textMuted
+                font.family: Colors.iconFont
+                font.pixelSize: Colors.iconSize
+            }
+
+            MouseArea {
+                id: controlPointer
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.openPopover("control")
+            }
+        }
+    }
+
+    // ── Bandeja del sistema ─────────────────────────────────────
+    Component {
+        id: trayComponent
+        Item {
+            id: trayChip
+            readonly property var trayItems: SystemTray.items.values
+            visible: trayItems.length > 0
+            implicitWidth: visible ? trayRow.implicitWidth : 0
+            implicitHeight: Colors.barHeight - 8
+
+            Row {
+                id: trayRow
+                anchors.centerIn: parent
+                spacing: 4
+
+                Repeater {
+                    model: trayChip.trayItems
+
+                    delegate: Item {
+                        required property var modelData
+                        width: 22
+                        height: Colors.barHeight - 8
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 16
+                            height: 16
+                            source: Quickshell.iconPath(modelData.icon, "application-x-executable")
+                            fillMode: Image.PreserveAspectFit
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: mouse => {
+                                if (mouse.button === Qt.RightButton && modelData.hasMenu) {
+                                    const point = mapToItem(null, width, height)
+                                    modelData.display(root.barWindow, point.x, point.y)
+                                } else if (mouse.button === Qt.LeftButton) {
+                                    modelData.activate()
+                                }
+                            }
+                            onWheel: event => modelData.scroll(event.angleDelta.y > 0 ? 1 : -1, false)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Notas ───────────────────────────────────────────────────
+    Component {
+        id: notesComponent
+        Rectangle {
+            id: notesChip
+            implicitWidth: notesRow.implicitWidth + 14
+            implicitHeight: Colors.barHeight - 8
+            radius: Colors.radiusSm
+            color: notesPointer.containsMouse ? Colors.overlay : "transparent"
+
+            Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+            Row {
+                id: notesRow
+                anchors.centerIn: parent
+                spacing: 5
+
+                Text {
+                    text: "󰠮"
+                    color: Svc.Notes.pendingCount > 0 ? Colors.accent : Colors.textMuted
+                    font.family: Colors.iconFont
+                    font.pixelSize: Colors.iconSize
+                }
+
+                Text {
+                    visible: Svc.Notes.pendingCount > 0
+                    text: String(Svc.Notes.pendingCount)
+                    color: Colors.textMuted
+                    font.family: Colors.fontFamily
+                    font.pixelSize: Colors.fontSizeXs
+                }
+            }
+
+            MouseArea {
+                id: notesPointer
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Svc.UI.openIsland("notes")
+            }
+        }
+    }
+
+    // ── Pomodoro ────────────────────────────────────────────────
+    Component {
+        id: pomodoroComponent
+        Rectangle {
+            id: pomodoroChip
+            implicitWidth: pomodoroRow.implicitWidth + 14
+            implicitHeight: Colors.barHeight - 8
+            radius: Colors.radiusSm
+            color: pomodoroPointer.containsMouse ? Colors.overlay : "transparent"
+
+            Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+            Row {
+                id: pomodoroRow
+                anchors.centerIn: parent
+                spacing: 5
+
+                Text {
+                    text: "󰔛"
+                    color: Svc.Pomodoro.running ? Colors.accent : Colors.textMuted
+                    font.family: Colors.iconFont
+                    font.pixelSize: Colors.iconSize
+                }
+
+                Text {
+                    visible: Svc.Pomodoro.running
+                    text: Svc.Pomodoro.timeText
+                    color: Colors.text
+                    font.family: Colors.fontFamily
+                    font.pixelSize: Colors.fontSizeXs
+                }
+            }
+
+            MouseArea {
+                id: pomodoroPointer
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Svc.UI.openIsland("pomodoro")
             }
         }
     }

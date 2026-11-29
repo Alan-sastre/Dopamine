@@ -11,3 +11,6 @@ singleton Hyprland   1.0 Hyprland.qml
 singleton Github 1.0 Github.qml
 singleton Clipboard 1.0 Clipboard.qml
 singleton Popover 1.0 Popover.qml
+singleton Notes 1.0 Notes.qml
+singleton Pomodoro 1.0 Pomodoro.qml
+singleton SystemControls 1.0 SystemControls.qml

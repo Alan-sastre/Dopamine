@@ -8,6 +8,7 @@ Item {
     id: root
 
     property var screen: null
+    property var barWindow: null
 
     readonly property bool island: Settings.islandEnabled
     readonly property bool hasContent: centerRow.implicitWidth > 0
@@ -60,6 +61,7 @@ Item {
                 required property var modelData
                 moduleId: modelData
                 screen: root.screen
+                barWindow: root.barWindow
             }
         }
     }
