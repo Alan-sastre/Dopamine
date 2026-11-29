@@ -6,7 +6,11 @@ Column {
     id: root
 
     width: parent ? parent.width : 0
-    spacing: 12
+    spacing: 18
+
+    SectionTitle { text: "Vista previa" }
+
+    BarPreview { width: root.width }
 
     SectionTitle { text: "Diseño" }
 
@@ -95,6 +99,21 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             checked: Settings.barShadow
             onToggled: value => Settings.barShadow = value
+        }
+    }
+
+    SectionTitle { text: "Interacción" }
+
+    SettingRow {
+        width: root.width
+        title: "Paneles junto a la barra"
+        description: "Reproductor, volumen, notificaciones y batería se abren como un panel pegado a su icono en vez de la isla central."
+
+        Toggle {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.barPopovers
+            onToggled: value => Settings.barPopovers = value
         }
     }
 

@@ -8,3 +8,5 @@ SectionTitle 1.0 SectionTitle.qml
 ThemeCard    1.0 ThemeCard.qml
 ActionButton 1.0 ActionButton.qml
 ModuleEditor 1.0 ModuleEditor.qml
+BarPreview   1.0 BarPreview.qml
+WidgetStylePicker 1.0 WidgetStylePicker.qml

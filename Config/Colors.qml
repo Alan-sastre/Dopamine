@@ -46,6 +46,10 @@ QtObject {
     // ── Transparencias ───────────────────────────────────────────
     readonly property color bgTransparent: Qt.rgba(bg.r, bg.g, bg.b, Math.max(0, Math.min(1, Settings.barOpacity)))
     readonly property color overlayDim:    Qt.rgba(0, 0, 0, 0.45)
+    readonly property color menuSurface:   Qt.rgba(bgFloat.r, bgFloat.g, bgFloat.b,
+        Math.max(0.3, Math.min(1, Settings.menuOpacity)))
+    readonly property color panelSurface:  Qt.rgba(bgFloat.r, bgFloat.g, bgFloat.b,
+        Math.max(0.3, Math.min(1, Settings.panelOpacity)))
 
     // ── Fuentes ──────────────────────────────────────────────────
     readonly property string fontFamily: Settings.fontFamily
@@ -80,7 +84,8 @@ QtObject {
     readonly property int iconSize: 16
 
     // ── Animaciones ──────────────────────────────────────────────
-    readonly property int animFast:   100
-    readonly property int animNormal: 200
-    readonly property int animSlow:   350
+    readonly property bool animations: Settings.animationsEnabled
+    readonly property int animFast:   animations ? 100 : 0
+    readonly property int animNormal: animations ? 200 : 0
+    readonly property int animSlow:   animations ? 350 : 0
 }

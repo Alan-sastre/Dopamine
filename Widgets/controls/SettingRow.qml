@@ -12,18 +12,18 @@ Item {
     // Los hijos declarados dentro de SettingRow se colocan en `slot`.
     default property alias content: slot.data
 
-    implicitWidth:  420
-    implicitHeight: Math.max(46, textColumn.implicitHeight) + 12
+    implicitWidth:  460
+    implicitHeight: Math.max(52, textColumn.implicitHeight) + 20
 
     RowLayout {
         anchors.fill: parent
-        spacing: Colors.spacingLg
+        spacing: 48
 
         ColumnLayout {
             id: textColumn
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            spacing: 2
+            spacing: 4
 
             Text {
                 text:           root.title
@@ -47,7 +47,7 @@ Item {
 
         Item {
             id: slot
-            Layout.preferredWidth: 280
+            Layout.preferredWidth: 300
             Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
             implicitHeight: 34
         }

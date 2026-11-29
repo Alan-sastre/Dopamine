@@ -30,6 +30,7 @@ Scope {
         root.launcherOpen = true
         root.settingsOpen = false
         root.islandOpen = false
+        Popover.close()
     }
 
     function closeLauncher(): void {
@@ -51,6 +52,7 @@ Scope {
         root.settingsOpen = true
         root.launcherOpen = false
         root.islandOpen = false
+        Popover.close()
     }
 
     function closeSettings(): void {
@@ -64,6 +66,7 @@ Scope {
         root.islandOpen = true
         root.launcherOpen = false
         root.settingsOpen = false
+        Popover.close()
     }
 
     function toggleIsland(panel): void {
@@ -94,6 +97,7 @@ Scope {
         root.launcherOpen = false
         root.settingsOpen = false
         root.islandOpen = false
+        Popover.close()
     }
 
     // ── IPC ──────────────────────────────────────────────────────
@@ -116,8 +120,22 @@ Scope {
         function close(): void { root.closeLauncher() }
     }
 
-    property var settingsIpc: IpcHandler {
-        target: "settings"
+    property var popoverIpc: IpcHandler {
+        target: "popover"
+
+        function open(name: string): void {
+            const s = Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+            Popover.show(name, s, s ? s.width / 2 : 960,
+                Cfg.Settings.barHeight
+                    + (Cfg.Settings.barStyle !== "integrated"
+                        ? Cfg.Settings.effectiveBarMarginY * 2 : 0),
+                Cfg.Settings.barPosition !== "bottom")
+        }
+
+        function close(): void { Popover.close() }
+    }
+
+    property var settingsIpc: IpcHandler {        target: "settings"
 
         function toggle(): void { root.toggleSettings() }
         function open(): void { root.showSettings() }

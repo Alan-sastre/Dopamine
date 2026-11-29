@@ -8,7 +8,7 @@ import Quickshell.Io
 Scope {
     id: root
 
-    readonly property string version: "0.6.0"
+    readonly property string version: "0.7.0"
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME")
         || (Quickshell.env("HOME") + "/.config")) + "/dopamine"
     readonly property string configPath: configDir + "/settings.json"
@@ -21,6 +21,10 @@ Scope {
     property alias fontScale:   adapter.fontScale
     property alias locale:      adapter.locale
     property alias githubUser:  adapter.githubUser
+    property alias clock24h:    adapter.clock24h
+    property alias animationsEnabled: adapter.animationsEnabled
+    property alias menuOpacity: adapter.menuOpacity
+    property alias panelOpacity: adapter.panelOpacity
 
     // ── Barra ────────────────────────────────────────────────────
     property alias barStyle:     adapter.barStyle
@@ -48,6 +52,11 @@ Scope {
     property alias chipFigure: adapter.chipFigure
     property alias islandShowMedia: adapter.islandShowMedia
     property alias islandShowNotifications: adapter.islandShowNotifications
+    property alias barPopovers: adapter.barPopovers
+    property alias volumeMode: adapter.volumeMode
+    property alias soundVisual: adapter.soundVisual
+    property alias cpuVisual: adapter.cpuVisual
+    property alias ramVisual: adapter.ramVisual
 
     // Márgenes efectivos: los valores nuevos empiezan en -1 para heredar
     // el margen antiguo y no romper configuraciones existentes.
@@ -100,6 +109,10 @@ Scope {
         fontScale = 1.0
         locale = "es_MX"
         githubUser = "Alan-sastre"
+        clock24h = true
+        animationsEnabled = true
+        menuOpacity = 0.9
+        panelOpacity = 1.0
 
         barStyle = "integrated"
         barPosition = "top"
@@ -126,6 +139,11 @@ Scope {
         chipFigure = "always"
         islandShowMedia = true
         islandShowNotifications = true
+        barPopovers = true
+        volumeMode = "full"
+        soundVisual = "slider"
+        cpuVisual = "default"
+        ramVisual = "default"
 
         leftModules = "launcher,workspaces"
         centerModules = "clock,date"
@@ -374,6 +392,10 @@ Scope {
             property real fontScale: 1.0
             property string locale: "es_MX"
             property string githubUser: "Alan-sastre"
+            property bool clock24h: true
+            property bool animationsEnabled: true
+            property real menuOpacity: 0.9
+            property real panelOpacity: 1.0
 
             property string barStyle: "integrated"
             property string barPosition: "top"
@@ -400,6 +422,11 @@ Scope {
             property string chipFigure: "always"
             property bool islandShowMedia: true
             property bool islandShowNotifications: true
+            property bool barPopovers: true
+            property string volumeMode: "full"
+            property string soundVisual: "slider"
+            property string cpuVisual: "default"
+            property string ramVisual: "default"
 
             property string leftModules: "launcher,workspaces"
             property string centerModules: "clock,date"

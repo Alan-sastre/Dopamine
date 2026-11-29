@@ -7,13 +7,13 @@ Column {
     id: root
 
     width: parent ? parent.width : 0
-    spacing: 12
+    spacing: 18
 
     SectionTitle { text: "Isla dinámica" }
 
     Text {
         width: root.width
-        text: "La isla del centro de la barra cambia de contenido: calendario, sistema, batería, audio, reproductor y notificaciones. Toca un módulo de la barra para abrir su detalle."
+        text: "La isla del centro de la barra cambia de contenido: calendario, sistema, batería, audio, reproductor y notificaciones. Los módulos ligeros abren un panel junto a la barra; los demás usan esta isla."
         color: Colors.textMuted
         font.family: Colors.fontUi
         font.pixelSize: Colors.fontSizeSm

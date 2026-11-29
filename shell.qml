@@ -49,4 +49,7 @@ ShellRoot {
 
     // Isla central expandida (información y acciones rápidas)
     DynamicIsland {}
+
+    // Panel flotante junto a los módulos de la barra (media, volumen…)
+    BarPopover {}
 }

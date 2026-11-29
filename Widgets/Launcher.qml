@@ -182,7 +182,7 @@ PanelWindow {
         height: Math.min(Settings.launcherHeight, parent.height - 200)
 
         radius:       Colors.radiusLg
-        color:        Colors.bgFloat
+        color:        Colors.panelSurface
         border.color: Colors.border
         border.width: 1
 

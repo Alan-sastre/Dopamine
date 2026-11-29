@@ -6,7 +6,11 @@ Column {
     id: root
 
     width: parent ? parent.width : 0
-    spacing: 12
+    spacing: 18
+
+    SectionTitle { text: "Vista previa" }
+
+    BarPreview { width: root.width }
 
     SectionTitle { text: "Tema" }
 
@@ -209,6 +213,76 @@ Column {
             ]
             current: Settings.locale
             onSelected: value => Settings.locale = value
+        }
+    }
+
+    SectionTitle { text: "Hora" }
+
+    SettingRow {
+        width: root.width
+        title: "Formato del reloj"
+        description: "Hora de 24 horas o formato de 12 horas con AM/PM."
+
+        Segmented {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            options: [
+                { value: "24", label: "24 h" },
+                { value: "12", label: "12 h" }
+            ]
+            current: Settings.clock24h ? "24" : "12"
+            onSelected: value => Settings.clock24h = value === "24"
+        }
+    }
+
+    SectionTitle { text: "Movimiento" }
+
+    SettingRow {
+        width: root.width
+        title: "Animaciones"
+        description: "Apertura de paneles, cambios de tamaño y transiciones de los widgets."
+
+        Toggle {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.animationsEnabled
+            onToggled: value => Settings.animationsEnabled = value
+        }
+    }
+
+    SectionTitle { text: "Menús" }
+
+    SettingRow {
+        width: root.width
+        title: "Opacidad de la isla y paneles"
+        description: "Transparencia de la isla central y los paneles junto a la barra."
+
+        Slider {
+            width: parent.width
+            anchors.verticalCenter: parent.verticalCenter
+            from: 0.35
+            to: 1
+            step: 0.05
+            decimals: 2
+            value: Settings.menuOpacity
+            onMoved: value => Settings.menuOpacity = value
+        }
+    }
+
+    SettingRow {
+        width: root.width
+        title: "Opacidad de ajustes y launcher"
+        description: "Transparencia de las ventanas grandes de personalización."
+
+        Slider {
+            width: parent.width
+            anchors.verticalCenter: parent.verticalCenter
+            from: 0.5
+            to: 1
+            step: 0.05
+            decimals: 2
+            value: Settings.panelOpacity
+            onMoved: value => Settings.panelOpacity = value
         }
     }
 }

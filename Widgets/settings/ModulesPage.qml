@@ -7,7 +7,7 @@ Column {
     id: root
 
     width: parent ? parent.width : 0
-    spacing: 12
+    spacing: 18
 
     SectionTitle { text: "Editor de módulos" }
 
@@ -25,8 +25,47 @@ Column {
         width: root.width
     }
 
-    SectionTitle { text: "Visibilidad" }
+    SectionTitle { text: "Estilo de los widgets" }
 
+    Text {
+        width: root.width
+        text: "Elige cómo se dibuja cada widget de la barra. Las miniaturas muestran el resultado antes de aplicarlo."
+        color: Colors.textMuted
+        font.family: Colors.fontUi
+        font.pixelSize: Colors.fontSizeSm
+        wrapMode: Text.WordWrap
+        lineHeight: 1.25
+    }
+
+    WidgetStylePicker {
+        width: root.width
+        kind: "volume"
+        title: "Volumen"
+        description: "Completo muestra el slider siempre; Al pasar lo despliega con el cursor; Compacto deja solo el icono y el porcentaje."
+    }
+
+    WidgetStylePicker {
+        width: root.width
+        kind: "sound"
+        title: "Sonido"
+        description: "Un slider clásico o un ecualizador animado que reacciona mientras suena audio."
+    }
+
+    WidgetStylePicker {
+        width: root.width
+        kind: "cpu"
+        title: "CPU"
+        description: "Indicador circular, barras animadas o un pulso de actividad."
+    }
+
+    WidgetStylePicker {
+        width: root.width
+        kind: "ram"
+        title: "RAM"
+        description: "El mismo repertorio visual que la CPU, independiente para cada widget."
+    }
+
+    SectionTitle { text: "Visibilidad" }
     Text {
         width: root.width
         text: "El ojo de cada chip controla si el módulo se dibuja en la barra. Los módulos ocultos siguen guardando su posición para que puedas recuperarlos con un clic."

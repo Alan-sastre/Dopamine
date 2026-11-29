@@ -15,9 +15,26 @@ QtObject {
     readonly property bool isSpanish: Settings.locale.startsWith("es")
 
     // ── Hora ────────────────────────────────────────────────────
-    readonly property string timeShort: locale.toString(clock.date, "hh:mm")
-    readonly property string timeFull:  locale.toString(clock.date, "hh:mm:ss")
-    readonly property string timeAmPm:  locale.toString(clock.date, "hh:mm AP")
+    function pad(value) {
+        return value < 10 ? "0" + value : "" + value
+    }
+
+    function format12(withSeconds) {
+        let hour = clock.date.getHours() % 12
+        if (hour === 0) hour = 12
+        const suffix = clock.date.getHours() < 12 ? "AM" : "PM"
+        let text = pad(hour) + ":" + pad(clock.date.getMinutes())
+        if (withSeconds) text += ":" + pad(clock.date.getSeconds())
+        return text + " " + suffix
+    }
+
+    readonly property string timeShort: Settings.clock24h
+        ? locale.toString(clock.date, "HH:mm")
+        : format12(false)
+    readonly property string timeFull: Settings.clock24h
+        ? locale.toString(clock.date, "HH:mm:ss")
+        : format12(true)
+    readonly property string timeAmPm:  format12(false)
 
     // ── Fecha ────────────────────────────────────────────────────
     readonly property string dateShort: capitalize(locale.toString(clock.date, "ddd d MMM"))

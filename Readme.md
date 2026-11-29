@@ -1,7 +1,7 @@
-<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.6.0</font></h1>
+<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.7.0</font></h1>
 
 
-<font size="3">**⚠️​Warning⚠️**: This version (0.6.0) is a work in progress and may not be fully functional.</font>
+<font size="3">**⚠️​Warning⚠️**: This version (0.7.0) is a work in progress and may not be fully functional.</font>
 
 Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to customize and extend, while providing a clean and modern interface.
 
@@ -18,6 +18,9 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - Application launcher with **fuzzy search**, keyboard navigation and empty state
 - Three bar styles: **integrated**, **floating** and **capsule**, at the top or bottom, plus **autohide**, optional reserved space, full/bare surface and a soft drop shadow
 - Full bar geometry control: outer horizontal/vertical margin, inner padding, height, opacity, border width and corner radius
+- Anchored popovers for media, volume, notifications and battery, with a toggle to use the centre island instead
+- Illustrated live previews and per-widget style pickers: collapsible volume, animated sound bars, CPU/RAM bars or pulse
+- Motion, clock format and menu opacity controls
 - **Workspace styles**: numbers, dots, bars or rings, with per-monitor active state
 - **Chip styles**: icon or progress ring, with values always, on hover or never
 - **Quick layout presets**: island, grouped, spread, minimal and bezel
@@ -150,6 +153,16 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.7.0
+
+- **Added** illustrated live previews in Appearance and Bar, plus miniature style pickers for every widget in Modules.
+- **Added** anchored popovers for media, volume, notifications and battery. They open next to their bar icon instead of the centre island and can be disabled.
+- **Added** a global animations switch, a 12/24-hour clock format and independent opacity sliders for menus and large panels.
+- **Added** collapsible volume modes: always expanded, expand on hover or compact with a pinned slider.
+- **Added** an animated sound equalizer and selectable CPU/RAM visuals (default, bars or pulse).
+- **Improved** the settings panel with wider spacing, larger rows and clearer sections.
+- **Fixed** the volume island panel and popover controls so text buttons keep their full hit area.
 
 ### v0.6.0
 
@@ -376,6 +389,16 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.7.0
+
+- **Added** illustrated live previews in Appearance and Bar, plus miniature style pickers for every widget in Modules.
+- **Added** anchored popovers for media, volume, notifications and battery. They open next to their bar icon instead of the centre island and can be disabled.
+- **Added** a global animations switch, a 12/24-hour clock format and independent opacity sliders for menus and large panels.
+- **Added** collapsible volume modes: always expanded, expand on hover or compact with a pinned slider.
+- **Added** an animated sound equalizer and selectable CPU/RAM visuals (default, bars or pulse).
+- **Improved** the settings panel with wider spacing, larger rows and clearer sections.
+- **Fixed** the volume island panel and popover controls so text buttons keep their full hit area.
 
 ### v0.6.0
 

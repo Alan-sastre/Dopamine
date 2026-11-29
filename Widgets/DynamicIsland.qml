@@ -54,9 +54,14 @@ PanelWindow {
 
     onVisibleChanged: {
         if (root.visible) {
-            panel.opacity = 0
-            panel.scale = 0.96
-            openAnimation.restart()
+            if (Colors.animations) {
+                panel.opacity = 0
+                panel.scale = 0.96
+                openAnimation.restart()
+            } else {
+                panel.opacity = 1
+                panel.scale = 1
+            }
             focusScope.forceActiveFocus()
         }
     }
@@ -118,7 +123,7 @@ PanelWindow {
         width: root.panelWidth
         height: root.panelHeight
         radius: Math.max(18, Colors.radiusLg)
-        color: Qt.rgba(Colors.bgFloat.r, Colors.bgFloat.g, Colors.bgFloat.b, 0.9)
+        color: Colors.menuSurface
         border.width: 1
         border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.5)
         clip: true
@@ -132,19 +137,19 @@ PanelWindow {
         anchors.topMargin: root.atTop ? root.barTotal + 10 : 0
         anchors.bottomMargin: root.atTop ? 0 : root.barTotal + 10
 
-        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        Behavior on width { NumberAnimation { duration: Colors.animations ? 220 : 0; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: Colors.animations ? 240 : 0; easing.type: Easing.OutCubic } }
 
         ParallelAnimation {
             id: openAnimation
             NumberAnimation {
                 target: panel; property: "opacity"
-                from: 0; to: 1; duration: 140
+                from: 0; to: 1; duration: Colors.animations ? 140 : 0
                 easing.type: Easing.OutCubic
             }
             NumberAnimation {
                 target: panel; property: "scale"
-                from: 0.96; to: 1; duration: 210
+                from: 0.96; to: 1; duration: Colors.animations ? 210 : 0
                 easing.type: Easing.OutCubic
             }
         }
@@ -528,9 +533,11 @@ PanelWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 80
-                        text: Svc.Notifications.count > 0
-                            ? Svc.Notifications.count + " notificación" + (Svc.Notifications.count === 1 ? "" : "es")
-                            : "Sin notificaciones"
+                        text: Svc.Notifications.count === 0
+                            ? "Sin notificaciones"
+                            : Svc.Notifications.count === 1
+                                ? "1 notificación"
+                                : Svc.Notifications.count + " notificaciones"
                         color: Colors.text
                         font.family: Colors.fontUi
                         font.pixelSize: Colors.fontSizeXs
@@ -1413,8 +1420,9 @@ PanelWindow {
                     spacing: 2
 
                     Text {
-                        text: Svc.Notifications.count + " notificación"
-                            + (Svc.Notifications.count === 1 ? "" : "es")
+                        text: Svc.Notifications.count === 1
+                            ? "1 notificación"
+                            : Svc.Notifications.count + " notificaciones"
                         color: Colors.text
                         font.family: Colors.fontUi
                         font.pixelSize: Colors.fontSizeMd

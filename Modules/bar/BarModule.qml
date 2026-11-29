@@ -49,6 +49,22 @@ Item {
         }
     }
 
+    // Abre un panel flotante pegado al módulo. La barra ocupa todo el ancho,
+    // así que el centro del chip en coordenadas de ventana es su X en pantalla.
+    function openPopover(kind) {
+        Svc.UI.closeAll()
+        const point = root.mapToItem(null, root.width / 2, 0)
+        const barExtent = Settings.barHeight
+            + (Settings.barStyle !== "integrated" ? Settings.effectiveBarMarginY * 2 : 0)
+        Svc.Popover.show(kind, root.screen, point.x, barExtent,
+            Settings.barPosition !== "bottom")
+    }
+
+    function openModulePanel(kind) {
+        if (Settings.barPopovers) root.openPopover(kind)
+        else Svc.UI.openIsland(kind)
+    }
+
     function workspaceById(id) {
         for (const ws of Hyprland.workspaces.values)
             if (ws.id === id) return ws
@@ -302,6 +318,7 @@ Item {
             icon: "󰻠"
             value: Math.round(Svc.SystemInfo.cpuUsage) + "%"
             ratio: Svc.SystemInfo.cpuUsage / 100
+            visual: Settings.cpuVisual
             onClicked: Svc.UI.openIsland("system")
         }
     }
@@ -312,6 +329,7 @@ Item {
             icon: "󰍛"
             value: Math.round(Svc.SystemInfo.memUsage) + "%"
             ratio: Svc.SystemInfo.memUsage / 100
+            visual: Settings.ramVisual
             onClicked: Svc.UI.openIsland("system")
         }
     }
@@ -322,7 +340,7 @@ Item {
             icon: Svc.SystemInfo.batteryIcon
             value: Math.round(Svc.SystemInfo.batteryPercent) + "%"
             ratio: Svc.SystemInfo.batteryPercent / 100
-            onClicked: Svc.UI.openIsland("battery")
+            onClicked: root.openModulePanel("battery")
         }
     }
 
@@ -443,10 +461,23 @@ Item {
                 spacing: 5
 
                 Text {
+                    visible: Settings.soundVisual !== "bars"
                     text: Svc.Media.playing ? "󰏤" : "󰝚"
                     font.family: Colors.iconFont
                     font.pixelSize: Colors.fontSizeMd
                     color: Svc.Media.available ? Colors.accent : Colors.textSubtle
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                SoundBars {
+                    visible: Settings.soundVisual === "bars"
+                    width: 18
+                    height: 14
+                    bars: 4
+                    level: Svc.Audio.volume / 100
+                    active: Svc.Media.playing
+                    barColor: Svc.Media.available ? Colors.accent : Colors.textSubtle
+                    anchors.verticalCenter: parent.verticalCenter
                 }
 
                 Text {
@@ -465,7 +496,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Svc.UI.openIsland("media")
+                onClicked: root.openModulePanel("media")
             }
         }
     }
@@ -522,7 +553,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Svc.UI.openIsland("notifications")
+                onClicked: root.openModulePanel("notifications")
             }
         }
     }
@@ -569,19 +600,32 @@ Item {
         property string icon
         property string value
         property real ratio: 0
+        property string visual: "default"
         signal clicked()
 
         readonly property bool ring: Settings.chipStyle === "ring"
+        readonly property bool bars: visual === "bars"
+        readonly property bool pulse: visual === "pulse"
         readonly property bool hovered: chipHover.hovered
         readonly property bool showValue: Settings.chipFigure === "always"
             || (Settings.chipFigure === "hover" && chipHover.hovered)
+        property int tick: 0
 
-        implicitWidth: ring
+        implicitWidth: bars
             ? 24 + (showValue ? 32 : 0)
-            : (Settings.chipFigure === "never" ? 26 : 62)
+            : ring
+                ? 24 + (showValue ? 32 : 0)
+                : (Settings.chipFigure === "never" ? 26 : 62)
         implicitHeight: Colors.barHeight - 8
 
         HoverHandler { id: chipHover }
+
+        Timer {
+            interval: 170
+            repeat: true
+            running: Colors.animations && chip.bars
+            onTriggered: chip.tick++
+        }
 
         Rectangle {
             anchors.fill: parent
@@ -600,6 +644,7 @@ Item {
 
                 Text {
                     anchors.centerIn: parent
+                    visible: !chip.bars
                     text: chip.icon
                     font.family: Colors.iconFont
                     font.pixelSize: Colors.fontSizeMd
@@ -610,7 +655,7 @@ Item {
                     anchors.centerIn: parent
                     width: 22
                     height: 22
-                    visible: chip.ring
+                    visible: chip.ring && !chip.bars && !chip.pulse
 
                     ShapePath {
                         fillColor: "transparent"
@@ -624,6 +669,53 @@ Item {
                             radiusY: 9
                             startAngle: -90
                             sweepAngle: 360 * Math.max(0, Math.min(1, chip.ratio))
+                        }
+                    }
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 20
+                    height: 20
+                    radius: 10
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Colors.accent
+                    visible: chip.pulse
+
+                    SequentialAnimation on scale {
+                        running: chip.pulse && Colors.animations
+                        loops: Animation.Infinite
+                        NumberAnimation { from: 0.85; to: 1.35; duration: 850; easing.type: Easing.OutQuad }
+                        NumberAnimation { from: 1.35; to: 0.85; duration: 0 }
+                    }
+
+                    SequentialAnimation on opacity {
+                        running: chip.pulse && Colors.animations
+                        loops: Animation.Infinite
+                        NumberAnimation { from: 0.75; to: 0.1; duration: 850; easing.type: Easing.OutQuad }
+                        NumberAnimation { from: 0.1; to: 0.75; duration: 0 }
+                    }
+                }
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 2
+                    visible: chip.bars
+
+                    Repeater {
+                        model: 4
+
+                        delegate: Rectangle {
+                            required property int index
+
+                            width: 3
+                            height: Math.max(2, 18 * chip._barLevel(index))
+                            radius: 1.5
+                            color: Colors.accent
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
                         }
                     }
                 }
@@ -642,6 +734,14 @@ Item {
             }
         }
 
+        function _barLevel(index) {
+            const base = Math.max(0.08, Math.min(1, chip.ratio))
+            if (!Colors.animations)
+                return 0.2 + 0.7 * base
+            const wave = 0.25 + 0.75 * Math.abs(Math.sin(chip.tick * 0.38 + index * 1.3))
+            return Math.max(0.08, wave * (0.35 + 0.65 * base))
+        }
+
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true
@@ -654,9 +754,15 @@ Item {
     component VolumeChip: Item {
         id: volumeChip
 
+        readonly property bool hovered: volumeHover.hovered
+        readonly property string mode: Settings.volumeMode
+        property bool pinned: false
+        readonly property bool expanded: mode === "full"
+            || (mode === "hover" && hovered) || pinned
+        readonly property bool bars: Settings.soundVisual === "bars"
+
         implicitWidth: volumeRow.implicitWidth + Colors.spacingSm * 2
         implicitHeight: Colors.barHeight - 8
-        readonly property bool hovered: volumeHover.hovered
 
         Rectangle {
             anchors.fill: parent
@@ -710,59 +816,107 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Svc.UI.openIsland("volume")
+                    onClicked: root.openModulePanel("volume")
                 }
             }
 
+            // Zona que se contrae: slider o ecualizador.
             Item {
                 id: volumeSlider
-                width: 84
+                width: volumeChip.expanded ? 84 : 0
                 height: Colors.barHeight - 8
+                clip: true
 
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    height: 4
-                    radius: 2
-                    color: Colors.surface
+                Behavior on width { NumberAnimation { duration: Colors.animFast } }
+
+                Item {
+                    anchors.fill: parent
+                    visible: !volumeChip.bars
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        height: 4
+                        radius: 2
+                        color: Colors.surface
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width * (Svc.Audio.volume / 100)
+                        height: 4
+                        radius: 2
+                        color: Svc.Audio.muted ? Colors.textSubtle : Colors.accent
+
+                        Behavior on width { NumberAnimation { duration: Colors.animFast } }
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 6
+                        height: 6
+                        radius: 3
+                        x: Math.max(0, Math.min(parent.width - width,
+                            parent.width * (Svc.Audio.volume / 100) - width / 2))
+                        color: Colors.accent
+                        visible: volumeChip.hovered || volumeSliderMouse.containsMouse
+                    }
+
+                    MouseArea {
+                        id: volumeSliderMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+
+                        function setFromX(x) {
+                            const ratio = Math.max(0, Math.min(1, x / width))
+                            Svc.Audio.setVolume(Math.round(ratio * 100))
+                        }
+
+                        onPressed: mouse => setFromX(mouse.x)
+                        onPositionChanged: mouse => {
+                            if (pressed) setFromX(mouse.x)
+                        }
+                    }
                 }
 
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: volumeSlider.width * (Svc.Audio.volume / 100)
-                    height: 4
-                    radius: 2
-                    color: Svc.Audio.muted ? Colors.textSubtle : Colors.accent
+                SoundBars {
+                    anchors.centerIn: parent
+                    visible: volumeChip.bars
+                    width: 74
+                    height: 16
+                    bars: 9
+                    level: Svc.Audio.volume / 100
+                    active: Svc.Media.playing && !Svc.Audio.muted
+                    barColor: Svc.Audio.muted ? Colors.textSubtle : Colors.accent
 
-                    Behavior on width { NumberAnimation { duration: Colors.animFast } }
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -4
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.openModulePanel("volume")
+                    }
                 }
+            }
 
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 6
-                    height: 6
-                    radius: 3
-                    x: Math.max(0, Math.min(volumeSlider.width - width,
-                        volumeSlider.width * (Svc.Audio.volume / 100) - width / 2))
-                    color: Colors.accent
-                    visible: volumeChip.hovered || volumeSliderMouse.containsMouse
-                }
+            // En modo contraíble, un clic en este botón fija el slider abierto.
+            Text {
+                visible: volumeChip.mode !== "full"
+                text: volumeChip.expanded ? "󰅀" : "󰅂"
+                color: chevronMouse.containsMouse ? Colors.accent : Colors.textSubtle
+                font.family: Colors.iconFont
+                font.pixelSize: 11
+                width: visible ? 12 : 0
+                height: Colors.barHeight - 8
+                verticalAlignment: Text.AlignVCenter
+                horizontalAlignment: Text.AlignHCenter
 
                 MouseArea {
-                    id: volumeSliderMouse
+                    id: chevronMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-
-                    function setFromX(x) {
-                        const ratio = Math.max(0, Math.min(1, x / width))
-                        Svc.Audio.setVolume(Math.round(ratio * 100))
-                    }
-
-                    onPressed: mouse => setFromX(mouse.x)
-                    onPositionChanged: mouse => {
-                        if (pressed) setFromX(mouse.x)
-                    }
+                    onClicked: volumeChip.pinned = !volumeChip.pinned
                 }
             }
         }
@@ -774,6 +928,53 @@ Item {
                 if (event.angleDelta.y > 0) Svc.Audio.increaseVolume(5)
                 else Svc.Audio.decreaseVolume(5)
             }
+        }
+    }
+
+    // ── Ecualizador animado ─────────────────────────────────────
+    component SoundBars: Item {
+        id: sound
+
+        property int bars: 5
+        property real level: 0.5
+        property bool active: false
+        property color barColor: Colors.accent
+        property int tick: 0
+
+        readonly property int barWidth: 3
+        Timer {
+            interval: 170
+            repeat: true
+            running: Colors.animations && sound.active
+            onTriggered: sound.tick++
+        }
+
+        Row {
+            anchors.centerIn: parent
+            spacing: 2
+
+            Repeater {
+                model: sound.bars
+
+                delegate: Rectangle {
+                    required property int index
+
+                    width: sound.barWidth
+                    height: Math.max(2, sound.height * sound._level(index))
+                    radius: width / 2
+                    color: sound.barColor
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+                }
+            }
+        }
+
+        function _level(index) {
+            if (!Colors.animations || !sound.active)
+                return 0.18 + 0.62 * Math.abs(Math.sin(index * 1.1)) * (0.4 + 0.6 * sound.level)
+            const wave = 0.28 + 0.72 * Math.abs(Math.sin(sound.tick * 0.42 + index * 1.35))
+            return Math.max(0.12, wave * (0.35 + 0.65 * sound.level))
         }
     }
 }

@@ -6,7 +6,7 @@ Column {
     id: root
 
     width: parent ? parent.width : 0
-    spacing: 12
+    spacing: 18
 
     SectionTitle { text: "Tamaño" }
 

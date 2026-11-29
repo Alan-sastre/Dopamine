@@ -10,3 +10,4 @@ singleton Notifications 1.0 Notifications.qml
 singleton Hyprland   1.0 Hyprland.qml
 singleton Github 1.0 Github.qml
 singleton Clipboard 1.0 Clipboard.qml
+singleton Popover 1.0 Popover.qml

@@ -14,7 +14,7 @@ Item {
     Column {
         id: pageColumn
         width: root.width
-        spacing: 12
+        spacing: 18
 
         SectionTitle { text: "Archivo de configuración" }
 

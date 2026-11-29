@@ -45,9 +45,9 @@ PanelWindow {
         : "Avanzado"
 
     readonly property string pageSubtitle: root.page === "appearance"
-            ? "Temas, color de acento y tipografía. Los cambios se aplican al instante."
+            ? "Temas, tipografía, movimiento, reloj y opacidad. Todo se aplica al instante."
         : root.page === "bar"
-            ? "Forma, posición y dimensiones de la barra."
+            ? "Forma, posición, dimensiones y comportamiento de los módulos."
         : root.page === "modules"
             ? "Elige qué elementos quieres ver en la barra."
         : root.page === "island"
@@ -101,12 +101,12 @@ PanelWindow {
     Rectangle {
         id: panel
 
-        width:  Math.min(960, parent.width  - 64)
-        height: Math.min(700, parent.height - 64)
+        width:  Math.min(1040, parent.width  - 72)
+        height: Math.min(760, parent.height - 72)
 
         anchors.centerIn: parent
         radius:       Colors.radiusLg
-        color:        Colors.bgFloat
+        color:        Colors.panelSurface
         border.width: 1
         border.color: Colors.border
         clip:         true
@@ -121,7 +121,7 @@ PanelWindow {
             // ── Barra lateral ────────────────────────────────────
             Rectangle {
                 id: sidebar
-                width:  212
+                width:  238
                 height: parent.height
                 color:  Colors.bgAlt
 
@@ -131,9 +131,9 @@ PanelWindow {
                         top:   parent.top
                         left:  parent.left
                         right: parent.right
-                        margins: 18
+                        margins: 22
                     }
-                    spacing: 4
+                    spacing: 6
 
                     Row {
                         width:  parent.width
@@ -182,7 +182,7 @@ PanelWindow {
                             required property var modelData
 
                             width:  nav.width
-                            height: 38
+                            height: 42
                             radius: Colors.radiusSm
                             color: root.page === modelData.id
                                 ? Colors.overlay
@@ -233,9 +233,9 @@ PanelWindow {
                         left:   parent.left
                         right:  parent.right
                         bottom: parent.bottom
-                        margins: 18
+                        margins: 22
                     }
-                    height: 36
+                    height: 40
                     radius: Colors.radiusSm
                     color:  closeMouse.containsMouse ? Colors.surface : "transparent"
 
@@ -282,7 +282,7 @@ PanelWindow {
                         top:   parent.top
                         left:  parent.left
                         right: parent.right
-                        margins: 26
+                        margins: 32
                     }
                     height: implicitHeight
                     spacing: 4
@@ -313,10 +313,10 @@ PanelWindow {
                         left:   parent.left
                         right:  parent.right
                         bottom: parent.bottom
-                        topMargin:    18
-                        leftMargin:   26
-                        rightMargin:  26
-                        bottomMargin: 22
+                        topMargin:    24
+                        leftMargin:   32
+                        rightMargin:  32
+                        bottomMargin: 28
                     }
                     contentWidth: width
                     contentHeight: pageLoader.implicitHeight + 4
