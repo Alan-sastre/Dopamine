@@ -182,7 +182,8 @@ PanelWindow {
         height: Math.min(Settings.launcherHeight, parent.height - 200)
 
         radius:       Colors.radiusLg
-        color:        Colors.panelSurface
+        color: Qt.rgba(Colors.bgFloat.r, Colors.bgFloat.g, Colors.bgFloat.b,
+            Math.max(0.3, Math.min(1, Settings.launcherOpacity * Settings.panelOpacity)))
         border.color: Colors.border
         border.width: 1
 

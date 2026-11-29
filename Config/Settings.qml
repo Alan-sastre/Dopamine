@@ -8,7 +8,7 @@ import Quickshell.Io
 Scope {
     id: root
 
-    readonly property string version: "0.8.0"
+    readonly property string version: "0.9.0"
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME")
         || (Quickshell.env("HOME") + "/.config")) + "/dopamine"
     readonly property string configPath: configDir + "/settings.json"
@@ -21,6 +21,13 @@ Scope {
     property alias fontScale:   adapter.fontScale
     property alias locale:      adapter.locale
     property alias githubUser:  adapter.githubUser
+    property alias wallpaperDirs: adapter.wallpaperDirs
+    property alias launcherOpacity: adapter.launcherOpacity
+    property alias terminalApp: adapter.terminalApp
+    property alias terminalFont: adapter.terminalFont
+    property alias terminalFontSize: adapter.terminalFontSize
+    property alias terminalOpacity: adapter.terminalOpacity
+    property alias terminalPadding: adapter.terminalPadding
     property alias clock24h:    adapter.clock24h
     property alias animationsEnabled: adapter.animationsEnabled
     property alias menuOpacity: adapter.menuOpacity
@@ -112,6 +119,13 @@ Scope {
         fontScale = 1.0
         locale = "es_MX"
         githubUser = "Alan-sastre"
+        wallpaperDirs = "~/Descargas/Wallpapers\n~/Documentos/FORMATEADO/Fondos"
+        launcherOpacity = 1.0
+        terminalApp = "ghostty"
+        terminalFont = "JetBrainsMono Nerd Font"
+        terminalFontSize = 12
+        terminalOpacity = 0.95
+        terminalPadding = 12
         clock24h = true
         animationsEnabled = true
         menuOpacity = 0.9
@@ -145,7 +159,7 @@ Scope {
         barPopovers = true
         volumeMode = "full"
         soundVisual = "slider"
-        mediaVisual = "cover"
+        mediaVisual = "wave"
         islandShowGithub = true
         islandShowClipboard = true
         cpuVisual = "default"
@@ -398,6 +412,13 @@ Scope {
             property real fontScale: 1.0
             property string locale: "es_MX"
             property string githubUser: "Alan-sastre"
+            property string wallpaperDirs: "~/Descargas/Wallpapers\n~/Documentos/FORMATEADO/Fondos"
+            property real launcherOpacity: 1.0
+            property string terminalApp: "ghostty"
+            property string terminalFont: "JetBrainsMono Nerd Font"
+            property int terminalFontSize: 12
+            property real terminalOpacity: 0.95
+            property int terminalPadding: 12
             property bool clock24h: true
             property bool animationsEnabled: true
             property real menuOpacity: 0.9
@@ -431,7 +452,7 @@ Scope {
             property bool barPopovers: true
             property string volumeMode: "full"
             property string soundVisual: "slider"
-            property string mediaVisual: "cover"
+            property string mediaVisual: "wave"
             property bool islandShowGithub: true
             property bool islandShowClipboard: true
             property string cpuVisual: "default"

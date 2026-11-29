@@ -203,6 +203,7 @@ PanelWindow {
                         height: 30
                         bars: 5
                         level: Svc.Audio.volume / 100
+                        seed: Svc.Media.songSeed
                         active: Svc.Media.playing
                     }
                 }

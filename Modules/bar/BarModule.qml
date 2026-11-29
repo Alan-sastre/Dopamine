@@ -268,7 +268,7 @@ Item {
                 anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Svc.UI.openIsland("clock")
+                onClicked: Svc.UI.openIsland("home")
             }
         }
     }
@@ -289,7 +289,7 @@ Item {
                 anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Svc.UI.openIsland("clock")
+                onClicked: Svc.UI.openIsland("home")
             }
         }
     }
@@ -307,7 +307,7 @@ Item {
                 anchors.fill: parent
                 anchors.margins: -4
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Svc.UI.openIsland("clock")
+                onClicked: Svc.UI.openIsland("home")
             }
         }
     }
@@ -456,6 +456,14 @@ Item {
                 Behavior on color { ColorAnimation { duration: Colors.animFast } }
             }
 
+            MouseArea {
+                id: mediaPointer
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.openModulePanel("media")
+            }
+
             Row {
                 id: mediaRow
                 anchors.centerIn: parent
@@ -476,13 +484,14 @@ Item {
                     height: 14
                     bars: 4
                     level: Svc.Audio.volume / 100
+                    seed: Svc.Media.songSeed
                     active: Svc.Media.playing
                     barColor: Svc.Media.available ? Colors.accent : Colors.textSubtle
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
                 Text {
-                    width: 130
+                    width: 118
                     visible: Svc.Media.available && text.length > 0
                     text: Svc.Media.title
                     elide: Text.ElideRight
@@ -490,15 +499,70 @@ Item {
                     font.pixelSize: Colors.fontSizeXs
                     color: Colors.text
                 }
+
+                Item {
+                    width: visible ? 52 : 0
+                    height: Colors.barHeight - 8
+                    visible: Svc.Media.available
+
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 3
+
+                        Text {
+                            z: 2
+                            text: "󰒮"
+                            color: prevMouse.containsMouse ? Colors.accent : Colors.textMuted
+                            font.family: Colors.iconFont
+                            font.pixelSize: 12
+
+                            MouseArea {
+                                id: prevMouse
+                                anchors.fill: parent
+                                anchors.margins: -3
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Svc.Media.previous()
+                            }
+                        }
+
+                        Text {
+                            z: 2
+                            text: Svc.Media.playing ? "󰏤" : "󰐊"
+                            color: playMouse.containsMouse ? Colors.accent : Colors.text
+                            font.family: Colors.iconFont
+                            font.pixelSize: 13
+
+                            MouseArea {
+                                id: playMouse
+                                anchors.fill: parent
+                                anchors.margins: -3
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Svc.Media.toggle()
+                            }
+                        }
+
+                        Text {
+                            z: 2
+                            text: "󰒭"
+                            color: nextMouse.containsMouse ? Colors.accent : Colors.textMuted
+                            font.family: Colors.iconFont
+                            font.pixelSize: 12
+
+                            MouseArea {
+                                id: nextMouse
+                                anchors.fill: parent
+                                anchors.margins: -3
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Svc.Media.next()
+                            }
+                        }
+                    }
+                }
             }
 
-            MouseArea {
-                id: mediaPointer
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.openModulePanel("media")
-            }
         }
     }
 
@@ -903,7 +967,7 @@ Item {
 
             // En modo contraíble, un clic en este botón fija el slider abierto.
             Text {
-                text: volumeChip.expanded ? "󰅀" : "󰅂"
+                text: volumeChip.expanded ? "▾" : "▸"
                 color: chevronMouse.containsMouse ? Colors.accent : Colors.textSubtle
                 font.family: Colors.iconFont
                 font.pixelSize: 11
@@ -943,6 +1007,7 @@ Item {
         property real level: 0.5
         property bool active: false
         property color barColor: Colors.accent
+        property int seed: 0
         property int tick: 0
 
         readonly property int barWidth: 3
@@ -977,7 +1042,10 @@ Item {
         function _level(index) {
             if (!Colors.animations || !sound.active)
                 return 0.18 + 0.62 * Math.abs(Math.sin(index * 1.1)) * (0.4 + 0.6 * sound.level)
-            const wave = 0.28 + 0.72 * Math.abs(Math.sin(sound.tick * 0.42 + index * 1.35))
+            const offset = (sound.seed % 89) / 89 * Math.PI * 2
+            const tempo = 1 + (sound.seed % 7) * 0.055
+            const wave = 0.26 + 0.74 * Math.abs(
+                Math.sin(sound.tick * 0.42 * tempo + index * 1.35 + offset))
             return Math.max(0.12, wave * (0.35 + 0.65 * sound.level))
         }
     }

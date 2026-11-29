@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
@@ -27,6 +28,7 @@ PanelWindow {
         { id: "modules",    label: "Módulos",    icon: "󰕰" },
         { id: "island",     label: "Isla",       icon: "󰕰" },
         { id: "launcher",   label: "Launcher",   icon: "󰀻" },
+        { id: "terminal",   label: "Terminal",   icon: "󰆍" },
         { id: "advanced",   label: "Avanzado",   icon: "󰒓" }
     ]
 
@@ -35,6 +37,7 @@ PanelWindow {
         : root.page === "modules" ? "settings/ModulesPage.qml"
         : root.page === "island" ? "settings/IslandPage.qml"
         : root.page === "launcher" ? "settings/LauncherPage.qml"
+        : root.page === "terminal" ? "settings/TerminalPage.qml"
         : "settings/AdvancedPage.qml"
 
     readonly property string pageTitle: root.page === "appearance" ? "Apariencia"
@@ -42,6 +45,7 @@ PanelWindow {
         : root.page === "modules" ? "Módulos"
         : root.page === "island" ? "Isla"
         : root.page === "launcher" ? "Launcher"
+        : root.page === "terminal" ? "Terminal"
         : "Avanzado"
 
     readonly property string pageSubtitle: root.page === "appearance"
@@ -53,7 +57,9 @@ PanelWindow {
         : root.page === "island"
             ? "Contenido de la isla central, reproductor y notificaciones."
         : root.page === "launcher"
-            ? "Tamaño y comportamiento de la búsqueda de aplicaciones."
+            ? "Tamaño, opacidad y comportamiento de la búsqueda de aplicaciones."
+        : root.page === "terminal"
+            ? "Fuente, tamaño, opacidad y relleno de tu terminal Ghostty."
         : "Archivo de configuración, restablecimiento y versión."
 
     screen: root.focusedScreen
@@ -323,27 +329,32 @@ PanelWindow {
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
 
+                    ScrollBar.vertical: ScrollBar {
+                        id: verticalBar
+                        policy: ScrollBar.AsNeeded
+                        width: 9
+                        rightPadding: 3
+
+                        contentItem: Rectangle {
+                            implicitWidth: 4
+                            radius: 2
+                            color: Colors.textSubtle
+                            opacity: verticalBar.pressed ? 0.95 : 0.65
+
+                            Behavior on opacity { NumberAnimation { duration: Colors.animFast } }
+                        }
+
+                        background: Rectangle { color: "transparent" }
+                    }
+
                     Loader {
                         id: pageLoader
-                        width: flick.width
+                        width: flick.width - 18
                         source: root.pageSource
                     }
 
                 }
 
-                // Indicador de scroll: deja claro que hay más ajustes
-                // debajo cuando la página no cabe completa.
-                Rectangle {
-                    parent:  content
-                    visible: flick.contentHeight > flick.height
-                    width:   5
-                    height:  Math.max(32, flick.visibleArea.heightRatio * flick.height)
-                    radius:  2
-                    color:   Colors.textSubtle
-                    opacity: 0.7
-                    x:       content.width - 11
-                    y:       flick.y + flick.visibleArea.yPosition * flick.height
-                }
             }
         }
     }

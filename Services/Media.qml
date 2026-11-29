@@ -27,6 +27,13 @@ Scope {
     readonly property string fallbackArtUrl: root.youtubeId !== ""
         ? "https://img.youtube.com/vi/" + root.youtubeId + "/hqdefault.jpg"
         : ""
+    readonly property int songSeed: {
+        const text = root.title + "|" + root.artist
+        let hash = 0
+        for (let i = 0; i < text.length; i++)
+            hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0
+        return Math.abs(hash) % 997
+    }
     readonly property string identity: player ? (player.identity || "") : ""
     readonly property real position: player ? (player.position || 0) : 0
     readonly property real length: player ? (player.length || 0) : 0

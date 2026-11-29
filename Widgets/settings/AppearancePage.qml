@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Io
 import "../../Config"
 import "../controls"
 
@@ -89,6 +90,119 @@ Column {
             font.pixelSize: Colors.fontSizeXs
             elide: Text.ElideMiddle
         }
+    }
+
+    Rectangle {
+        width: root.width
+        height: 132
+        radius: Colors.radius
+        color: Colors.overlay
+        border.width: 1
+        border.color: Colors.border
+
+        Column {
+            anchors {
+                fill: parent
+                margins: 10
+            }
+            spacing: 6
+
+            Row {
+                width: parent.width
+
+                Text {
+                    text: "Carpetas de fondos"
+                    color: Colors.text
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeSm
+                    font.weight: Font.Medium
+                }
+
+                Item { width: parent.width - 260; height: 1 }
+
+                Text {
+                    text: Wallpaper.images.length + " imágenes"
+                    color: Colors.textSubtle
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                }
+            }
+
+            TextEdit {
+                id: dirsEdit
+                width: parent.width
+                height: 50
+                text: Settings.wallpaperDirs
+                color: Colors.text
+                selectionColor: Colors.accent
+                selectedTextColor: Colors.bg
+                font.family: Colors.fontFamily
+                font.pixelSize: Colors.fontSizeXs
+                wrapMode: TextEdit.WrapAnywhere
+                selectByMouse: true
+                clip: true
+
+                onTextChanged: {
+                    if (text !== Settings.wallpaperDirs)
+                        saveDirs.restart()
+                }
+            }
+
+            Row {
+                width: parent.width
+                spacing: 6
+
+                ActionButton {
+                    text: "Elegir carpeta"
+                    icon: "󰉋"
+                    onClicked: folderPicker.running = true
+                }
+
+                ActionButton {
+                    text: "Recargar"
+                    icon: "󰑐"
+                    onClicked: Wallpaper.scan()
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 220
+                    text: "Una ruta por línea. Se expande ~ y se separan con ;"
+                    color: Colors.textSubtle
+                    font.family: Colors.fontUi
+                    font.pixelSize: 9
+                    elide: Text.ElideRight
+                }
+            }
+        }
+    }
+
+    Timer {
+        id: saveDirs
+        interval: 500
+        onTriggered: {
+            Settings.wallpaperDirs = dirsEdit.text
+            Wallpaper.scan()
+        }
+    }
+
+    Process {
+        id: folderPicker
+        command: ["zenity", "--file-selection", "--directory",
+            "--title=Elige una carpeta de fondos"]
+        stdout: StdioCollector {
+            onStreamFinished: root.addFolder(text.trim())
+        }
+    }
+
+    function addFolder(path) {
+        if (!path) return
+        const current = Settings.wallpaperDirs.split(/[\n;]+/)
+            .map(item => item.trim()).filter(item => item.length > 0)
+        if (current.indexOf(path) === -1) current.push(path)
+        Settings.wallpaperDirs = current.join("\n")
+        dirsEdit.text = Settings.wallpaperDirs
+        Wallpaper.scan()
     }
 
     SectionTitle { text: "Color de acento" }

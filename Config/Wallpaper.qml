@@ -35,13 +35,26 @@ Scope {
     property bool applying: false
     property string pendingPath: ""
 
+    function scanCommand() {
+        const home = Quickshell.env("HOME") || ""
+        const raw = (Settings.wallpaperDirs || "").split(/[\n;]+/)
+            .map(part => part.trim())
+            .filter(part => part.length > 0)
+        const dirs = raw.length > 0 ? raw
+            : ["~/Descargas/Wallpapers", "~/Documentos/FORMATEADO/Fondos"]
+        const quoted = dirs.map(dir => {
+            const expanded = dir.startsWith("~") ? home + dir.slice(1) : dir
+            return "'" + expanded.replace(/'/g, "'\\''") + "'"
+        })
+        return "for d in " + quoted.join(" ") + "; do "
+            + "if [ -d \"$d\" ]; then find \"$d\" -maxdepth 1 -type f "
+            + "\\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' "
+            + "-o -iname '*.webp' -o -iname '*.gif' \\) -print; fi; done | sort"
+    }
+
     Process {
         id: scanner
-        command: ["sh", "-c",
-            "for d in \"$HOME/Descargas/Wallpapers\" \"$HOME/Documentos/FORMATEADO/Fondos\" \"$HOME/Imágenes\" \"$HOME/Pictures\"; do " +
-            "if [ -d \"$d\" ]; then find \"$d\" -maxdepth 1 -type f " +
-            "\\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.gif' \\) -print; fi; " +
-            "done | sort"]
+        command: ["sh", "-c", root.scanCommand()]
         stdout: StdioCollector {
             onStreamFinished: {
                 const list = text.split("\n").map(line => line.trim()).filter(line => line.length > 0)
@@ -246,6 +259,11 @@ Scope {
         function refresh(): void { root.refresh() }
         function scan(): void { root.scan() }
         function apply(path: string): void { root.apply(path) }
+    }
+
+    Connections {
+        target: Settings
+        function onWallpaperDirsChanged() { root.scan() }
     }
 
     Component.onCompleted: {

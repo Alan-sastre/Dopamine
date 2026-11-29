@@ -1,7 +1,7 @@
-<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.8.0</font></h1>
+<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.9.0</font></h1>
 
 
-<font size="3">**⚠️​Warning⚠️**: This version (0.8.0) is a work in progress and may not be fully functional.</font>
+<font size="3">**⚠️​Warning⚠️**: This version (0.9.0) is a work in progress and may not be fully functional.</font>
 
 Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to customize and extend, while providing a clean and modern interface.
 
@@ -154,6 +154,18 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.9.0
+
+- **Added** configurable wallpaper folders from Appearance, with a native folder picker and live scan.
+- **Added** a larger island home with an embedded month calendar and every quick widget in one place.
+- **Added** transport controls (previous, play/pause, next) to the music widget in the bar.
+- **Added** song-aware wave animation: each track gets its own rhythm and the wave follows playback.
+- **Added** a draggable settings scrollbar in a reserved gutter.
+- **Added** a Terminal settings page with a live preview and managed Ghostty configuration (font, size, opacity and padding).
+- **Added** launcher opacity and connected SUPER + A to the Dopamine launcher.
+- **Changed** the clock module to open the island home instead of the calendar.
+- **Improved** the island home layout and spacing.
 
 ### v0.8.0
 
@@ -401,6 +413,18 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.9.0
+
+- **Added** configurable wallpaper folders from Appearance, with a native folder picker and live scan.
+- **Added** a larger island home with an embedded month calendar and every quick widget in one place.
+- **Added** transport controls (previous, play/pause, next) to the music widget in the bar.
+- **Added** song-aware wave animation: each track gets its own rhythm and the wave follows playback.
+- **Added** a draggable settings scrollbar in a reserved gutter.
+- **Added** a Terminal settings page with a live preview and managed Ghostty configuration (font, size, opacity and padding).
+- **Added** launcher opacity and connected SUPER + A to the Dopamine launcher.
+- **Changed** the clock module to open the island home instead of the calendar.
+- **Improved** the island home layout and spacing.
 
 ### v0.8.0
 

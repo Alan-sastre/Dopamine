@@ -44,6 +44,23 @@ Column {
         }
     }
 
+    SettingRow {
+        width: root.width
+        title: "Opacidad"
+        description: "Transparencia del fondo del launcher."
+
+        Slider {
+            width: parent.width
+            anchors.verticalCenter: parent.verticalCenter
+            from: 0.35
+            to: 1
+            step: 0.05
+            decimals: 2
+            value: Settings.launcherOpacity
+            onMoved: value => Settings.launcherOpacity = value
+        }
+    }
+
     SectionTitle { text: "Comportamiento" }
 
     SettingRow {
@@ -74,7 +91,7 @@ Column {
 
     Text {
         width: root.width
-        text: "También puedes abrirlo desde la barra o con:\nqs -p ~/Documentos/Dopamine ipc call launcher toggle"
+        text: "Atajo: SUPER + A. También puedes abrirlo desde la barra o con:\nqs -p ~/Documentos/Dopamine ipc call launcher toggle"
         color: Colors.textMuted
         font.family: Colors.fontFamily
         font.pixelSize: Colors.fontSizeXs
