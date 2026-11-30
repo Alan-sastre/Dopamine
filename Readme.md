@@ -1,7 +1,7 @@
-<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.13.0</font></h1>
+<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.13.1</font></h1>
 
 
-<font size="3">**⚠️​Warning⚠️**: This version (0.13.0) is a work in progress and may not be fully functional.</font>
+<font size="3">**⚠️​Warning⚠️**: This version (0.13.1) is a work in progress and may not be fully functional.</font>
 
 Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to customize and extend, while providing a clean and modern interface.
 
@@ -175,6 +175,18 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.13.1
+
+- **Fixed** the clipboard and control-centre popovers rendering empty even though the clipboard badge still showed saved entries.
+- **Restored** the clipboard history list, copy feedback, per-entry delete and clear action in the bar popover.
+- **Restored** the control centre with Wi-Fi, Bluetooth, Do Not Disturb, power profile, volume, session actions and optional tray row.
+
+### v0.13.1
+
+- **Corregido** que los paneles de portapapeles y centro de control aparecieran vacíos aunque el contador del portapapeles siguiera mostrando las entradas guardadas.
+- **Restaurado** el historial del portapapeles con copiar, confirmación, borrar entrada y vaciar historial en el panel de la barra.
+- **Restaurado** el centro de control con Wi-Fi, Bluetooth, No molestar, perfil de energía, volumen, acciones de sesión y fila opcional de bandeja.
 
 ### v0.13.0
 

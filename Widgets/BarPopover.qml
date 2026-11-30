@@ -545,6 +545,347 @@ PanelWindow {
         }
     }
 
+    // ── Portapapeles ────────────────────────────────────────────
+    Component {
+        id: clipboardContent
+
+        Column {
+            id: clipRoot
+            width: parent.width
+            spacing: 8
+            property string copiedId: ""
+
+            Timer {
+                id: copiedTimer
+                interval: 1400
+                onTriggered: clipRoot.copiedId = ""
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 70
+                radius: Colors.radiusSm
+                color: Colors.overlay
+                visible: Svc.Clipboard.count === 0
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 3
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "󰅍"
+                        color: Colors.textSubtle
+                        font.family: Colors.iconFont
+                        font.pixelSize: 20
+                    }
+
+                    Text {
+                        text: "Nada copiado todavía"
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeSm
+                    }
+                }
+            }
+
+            Repeater {
+                model: Svc.Clipboard.items.slice(0, 6)
+
+                delegate: Rectangle {
+                    id: clipRow
+                    required property var modelData
+
+                    width: clipRoot.width
+                    height: 48
+                    radius: Colors.radiusSm
+                    color: clipMouse.containsMouse ? Colors.overlay : Colors.surface
+
+                    Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+                    Row {
+                        anchors {
+                            fill: parent
+                            leftMargin: 10
+                            rightMargin: 8
+                        }
+                        spacing: 8
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: clipRoot.copiedId === modelData.id ? "󰄬" : "󰅍"
+                            color: clipRoot.copiedId === modelData.id ? Colors.accent : Colors.textMuted
+                            font.family: Colors.iconFont
+                            font.pixelSize: 14
+                        }
+
+                        Column {
+                            width: parent.width - 88
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+
+                            Text {
+                                width: parent.width
+                                text: modelData.preview
+                                color: Colors.text
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeSm
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                text: clipRoot.copiedId === modelData.id
+                                    ? "Copiado" : Svc.Clipboard.ago(modelData.time)
+                                color: clipRoot.copiedId === modelData.id ? Colors.accent : Colors.textSubtle
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeXs
+                            }
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "󰅖"
+                            color: deleteMouse.containsMouse ? Colors.red : Colors.textSubtle
+                            font.family: Colors.iconFont
+                            font.pixelSize: 11
+
+                            MouseArea {
+                                id: deleteMouse
+                                anchors.fill: parent
+                                anchors.margins: -8
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Svc.Clipboard.removeItem(modelData.id)
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: clipMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            Svc.Clipboard.copy(modelData.id)
+                            clipRoot.copiedId = modelData.id
+                            copiedTimer.restart()
+                        }
+                    }
+                }
+            }
+
+            Row {
+                width: parent.width
+                height: 24
+                visible: Svc.Clipboard.count > 0
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Svc.Clipboard.count + (Svc.Clipboard.count === 1 ? " elemento" : " elementos")
+                    color: Colors.textSubtle
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                }
+
+                Text {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Vaciar historial"
+                    color: clearMouse.containsMouse ? Colors.red : Colors.textMuted
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+
+                    MouseArea {
+                        id: clearMouse
+                        anchors.fill: parent
+                        anchors.margins: -5
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Svc.Clipboard.clear()
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Centro de control ───────────────────────────────────────
+    Component {
+        id: controlContent
+
+        Column {
+            width: parent.width
+            spacing: 12
+
+            Grid {
+                width: parent.width
+                columns: 2
+                spacing: 8
+
+                ControlTile {
+                    width: (parent.width - parent.spacing) / 2
+                    icon: Svc.SystemControls.wifiEnabled ? "󰖩" : "󰖪"
+                    label: "Wi-Fi"
+                    detail: Svc.SystemControls.wifiEnabled ? "Conectado" : "Desactivado"
+                    active: Svc.SystemControls.wifiEnabled
+                    onClicked: Svc.SystemControls.toggleWifi()
+                }
+
+                ControlTile {
+                    width: (parent.width - parent.spacing) / 2
+                    icon: Svc.SystemControls.bluetoothEnabled ? "󰂯" : "󰂲"
+                    label: "Bluetooth"
+                    detail: Svc.SystemControls.bluetoothEnabled ? "Activado" : "Desactivado"
+                    active: Svc.SystemControls.bluetoothEnabled
+                    onClicked: Svc.SystemControls.toggleBluetooth()
+                }
+
+                ControlTile {
+                    width: (parent.width - parent.spacing) / 2
+                    icon: Svc.Notifications.dnd ? "󰂛" : "󰂚"
+                    label: "No molestar"
+                    detail: Svc.Notifications.dnd ? "Activo" : "Inactivo"
+                    active: Svc.Notifications.dnd
+                    onClicked: Svc.Notifications.toggleDnd()
+                }
+
+                ControlTile {
+                    width: (parent.width - parent.spacing) / 2
+                    icon: Svc.SystemControls.powerProfile === "performance" ? "󰾅"
+                        : Svc.SystemControls.powerProfile === "power-saver" ? "󰾇" : "󰾆"
+                    label: "Energía"
+                    detail: Svc.SystemControls.powerProfile === "performance" ? "Rendimiento"
+                        : Svc.SystemControls.powerProfile === "power-saver" ? "Ahorro" : "Equilibrado"
+                    onClicked: Svc.SystemControls.cyclePowerProfile()
+                }
+            }
+
+            Row {
+                width: parent.width
+                spacing: 8
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Svc.Audio.icon
+                    color: Svc.Audio.muted ? Colors.textMuted : Colors.text
+                    font.family: Colors.iconFont
+                    font.pixelSize: 16
+
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -5
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Svc.Audio.toggleMute()
+                    }
+                }
+
+                Text {
+                    width: 34
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Svc.Audio.ready ? Svc.Audio.volume + "%" : "—"
+                    color: Colors.text
+                    font.family: Colors.fontFamily
+                    font.pixelSize: Colors.fontSizeXs
+                    horizontalAlignment: Text.AlignRight
+                }
+
+                SliderBar {
+                    width: parent.width - 62
+                    anchors.verticalCenter: parent.verticalCenter
+                    value: Svc.Audio.volume / 100
+                    onMoved: value => Svc.Audio.setVolume(Math.round(value * 100))
+                }
+            }
+
+            Grid {
+                width: parent.width
+                columns: 2
+                spacing: 8
+
+                PopButton {
+                    width: (parent.width - parent.spacing) / 2
+                    icon: "󰌾"
+                    text: "Bloquear"
+                    onClicked: root.runAction("hyprlock")
+                }
+
+                PopButton {
+                    width: (parent.width - parent.spacing) / 2
+                    icon: "󰒲"
+                    text: "Suspender"
+                    onClicked: root.runAction("systemctl suspend")
+                }
+
+                PopButton {
+                    width: (parent.width - parent.spacing) / 2
+                    icon: "󰒓"
+                    text: "Ajustes"
+                    onClicked: {
+                        Svc.Popover.close()
+                        Svc.UI.showSettings()
+                    }
+                }
+
+                PopButton {
+                    width: (parent.width - parent.spacing) / 2
+                    icon: "󰀻"
+                    text: "Launcher"
+                    onClicked: {
+                        Svc.Popover.close()
+                        Svc.UI.showLauncher()
+                    }
+                }
+            }
+
+            Row {
+                width: parent.width
+                height: 30
+                spacing: 5
+                visible: SystemTray.items.values.length > 0
+
+                Repeater {
+                    model: SystemTray.items.values.slice(0, 8)
+
+                    delegate: Item {
+                        required property var modelData
+
+                        width: 30
+                        height: 30
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Colors.radiusSm
+                            color: trayMouse.containsMouse ? Colors.overlay : "transparent"
+                        }
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 17
+                            height: 17
+                            source: Quickshell.iconPath(modelData.icon)
+                            smooth: true
+                        }
+
+                        MouseArea {
+                            id: trayMouse
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: mouse => {
+                                if (mouse.button === Qt.RightButton && modelData.hasMenu) {
+                                    const p = mapToItem(null, width, height)
+                                    modelData.display(root, p.x, p.y)
+                                } else {
+                                    modelData.activate()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // ── Batería ─────────────────────────────────────────────────
     Component {
         id: batteryContent
