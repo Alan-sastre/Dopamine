@@ -52,4 +52,7 @@ ShellRoot {
 
     // Panel flotante junto a los módulos de la barra (media, volumen…)
     BarPopover {}
+
+    // Avisos temporales de notificaciones
+    NotificationPopup {}
 }

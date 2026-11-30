@@ -2,93 +2,110 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Notifications
 
-// SwayNC ya es el daemon de notificaciones del sistema. En lugar de competir
-// por el nombre de D-Bus, la isla lee su estado y abre su centro de control.
+// Daemon de notificaciones nativo de Dopamine.
+// Sustituye a SwayNC: mantiene la lista de notificaciones para la isla y los
+// popovers, y muestra avisos temporales en la esquina superior derecha.
 Scope {
     id: root
 
-    property bool available: false
-    property int count: 0
     property bool dnd: false
+    property var popupEntries: []
 
-    function refresh() {
-        if (!countProc.running) countProc.running = true
-        if (!dndProc.running) dndProc.running = true
-    }
+    readonly property var items: server.trackedNotifications
+        ? server.trackedNotifications.values : []
+    readonly property int count: items.length
+    readonly property bool available: true
 
     function toggleDnd() {
-        if (!dndProc.running) {
-            dndProc.running = true
+        root.dnd = !root.dnd
+    }
+
+    function dismiss(id) {
+        for (const item of root.items) {
+            if (item.id === id) {
+                item.dismiss()
+                break
+            }
         }
-        dnd = !dnd
-        // El comando devuelve el estado nuevo; el poll lo confirma.
-        const proc = dndToggle
-        proc.command = ["swaync-client", dnd ? "-dn" : "-df"]
-        proc.running = true
+        root.removePopup(id)
     }
 
-    function openPanel() {
-        root._run(["swaync-client", "-op"])
-    }
-
-    function closePanel() {
-        root._run(["swaync-client", "-cp"])
+    function dismissIndex(index) {
+        const item = root.items[index]
+        if (item) root.dismiss(item.id)
     }
 
     function clearAll() {
-        root._run(["swaync-client", "-C"])
-        root.count = 0
+        const current = root.items.slice()
+        for (const item of current)
+            item.dismiss()
+        root.popupEntries = []
     }
 
-    function _run(command) {
-        runner.command = command
-        runner.running = true
-    }
-
-    Process {
-        id: countProc
-        command: ["swaync-client", "-c"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const n = parseInt(text.trim())
-                if (!isNaN(n)) {
-                    root.available = true
-                    root.count = n
-                }
+    function invokeAction(item, identifier) {
+        if (!item || !item.actions) return
+        for (const action of item.actions) {
+            if (action.identifier === identifier) {
+                action.invoke()
+                return
             }
         }
     }
 
-    Process {
-        id: dndProc
-        command: ["swaync-client", "-D"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.dnd = text.trim() === "true"
-                root.available = true
-            }
+    function invokeDefault(item) {
+        if (!item || !item.actions || item.actions.length === 0) return
+        item.actions[0].invoke()
+    }
+
+    function removePopup(id) {
+        root.popupEntries = root.popupEntries.filter(entry => entry.notification
+            && entry.notification.id !== id)
+    }
+
+    function prunePopups() {
+        const now = Date.now()
+        const kept = root.popupEntries.filter(entry => entry.notification
+            && entry.until > now)
+        if (kept.length !== root.popupEntries.length)
+            root.popupEntries = kept
+    }
+
+    function openPanel() {
+        UI.openIsland("notifications")
+    }
+
+    function closePanel() {}
+
+    function refresh() {}
+
+    NotificationServer {
+        id: server
+        keepOnReload: true
+        bodySupported: true
+        bodyMarkupSupported: true
+        bodyHyperlinksSupported: true
+        actionsSupported: true
+        imageSupported: true
+
+        onNotification: notification => {
+            notification.tracked = true
+            if (root.dnd)
+                return
+            const timeout = notification.expireTimeout > 0
+                ? notification.expireTimeout : 6000
+            const entries = root.popupEntries.slice()
+            entries.unshift({ notification: notification, until: Date.now() + timeout })
+            root.popupEntries = entries.slice(0, 3)
         }
-    }
-
-    Process {
-        id: dndToggle
-        command: ["swaync-client", "-D"]
-        onExited: root.refresh()
-    }
-
-    Process {
-        id: runner
-        command: ["true"]
-        onExited: root.refresh()
     }
 
     Timer {
-        interval: 2500
-        running: true
+        interval: 400
         repeat: true
-        triggeredOnStart: true
-        onTriggered: root.refresh()
+        running: true
+        onTriggered: root.prunePopups()
     }
 
     IpcHandler {
@@ -98,5 +115,14 @@ Scope {
         function toggleDnd(): void { root.toggleDnd() }
         function open(): void { root.openPanel() }
         function clear(): void { root.clearAll() }
+        function dismiss(id: int): void { root.dismiss(id) }
+        function action(id: int, identifier: string): void {
+            for (const item of root.items) {
+                if (item.id === id) {
+                    root.invokeAction(item, identifier)
+                    return
+                }
+            }
+        }
     }
 }

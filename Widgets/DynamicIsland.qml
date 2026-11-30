@@ -3,6 +3,7 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Wayland
 import "../Config"
 import "../Services" as Svc
@@ -47,6 +48,13 @@ PanelWindow {
     readonly property int panelHeight: Math.min(root.maxHeight,
         Math.max(96, root.chromeHeight + root.contentHeight))
 
+    property int calendarOffset: 0
+    readonly property var calendarMonth: {
+        const now = new Date()
+        return new Date(now.getFullYear(), now.getMonth() + root.calendarOffset, 1)
+    }
+    readonly property string calendarMonthTitle: Svc.Clock.capitalize(
+        Qt.locale(Settings.locale).toString(root.calendarMonth, "MMMM yyyy"))
     readonly property var calendarCells: root.calendarDays()
     readonly property var weekdayLabels: Settings.locale.startsWith("es")
         ? ["L", "M", "X", "J", "V", "S", "D"]
@@ -63,6 +71,7 @@ PanelWindow {
 
     onVisibleChanged: {
         if (root.visible) {
+            root.calendarOffset = 0
             if (Colors.animations) {
                 panel.opacity = 0
                 panel.scale = 0.96
@@ -81,10 +90,10 @@ PanelWindow {
     }
 
     function calendarDays() {
-        const now = new Date()
-        const first = new Date(now.getFullYear(), now.getMonth(), 1)
+        const base = new Date()
+        const first = new Date(base.getFullYear(), base.getMonth() + root.calendarOffset, 1)
         const offset = (first.getDay() + 6) % 7
-        const total = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+        const total = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
         const cells = []
         for (let i = 0; i < offset; i++) cells.push(0)
         for (let d = 1; d <= total; d++) cells.push(d)
@@ -93,7 +102,11 @@ PanelWindow {
     }
 
     function todayNumber() {
-        return new Date().getDate()
+        return root.calendarOffset === 0 ? new Date().getDate() : -1
+    }
+
+    function monthStep(delta) {
+        root.calendarOffset += delta
     }
 
     function githubColor(level) {
@@ -103,6 +116,14 @@ PanelWindow {
         const alpha = 0.28 + level * 0.18
         return Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b,
             Math.min(1, alpha))
+    }
+
+    IpcHandler {
+        target: "calendar"
+
+        function next(): void { root.monthStep(1) }
+        function previous(): void { root.monthStep(-1) }
+        function today(): void { root.calendarOffset = 0 }
     }
 
     Item {
@@ -295,19 +316,52 @@ PanelWindow {
                 Row {
                     width: parent.width
                     height: 24
+                    spacing: 4
 
                     Text {
+                        width: parent.width - 58
                         anchors.verticalCenter: parent.verticalCenter
-                        text: Svc.Clock.capitalize(Qt.locale(Settings.locale)
-                            .toString(Svc.Clock.clock.date, "MMMM yyyy"))
+                        text: root.calendarMonthTitle
                         color: Colors.text
                         font.family: Colors.fontUi
                         font.pixelSize: Colors.fontSizeMd
                         font.weight: Font.Medium
+                        elide: Text.ElideRight
                     }
 
-                    Item { width: parent.width - 120; height: 1 }
+                    Text {
+                        text: "󰅁"
+                        color: homePrev.containsMouse ? Colors.accent : Colors.textMuted
+                        font.family: Colors.iconFont
+                        font.pixelSize: 12
+                        anchors.verticalCenter: parent.verticalCenter
 
+                        MouseArea {
+                            id: homePrev
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.monthStep(-1)
+                        }
+                    }
+
+                    Text {
+                        text: "󰅂"
+                        color: homeNext.containsMouse ? Colors.accent : Colors.textMuted
+                        font.family: Colors.iconFont
+                        font.pixelSize: 12
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        MouseArea {
+                            id: homeNext
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.monthStep(1)
+                        }
+                    }
                 }
 
                 Row {
@@ -1192,12 +1246,73 @@ PanelWindow {
                 }
             }
 
-            Text {
-                text: Qt.locale(Settings.locale).toString(new Date(), "MMMM yyyy")
-                color: Colors.text
-                font.family: Colors.fontUi
-                font.pixelSize: Colors.fontSizeMd
-                font.weight: Font.Medium
+            Row {
+                width: parent.width
+                height: 24
+                spacing: 4
+
+                Text {
+                    width: parent.width - 120
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.calendarMonthTitle
+                    color: Colors.text
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeMd
+                    font.weight: Font.Medium
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    visible: root.calendarOffset !== 0
+                    text: "Hoy"
+                    color: todayMouse.containsMouse ? Colors.accent : Colors.textMuted
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    MouseArea {
+                        id: todayMouse
+                        anchors.fill: parent
+                        anchors.margins: -4
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.calendarOffset = 0
+                    }
+                }
+
+                Text {
+                    text: "󰅁"
+                    color: prevMouse.containsMouse ? Colors.accent : Colors.textMuted
+                    font.family: Colors.iconFont
+                    font.pixelSize: 13
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    MouseArea {
+                        id: prevMouse
+                        anchors.fill: parent
+                        anchors.margins: -4
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.monthStep(-1)
+                    }
+                }
+
+                Text {
+                    text: "󰅂"
+                    color: nextMouse.containsMouse ? Colors.accent : Colors.textMuted
+                    font.family: Colors.iconFont
+                    font.pixelSize: 13
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    MouseArea {
+                        id: nextMouse
+                        anchors.fill: parent
+                        anchors.margins: -4
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.monthStep(1)
+                    }
+                }
             }
 
             Grid {
@@ -1462,34 +1577,15 @@ PanelWindow {
                 spacing: 12
 
                 MediaArt {
-                    width: Settings.mediaVisual === "cover" ? 64 : 0
+                    width: 64
                     height: 64
-                    visible: width > 0
                     radius: Colors.radiusSm
                     iconSize: 26
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
-                Rectangle {
-                    width: Settings.mediaVisual === "wave" ? 64 : 0
-                    height: 64
-                    visible: width > 0
-                    radius: Colors.radiusSm
-                    color: Colors.surface
-
-                    SoundWave {
-                        anchors.centerIn: parent
-                        width: 46
-                        height: 34
-                        bars: 5
-                        level: Svc.Audio.volume / 100
-                        seed: Svc.Media.songSeed
-                        active: Svc.Media.playing
-                    }
-                }
-
                 Column {
-                    width: parent.width - (Settings.mediaVisual === "title" ? 0 : 90)
+                    width: parent.width - 78
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
 
@@ -1514,11 +1610,23 @@ PanelWindow {
 
                     Text {
                         width: parent.width
-                        text: Svc.Media.available ? (Svc.Media.album || "") : ""
+                        text: Svc.Media.available
+                            ? (Svc.Media.album || Svc.Media.identity || "Álbum desconocido")
+                            : ""
                         color: Colors.textSubtle
                         elide: Text.ElideRight
                         font.family: Colors.fontUi
                         font.pixelSize: Colors.fontSizeXs
+                    }
+
+                    SoundWave {
+                        visible: Settings.mediaVisual === "wave"
+                        width: 54
+                        height: 12
+                        bars: 4
+                        level: Svc.Audio.volume / 100
+                        seed: Svc.Media.songSeed
+                        active: Svc.Media.playing
                     }
                 }
             }
@@ -1752,7 +1860,7 @@ PanelWindow {
         id: notificationsPanel
         Column {
             width: parent.width
-            spacing: 12
+            spacing: 10
 
             Row {
                 width: parent.width
@@ -1762,7 +1870,7 @@ PanelWindow {
                     text: Svc.Notifications.dnd ? "󰂛" : "󰂚"
                     color: Svc.Notifications.dnd ? Colors.yellow : Colors.accent
                     font.family: Colors.iconFont
-                    font.pixelSize: 30
+                    font.pixelSize: 28
                 }
 
                 Column {
@@ -1780,8 +1888,9 @@ PanelWindow {
                     }
 
                     Text {
-                        text: Svc.Notifications.dnd ? "No molestar activo" : "SwayNC"
-                        color: Colors.textMuted
+                        text: Svc.Notifications.dnd ? "No molestar activo"
+                            : "Centro nativo de Dopamine"
+                        color: Svc.Notifications.dnd ? Colors.yellow : Colors.textMuted
                         font.family: Colors.fontUi
                         font.pixelSize: Colors.fontSizeXs
                     }
@@ -1790,40 +1899,149 @@ PanelWindow {
 
             Rectangle {
                 width: parent.width
-                height: 86
+                height: 58
                 radius: Colors.radiusSm
-                color: Colors.surface
+                color: Colors.overlay
+                visible: Svc.Notifications.items.length === 0
 
-                Column {
-                    anchors {
-                        fill: parent
-                        margins: 10
-                    }
-                    spacing: 3
+                Text {
+                    anchors.centerIn: parent
+                    text: "Sin notificaciones por ahora."
+                    color: Colors.textMuted
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeSm
+                }
+            }
 
-                    Text {
-                        text: "Centro de notificaciones"
-                        color: Colors.text
-                        font.family: Colors.fontUi
-                        font.pixelSize: Colors.fontSizeSm
-                    }
+            Column {
+                width: parent.width
+                spacing: 6
+                visible: Svc.Notifications.items.length > 0
 
-                    Text {
+                Repeater {
+                    model: Svc.Notifications.items.slice(0, 5)
+
+                    delegate: Rectangle {
+                        required property var modelData
+                        readonly property var entry: modelData
+
                         width: parent.width
-                        text: "SwayNC sigue siendo el daemon del sistema. Desde aquí puedes abrir su centro, activar No molestar o limpiar la lista."
-                        color: Colors.textMuted
-                        font.family: Colors.fontUi
-                        font.pixelSize: Colors.fontSizeXs
-                        wrapMode: Text.WordWrap
+                        height: 62
+                        radius: Colors.radiusSm
+                        color: rowMouse.containsMouse ? Colors.surface : Colors.overlay
+
+                        Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+                        Column {
+                            anchors {
+                                left: parent.left
+                                leftMargin: 10
+                                right: parent.right
+                                rightMargin: 30
+                                verticalCenter: parent.verticalCenter
+                            }
+                            spacing: 2
+
+                            Text {
+                                width: parent.width
+                                text: (entry.appName || "Notificación")
+                                    + " · " + (entry.summary || "")
+                                color: Colors.text
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeSm
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                width: parent.width
+                                visible: text.length > 0
+                                text: entry.body || ""
+                                color: Colors.textMuted
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeXs
+                                textFormat: Text.PlainText
+                                maximumLineCount: 2
+                                wrapMode: Text.Wrap
+                                elide: Text.ElideRight
+                            }
+
+                            Row {
+                                visible: entry.actions && entry.actions.length > 0
+                                spacing: 5
+
+                                Repeater {
+                                    model: entry.actions ? entry.actions.slice(0, 2) : []
+
+                                    delegate: Rectangle {
+                                        required property var modelData
+
+                                        height: 20
+                                        width: actionText.implicitWidth + 14
+                                        radius: 5
+                                        color: actionMouse.containsMouse ? Colors.surface : "transparent"
+                                        border.width: 1
+                                        border.color: Colors.border
+
+                                        Text {
+                                            id: actionText
+                                            anchors.centerIn: parent
+                                            text: modelData.text
+                                            color: Colors.text
+                                            font.family: Colors.fontUi
+                                            font.pixelSize: 9
+                                        }
+
+                                        MouseArea {
+                                            id: actionMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: modelData.invoke()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Text {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 10
+                            anchors.top: parent.top
+                            anchors.topMargin: 9
+                            text: "󰅖"
+                            color: dismissMouse.containsMouse ? Colors.red : Colors.textSubtle
+                            font.family: Colors.iconFont
+                            font.pixelSize: 11
+
+                            MouseArea {
+                                id: dismissMouse
+                                anchors.fill: parent
+                                anchors.margins: -5
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Svc.Notifications.dismiss(entry.id)
+                            }
+                        }
+
+                        MouseArea {
+                            id: rowMouse
+                            anchors.fill: parent
+                            z: -1
+                            hoverEnabled: true
+                        }
                     }
                 }
             }
 
-            QuickAction {
+            Text {
                 width: parent.width
-                icon: "󰂚"
-                label: "Abrir centro de notificaciones"
-                onClicked: { Svc.Notifications.openPanel(); Svc.UI.closeIsland() }
+                visible: Svc.Notifications.items.length > 5
+                text: "+" + (Svc.Notifications.items.length - 5) + " notificaciones más"
+                color: Colors.textSubtle
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXs
+                horizontalAlignment: Text.AlignHCenter
             }
 
             Row {
@@ -1843,17 +2061,6 @@ PanelWindow {
                     label: "Limpiar"
                     onClicked: Svc.Notifications.clearAll()
                 }
-            }
-
-            Text {
-                width: parent.width
-                text: Svc.Notifications.available
-                    ? "Estado sincronizado con SwayNC"
-                    : "SwayNC no está disponible"
-                color: Svc.Notifications.available ? Colors.textMuted : Colors.yellow
-                font.family: Colors.fontUi
-                font.pixelSize: Colors.fontSizeXs
-                horizontalAlignment: Text.AlignHCenter
             }
         }
     }

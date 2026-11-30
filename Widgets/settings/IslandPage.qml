@@ -50,7 +50,7 @@ Column {
     SettingRow {
         width: root.width
         title: "Notificaciones en la isla"
-        description: "Muestra el acceso rápido a SwayNC y su estado."
+        description: "Muestra el centro de notificaciones nativo y su estado."
 
         Toggle {
             anchors.right: parent.right
@@ -105,7 +105,7 @@ Column {
         }
 
         ActionButton {
-            text: "Centro SwayNC"
+            text: "Ver notificaciones"
             icon: "󰂚"
             onClicked: Svc.Notifications.openPanel()
         }
@@ -134,8 +134,8 @@ Column {
         width: root.width
         title: "Notificaciones"
         description: Svc.Notifications.available
-            ? Svc.Notifications.count + " activas · SwayNC"
-            : "SwayNC no está disponible."
+            ? Svc.Notifications.count + " activas · Dopamine"
+            : "Daemon nativo no disponible."
 
         Text {
             anchors.right: parent.right
@@ -149,7 +149,7 @@ Column {
 
     Text {
         width: root.width
-        text: "La isla usa MPRIS para el reproductor y SwayNC para las notificaciones del sistema. No reemplaza al daemon: se sincroniza con él para no perder notificaciones."
+        text: "La isla usa MPRIS para el reproductor y el NotificationServer de Quickshell para las notificaciones. Dopamine es ahora el daemon del sistema."
         color: Colors.textSubtle
         font.family: Colors.fontUi
         font.pixelSize: Colors.fontSizeXs

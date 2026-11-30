@@ -450,7 +450,7 @@ PanelWindow {
 
                     Text {
                         text: Svc.Notifications.dnd ? "No molestar activo"
-                            : Svc.Notifications.available ? "SwayNC sincronizado" : "SwayNC no disponible"
+                            : "Dopamine · centro nativo"
                         color: Svc.Notifications.dnd ? Colors.yellow : Colors.textMuted
                         font.family: Colors.fontUi
                         font.pixelSize: Colors.fontSizeXs
@@ -458,14 +458,106 @@ PanelWindow {
                 }
             }
 
-            PopButton {
+            Column {
                 width: parent.width
-                icon: "󰂚"
-                text: "Abrir centro de notificaciones"
-                onClicked: {
-                    Svc.Notifications.openPanel()
-                    Svc.Popover.close()
+                spacing: 6
+                visible: Svc.Notifications.items.length > 0
+
+                Repeater {
+                    model: Svc.Notifications.items.slice(0, 4)
+
+                    delegate: Rectangle {
+                        required property var modelData
+
+                        width: parent.width
+                        height: 56
+                        radius: Colors.radiusSm
+                        color: entryMouse.containsMouse ? Colors.surface : Colors.overlay
+
+                        Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+                        Column {
+                            anchors {
+                                left: parent.left
+                                leftMargin: 10
+                                right: parent.right
+                                rightMargin: 30
+                                verticalCenter: parent.verticalCenter
+                            }
+                            spacing: 2
+
+                            Text {
+                                width: parent.width
+                                text: (modelData.appName || "Notificación")
+                                    + " · " + (modelData.summary || "")
+                                color: Colors.text
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeSm
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                width: parent.width
+                                visible: text.length > 0
+                                text: modelData.body || ""
+                                color: Colors.textMuted
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeXs
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                                wrapMode: Text.Wrap
+                            }
+                        }
+
+                        Text {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "󰅖"
+                            color: dismissMouse.containsMouse ? Colors.red : Colors.textSubtle
+                            font.family: Colors.iconFont
+                            font.pixelSize: 12
+
+                            MouseArea {
+                                id: dismissMouse
+                                anchors.fill: parent
+                                anchors.margins: -6
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Svc.Notifications.dismiss(modelData.id)
+                            }
+                        }
+
+                        MouseArea {
+                            id: entryMouse
+                            anchors.fill: parent
+                            z: -1
+                            hoverEnabled: true
+                            onClicked: Svc.Notifications.dismiss(modelData.id)
+                        }
+                    }
                 }
+
+                Text {
+                    width: parent.width
+                    visible: Svc.Notifications.items.length > 4
+                    text: "+" + (Svc.Notifications.items.length - 4) + " más en la isla"
+                    color: Colors.textSubtle
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                    horizontalAlignment: Text.AlignHCenter
+                }
+            }
+
+            Text {
+                width: parent.width
+                visible: Svc.Notifications.items.length === 0
+                text: "No hay notificaciones."
+                color: Colors.textMuted
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeSm
+                horizontalAlignment: Text.AlignHCenter
             }
 
             Row {
@@ -484,6 +576,16 @@ PanelWindow {
                     icon: "󰆴"
                     text: "Limpiar"
                     onClicked: Svc.Notifications.clearAll()
+                }
+            }
+
+            PopButton {
+                width: parent.width
+                icon: "󰂚"
+                text: "Ver todas en la isla"
+                onClicked: {
+                    Svc.Notifications.openPanel()
+                    Svc.Popover.close()
                 }
             }
         }

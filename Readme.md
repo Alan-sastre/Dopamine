@@ -1,7 +1,7 @@
-<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.11.0</font></h1>
+<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.12.0</font></h1>
 
 
-<font size="3">**⚠️​Warning⚠️**: This version (0.11.0) is a work in progress and may not be fully functional.</font>
+<font size="3">**⚠️​Warning⚠️**: This version (0.12.0) is a work in progress and may not be fully functional.</font>
 
 Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to customize and extend, while providing a clean and modern interface.
 
@@ -175,6 +175,13 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.12.0
+
+- **Added** a native notification daemon (Quickshell NotificationServer) replacing SwayNC, with a real notification list in the bar popover and island, dismiss actions and temporary corner popups.
+- **Added** month navigation to the island calendar, with previous/next controls and a Today shortcut.
+- **Improved** the media panel: the album cover is always visible, the album line falls back to the player identity and the animated wave stays available.
+- **Changed** the SwayNC autostart and notification keybind: SUPER+N now opens Dopamine's notification centre.
 
 ### v0.11.0
 
@@ -469,6 +476,13 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.12.0
+
+- **Added** a native notification daemon (Quickshell NotificationServer) replacing SwayNC, with a real notification list in the bar popover and island, dismiss actions and temporary corner popups.
+- **Added** month navigation to the island calendar, with previous/next controls and a Today shortcut.
+- **Improved** the media panel: the album cover is always visible, the album line falls back to the player identity and the animated wave stays available.
+- **Changed** the SwayNC autostart and notification keybind: SUPER+N now opens Dopamine's notification centre.
 
 ### v0.11.0
 
