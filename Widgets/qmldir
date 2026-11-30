@@ -9,3 +9,5 @@ SoundWave      1.0 SoundWave.qml
 DesktopWidgets 1.0 DesktopWidgets.qml
 ScreenCorners  1.0 ScreenCorners.qml
 NotificationPopup 1.0 NotificationPopup.qml
+
+NotificationCard 1.0 NotificationCard.qml

@@ -13,6 +13,8 @@ Scope {
     property bool settingsOpen: false
     property bool islandOpen: false
     property string islandPanel: "home"
+    // X global del módulo que abrió la isla. -1 = centrada (inicio/reloj).
+    property real islandAnchorX: -1
     property string settingsPage: "appearance"
     property string launcherPrefill: ""
 
@@ -61,21 +63,22 @@ Scope {
     }
 
     // ── Isla central ─────────────────────────────────────────────
-    function openIsland(panel): void {
+    function openIsland(panel, anchorX): void {
         if (panel !== undefined && panel !== "")
             root.islandPanel = panel
+        root.islandAnchorX = (anchorX === undefined || anchorX < 0) ? -1 : anchorX
         root.islandOpen = true
         root.launcherOpen = false
         root.settingsOpen = false
         Popover.close()
     }
 
-    function toggleIsland(panel): void {
+    function toggleIsland(panel, anchorX): void {
         const target = (panel === undefined || panel === "") ? "home" : panel
         if (root.islandOpen && root.islandPanel === target) {
             root.islandOpen = false
         } else {
-            root.openIsland(target)
+            root.openIsland(target, anchorX)
         }
     }
 
@@ -86,8 +89,8 @@ Scope {
         else root.openIsland("home")
     }
 
-    function showIsland(panel): void {
-        root.openIsland(panel === undefined || panel === "" ? "home" : panel)
+    function showIsland(panel, anchorX): void {
+        root.openIsland(panel === undefined || panel === "" ? "home" : panel, anchorX)
     }
 
     function closeIsland(): void {
@@ -121,6 +124,7 @@ Scope {
         function togglePanel(name: string): void { root.toggleIsland(name) }
         function open(): void { root.showIsland() }
         function openPanel(name: string): void { root.showIsland(name) }
+        function openAt(name: string, x: real): void { root.openIsland(name, x) }
         function close(): void { root.closeIsland() }
         function panel(name: string): void { root.openIsland(name) }
     }

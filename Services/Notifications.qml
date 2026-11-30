@@ -72,7 +72,12 @@ Scope {
             root.popupEntries = kept
     }
 
+    function clearPopups() {
+        root.popupEntries = []
+    }
+
     function openPanel() {
+        root.clearPopups()
         UI.openIsland("notifications")
     }
 

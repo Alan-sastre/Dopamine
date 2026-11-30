@@ -188,33 +188,14 @@ PanelWindow {
                 spacing: 12
 
                 MediaArt {
-                    width: Settings.mediaVisual === "cover" ? 56 : 0
+                    width: 56
                     height: 56
-                    visible: width > 0
                     radius: 10
                     iconSize: 24
                 }
 
-                Rectangle {
-                    width: Settings.mediaVisual === "wave" ? 56 : 0
-                    height: 56
-                    visible: width > 0
-                    radius: 10
-                    color: Colors.overlay
-
-                    SoundWave {
-                        anchors.centerIn: parent
-                        width: 40
-                        height: 30
-                        bars: 5
-                        level: Svc.Audio.volume / 100
-                        seed: Svc.Media.songSeed
-                        active: Svc.Media.playing
-                    }
-                }
-
                 Column {
-                    width: parent.width - (Settings.mediaVisual === "title" ? 0 : 68)
+                    width: parent.width - 68
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 3
 
@@ -231,7 +212,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         text: Svc.Media.available
-                            ? (Svc.Media.artist || Svc.Media.album || Svc.Media.identity)
+                            ? (Svc.Media.artist || Svc.Media.identity || "Reproductor")
                             : "Abre algo en tu reproductor"
                         color: Colors.textMuted
                         font.family: Colors.fontUi
@@ -241,12 +222,22 @@ PanelWindow {
 
                     Text {
                         width: parent.width
-                        visible: Svc.Media.available && Svc.Media.album.length > 0
-                        text: Svc.Media.album
+                        visible: Svc.Media.available
+                        text: Svc.Media.album || "Álbum desconocido"
                         color: Colors.textSubtle
                         font.family: Colors.fontUi
                         font.pixelSize: Colors.fontSizeXs
                         elide: Text.ElideRight
+                    }
+
+                    SoundWave {
+                        visible: Settings.mediaVisual === "wave"
+                        width: 46
+                        height: 10
+                        bars: 4
+                        level: Svc.Audio.volume / 100
+                        seed: Svc.Media.songSeed
+                        active: Svc.Media.playing
                     }
                 }
             }
@@ -421,22 +412,32 @@ PanelWindow {
         id: notificationsContent
         Column {
             width: parent.width
-            spacing: 12
+            spacing: 10
 
             Row {
                 width: parent.width
-                spacing: 12
+                spacing: 10
 
-                Text {
-                    text: Svc.Notifications.dnd ? "󰂛" : "󰂚"
-                    color: Svc.Notifications.dnd ? Colors.yellow : Colors.accent
-                    font.family: Colors.iconFont
-                    font.pixelSize: 28
+                Rectangle {
+                    width: 38
+                    height: 38
+                    radius: 12
+                    color: Qt.rgba((Svc.Notifications.dnd ? Colors.yellow : Colors.accent).r,
+                        (Svc.Notifications.dnd ? Colors.yellow : Colors.accent).g,
+                        (Svc.Notifications.dnd ? Colors.yellow : Colors.accent).b, 0.16)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: Svc.Notifications.dnd ? "󰂛" : "󰂚"
+                        color: Svc.Notifications.dnd ? Colors.yellow : Colors.accent
+                        font.family: Colors.iconFont
+                        font.pixelSize: 18
+                    }
                 }
 
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
+                    spacing: 1
 
                     Text {
                         text: Svc.Notifications.count === 1
@@ -460,103 +461,56 @@ PanelWindow {
 
             Column {
                 width: parent.width
-                spacing: 6
+                spacing: 7
                 visible: Svc.Notifications.items.length > 0
 
                 Repeater {
-                    model: Svc.Notifications.items.slice(0, 4)
+                    model: Svc.Notifications.items.slice(0, 3)
 
-                    delegate: Rectangle {
+                    delegate: NotificationCard {
                         required property var modelData
 
-                        width: parent.width
-                        height: 56
-                        radius: Colors.radiusSm
-                        color: entryMouse.containsMouse ? Colors.surface : Colors.overlay
-
-                        Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-                        Column {
-                            anchors {
-                                left: parent.left
-                                leftMargin: 10
-                                right: parent.right
-                                rightMargin: 30
-                                verticalCenter: parent.verticalCenter
-                            }
-                            spacing: 2
-
-                            Text {
-                                width: parent.width
-                                text: (modelData.appName || "Notificación")
-                                    + " · " + (modelData.summary || "")
-                                color: Colors.text
-                                font.family: Colors.fontUi
-                                font.pixelSize: Colors.fontSizeSm
-                                font.weight: Font.Medium
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                width: parent.width
-                                visible: text.length > 0
-                                text: modelData.body || ""
-                                color: Colors.textMuted
-                                font.family: Colors.fontUi
-                                font.pixelSize: Colors.fontSizeXs
-                                maximumLineCount: 2
-                                elide: Text.ElideRight
-                                wrapMode: Text.Wrap
-                            }
-                        }
-
-                        Text {
-                            anchors.right: parent.right
-                            anchors.rightMargin: 10
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "󰅖"
-                            color: dismissMouse.containsMouse ? Colors.red : Colors.textSubtle
-                            font.family: Colors.iconFont
-                            font.pixelSize: 12
-
-                            MouseArea {
-                                id: dismissMouse
-                                anchors.fill: parent
-                                anchors.margins: -6
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Svc.Notifications.dismiss(modelData.id)
-                            }
-                        }
-
-                        MouseArea {
-                            id: entryMouse
-                            anchors.fill: parent
-                            z: -1
-                            hoverEnabled: true
-                            onClicked: Svc.Notifications.dismiss(modelData.id)
-                        }
+                        notification: modelData
+                        compact: true
+                        onDismissRequested: Svc.Notifications.dismiss(modelData.id)
                     }
                 }
+            }
 
-                Text {
-                    width: parent.width
-                    visible: Svc.Notifications.items.length > 4
-                    text: "+" + (Svc.Notifications.items.length - 4) + " más en la isla"
-                    color: Colors.textSubtle
-                    font.family: Colors.fontUi
-                    font.pixelSize: Colors.fontSizeXs
-                    horizontalAlignment: Text.AlignHCenter
+            Rectangle {
+                width: parent.width
+                height: 54
+                radius: Colors.radiusSm
+                color: Colors.overlay
+                visible: Svc.Notifications.items.length === 0
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 7
+
+                    Text {
+                        text: "󰂜"
+                        color: Colors.textSubtle
+                        font.family: Colors.iconFont
+                        font.pixelSize: 15
+                    }
+
+                    Text {
+                        text: "Todo al día"
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeSm
+                    }
                 }
             }
 
             Text {
                 width: parent.width
-                visible: Svc.Notifications.items.length === 0
-                text: "No hay notificaciones."
-                color: Colors.textMuted
+                visible: Svc.Notifications.items.length > 3
+                text: "+" + (Svc.Notifications.items.length - 3) + " más en la isla"
+                color: Colors.textSubtle
                 font.family: Colors.fontUi
-                font.pixelSize: Colors.fontSizeSm
+                font.pixelSize: Colors.fontSizeXs
                 horizontalAlignment: Text.AlignHCenter
             }
 
@@ -581,348 +535,11 @@ PanelWindow {
 
             PopButton {
                 width: parent.width
-                icon: "󰂚"
+                icon: "󰕰"
                 text: "Ver todas en la isla"
                 onClicked: {
-                    Svc.Notifications.openPanel()
                     Svc.Popover.close()
-                }
-            }
-        }
-    }
-
-    // ── Portapapeles ────────────────────────────────────────────
-    Component {
-        id: clipboardContent
-        Column {
-            width: parent.width
-            spacing: 8
-
-            Text {
-                text: Svc.Clipboard.count === 0
-                    ? "Nada copiado todavía"
-                    : Svc.Clipboard.count + (Svc.Clipboard.count === 1
-                        ? " elemento" : " elementos")
-                color: Colors.textMuted
-                font.family: Colors.fontUi
-                font.pixelSize: Colors.fontSizeXs
-            }
-
-            Column {
-                width: parent.width
-                spacing: 6
-
-                Repeater {
-                    model: Svc.Clipboard.items.slice(0, 6)
-
-                    delegate: Rectangle {
-                        required property var modelData
-
-                        width: parent.width
-                        height: 46
-                        radius: Colors.radiusSm
-                        color: entryMouse.containsMouse ? Colors.overlay : Colors.surface
-                        border.width: 1
-                        border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.45)
-
-                        Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-                        Row {
-                            anchors {
-                                fill: parent
-                                leftMargin: 10
-                                rightMargin: 8
-                            }
-                            spacing: 8
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.copiedId === modelData.id ? "󰄬" : "󰅍"
-                                color: root.copiedId === modelData.id ? Colors.green : Colors.textMuted
-                                font.family: Colors.iconFont
-                                font.pixelSize: 14
-                            }
-
-                            Column {
-                                width: parent.width - 100
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 2
-
-                                Text {
-                                    width: parent.width
-                                    text: root.copiedId === modelData.id
-                                        ? "Copiado" : modelData.preview
-                                    color: root.copiedId === modelData.id ? Colors.green : Colors.text
-                                    elide: Text.ElideRight
-                                    font.family: Colors.fontUi
-                                    font.pixelSize: Colors.fontSizeXs
-                                }
-
-                                Text {
-                                    width: parent.width
-                                    text: Svc.Clipboard.ago(modelData.time)
-                                    color: Colors.textSubtle
-                                    font.family: Colors.fontUi
-                                    font.pixelSize: 9
-                                }
-                            }
-
-                            Text {
-                                z: 1
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "󰅖"
-                                color: deleteMouse.containsMouse ? Colors.red : Colors.textSubtle
-                                font.family: Colors.iconFont
-                                font.pixelSize: 12
-
-                                MouseArea {
-                                    id: deleteMouse
-                                    anchors.fill: parent
-                                    anchors.margins: -6
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: Svc.Clipboard.removeItem(modelData.id)
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: entryMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                Svc.Clipboard.copy(modelData.id)
-                                root.copiedId = modelData.id
-                                copiedReset.restart()
-                            }
-                        }
-                    }
-                }
-            }
-
-            Item {
-                width: parent.width
-                height: 14
-                visible: Svc.Clipboard.count === 0
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "Lo que copies aparecerá aquí."
-                    color: Colors.textSubtle
-                    font.family: Colors.fontUi
-                    font.pixelSize: Colors.fontSizeXs
-                }
-            }
-
-            Row {
-                width: parent.width
-                height: 26
-                visible: Svc.Clipboard.count > 0
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Svc.Clipboard.count + " en el historial"
-                    color: Colors.textSubtle
-                    font.family: Colors.fontUi
-                    font.pixelSize: Colors.fontSizeXs
-                }
-
-                Item { width: parent.width - 190; height: 1 }
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "Vaciar historial"
-                    color: clearMouse.containsMouse ? Colors.red : Colors.textMuted
-                    font.family: Colors.fontUi
-                    font.pixelSize: Colors.fontSizeXs
-
-                    MouseArea {
-                        id: clearMouse
-                        anchors.fill: parent
-                        anchors.margins: -4
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Svc.Clipboard.clear()
-                    }
-                }
-            }
-        }
-    }
-
-    // ── Centro de control ───────────────────────────────────────
-    Component {
-        id: controlContent
-        Column {
-            width: parent.width
-            spacing: 12
-
-            Grid {
-                width: parent.width
-                columns: 2
-                rowSpacing: 8
-                columnSpacing: 8
-
-                ControlTile {
-                    width: (parent.width - parent.columnSpacing) / 2
-                    icon: Svc.SystemControls.wifiEnabled ? "󰖩" : "󰖪"
-                    label: "Wi-Fi"
-                    detail: Svc.SystemControls.wifiEnabled ? "Activado" : "Apagado"
-                    active: Svc.SystemControls.wifiEnabled
-                    onClicked: Svc.SystemControls.toggleWifi()
-                }
-
-                ControlTile {
-                    width: (parent.width - parent.columnSpacing) / 2
-                    icon: Svc.SystemControls.bluetoothEnabled ? "󰂯" : "󰂲"
-                    label: "Bluetooth"
-                    detail: Svc.SystemControls.bluetoothEnabled ? "Activado" : "Apagado"
-                    active: Svc.SystemControls.bluetoothEnabled
-                    onClicked: Svc.SystemControls.toggleBluetooth()
-                }
-
-                ControlTile {
-                    width: (parent.width - parent.columnSpacing) / 2
-                    icon: Svc.Notifications.dnd ? "󰂛" : "󰂚"
-                    label: "No molestar"
-                    detail: Svc.Notifications.dnd ? "Silenciado" : "Normal"
-                    active: Svc.Notifications.dnd
-                    onClicked: Svc.Notifications.toggleDnd()
-                }
-
-                ControlTile {
-                    width: (parent.width - parent.columnSpacing) / 2
-                    icon: "󰓅"
-                    label: "Energía"
-                    detail: Svc.SystemControls.powerProfile === "performance" ? "Rendimiento"
-                        : Svc.SystemControls.powerProfile === "power-saver" ? "Ahorro"
-                        : "Equilibrado"
-                    active: Svc.SystemControls.powerProfile === "performance"
-                    onClicked: Svc.SystemControls.cyclePowerProfile()
-                }
-            }
-
-            Row {
-                width: parent.width
-                spacing: 10
-
-                Text {
-                    text: Svc.Audio.icon
-                    color: Svc.Audio.muted ? Colors.textMuted : Colors.accent
-                    font.family: Colors.iconFont
-                    font.pixelSize: 18
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-
-                SliderBar {
-                    width: parent.width - 60
-                    value: Svc.Audio.volume / 100
-                    onMoved: value => Svc.Audio.setVolume(Math.round(value * 100))
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-
-                Text {
-                    text: Svc.Audio.volume + "%"
-                    color: Colors.text
-                    font.family: Colors.fontFamily
-                    font.pixelSize: Colors.fontSizeXs
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
-
-            Grid {
-                width: parent.width
-                columns: 2
-                rowSpacing: 8
-                columnSpacing: 8
-
-                PopButton {
-                    width: (parent.width - parent.columnSpacing) / 2
-                    icon: "󰌾"
-                    text: "Bloquear"
-                    onClicked: root.runAction(["hyprlock"])
-                }
-
-                PopButton {
-                    width: (parent.width - parent.columnSpacing) / 2
-                    icon: "󰒲"
-                    text: "Suspender"
-                    onClicked: root.runAction(["systemctl", "suspend"])
-                }
-
-                PopButton {
-                    width: (parent.width - parent.columnSpacing) / 2
-                    icon: "󰒓"
-                    text: "Ajustes"
-                    onClicked: {
-                        Svc.Popover.close()
-                        Svc.UI.showSettings()
-                    }
-                }
-
-                PopButton {
-                    width: (parent.width - parent.columnSpacing) / 2
-                    icon: "󰀻"
-                    text: "Launcher"
-                    onClicked: {
-                        Svc.Popover.close()
-                        Svc.UI.showLauncher()
-                    }
-                }
-            }
-
-            Column {
-                width: parent.width
-                spacing: 6
-                visible: SystemTray.items.values.length > 0
-
-                Text {
-                    text: "BANDEJA DEL SISTEMA"
-                    color: Colors.textMuted
-                    font.family: Colors.fontUi
-                    font.pixelSize: Colors.fontSizeXs
-                    font.weight: Font.DemiBold
-                    font.letterSpacing: 1.1
-                }
-
-                Row {
-                    spacing: 6
-
-                    Repeater {
-                        model: SystemTray.items
-
-                        delegate: Rectangle {
-                            required property var modelData
-                            width: 30
-                            height: 30
-                            radius: 8
-                            color: trayMouse.containsMouse ? Colors.overlay : Colors.surface
-
-                            Image {
-                                anchors.centerIn: parent
-                                width: 18
-                                height: 18
-                                source: Quickshell.iconPath(modelData.icon, "application-x-executable")
-                                fillMode: Image.PreserveAspectFit
-                            }
-
-                            MouseArea {
-                                id: trayMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: mouse => {
-                                    if (mouse.button === Qt.RightButton && modelData.hasMenu) {
-                                        const point = mapToItem(null, width, height)
-                                        modelData.display(root, point.x, point.y)
-                                    } else if (mouse.button === Qt.LeftButton) {
-                                        modelData.activate()
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    Svc.UI.openIsland("notifications")
                 }
             }
         }

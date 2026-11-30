@@ -47,6 +47,12 @@ PanelWindow {
             - root.barTotal - 32)
     readonly property int panelHeight: Math.min(root.maxHeight,
         Math.max(96, root.chromeHeight + root.contentHeight))
+    // Si el panel viene de un módulo concreto, se coloca bajo ese módulo;
+    // inicio y reloj siguen centrados.
+    readonly property real panelX: Svc.UI.islandAnchorX >= 0
+        ? Math.max(12, Math.min(root.width - root.panelWidth - 12,
+            Svc.UI.islandAnchorX - root.panelWidth / 2))
+        : (root.width - root.panelWidth) / 2
 
     property int calendarOffset: 0
     readonly property var calendarMonth: {
@@ -161,12 +167,13 @@ PanelWindow {
         scale: 0.96
         transformOrigin: Item.Top
 
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: root.panelX
         anchors.top: root.atTop ? parent.top : undefined
         anchors.bottom: root.atTop ? undefined : parent.bottom
         anchors.topMargin: root.atTop ? root.barTotal + 10 : 0
         anchors.bottomMargin: root.atTop ? 0 : root.barTotal + 10
 
+        Behavior on x { NumberAnimation { duration: Colors.animations ? 180 : 0; easing.type: Easing.OutCubic } }
         Behavior on width { NumberAnimation { duration: Colors.animations ? 220 : 0; easing.type: Easing.OutCubic } }
         Behavior on height { NumberAnimation { duration: Colors.animations ? 240 : 0; easing.type: Easing.OutCubic } }
 
@@ -535,19 +542,18 @@ PanelWindow {
                         spacing: 8
 
                         MediaArt {
-                            width: Settings.mediaVisual === "cover" ? 30 : 0
+                            width: 30
                             height: 30
-                            visible: width > 0
                             radius: 9
                             iconSize: 15
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
                         SoundWave {
-                            width: Settings.mediaVisual === "wave" ? 30 : 0
-                            height: 24
+                            width: Settings.mediaVisual === "wave" ? 14 : 0
+                            height: 16
                             visible: width > 0
-                            bars: 4
+                            bars: 3
                             level: Svc.Audio.volume / 100
                             seed: Svc.Media.songSeed
                             active: Svc.Media.playing
@@ -556,7 +562,7 @@ PanelWindow {
                         }
 
                         Column {
-                            width: parent.width - (Settings.mediaVisual === "title" ? 20 : 100)
+                            width: parent.width - 30 - 8 - (Settings.mediaVisual === "wave" ? 22 : 0)
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 1
 
@@ -1611,7 +1617,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         text: Svc.Media.available
-                            ? (Svc.Media.album || Svc.Media.identity || "Álbum desconocido")
+                            ? (Svc.Media.album || "Álbum desconocido")
                             : ""
                         color: Colors.textSubtle
                         elide: Text.ElideRight
@@ -1860,17 +1866,27 @@ PanelWindow {
         id: notificationsPanel
         Column {
             width: parent.width
-            spacing: 10
+            spacing: 11
 
             Row {
                 width: parent.width
-                spacing: 10
+                spacing: 11
 
-                Text {
-                    text: Svc.Notifications.dnd ? "󰂛" : "󰂚"
-                    color: Svc.Notifications.dnd ? Colors.yellow : Colors.accent
-                    font.family: Colors.iconFont
-                    font.pixelSize: 28
+                Rectangle {
+                    width: 40
+                    height: 40
+                    radius: 13
+                    color: Qt.rgba((Svc.Notifications.dnd ? Colors.yellow : Colors.accent).r,
+                        (Svc.Notifications.dnd ? Colors.yellow : Colors.accent).g,
+                        (Svc.Notifications.dnd ? Colors.yellow : Colors.accent).b, 0.16)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: Svc.Notifications.dnd ? "󰂛" : "󰂚"
+                        color: Svc.Notifications.dnd ? Colors.yellow : Colors.accent
+                        font.family: Colors.iconFont
+                        font.pixelSize: 19
+                    }
                 }
 
                 Column {
@@ -1895,141 +1911,76 @@ PanelWindow {
                         font.pixelSize: Colors.fontSizeXs
                     }
                 }
+
+                Item { width: parent.width - 250; height: 1 }
+
+                Rectangle {
+                    width: 74
+                    height: 26
+                    radius: 13
+                    color: dndMouse.containsMouse ? Colors.surface : Colors.overlay
+                    border.width: 1
+                    border.color: Svc.Notifications.dnd ? Colors.yellow : Colors.border
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: Svc.Notifications.dnd ? "DND ON" : "DND"
+                        color: Svc.Notifications.dnd ? Colors.yellow : Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                    }
+
+                    MouseArea {
+                        id: dndMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Svc.Notifications.toggleDnd()
+                    }
+                }
             }
 
             Rectangle {
                 width: parent.width
-                height: 58
-                radius: Colors.radiusSm
+                height: 64
+                radius: Colors.radius
                 color: Colors.overlay
                 visible: Svc.Notifications.items.length === 0
 
-                Text {
+                Row {
                     anchors.centerIn: parent
-                    text: "Sin notificaciones por ahora."
-                    color: Colors.textMuted
-                    font.family: Colors.fontUi
-                    font.pixelSize: Colors.fontSizeSm
+                    spacing: 8
+
+                    Text {
+                        text: "󰂜"
+                        color: Colors.textSubtle
+                        font.family: Colors.iconFont
+                        font.pixelSize: 17
+                    }
+
+                    Text {
+                        text: "Sin notificaciones por ahora"
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeSm
+                    }
                 }
             }
 
             Column {
                 width: parent.width
-                spacing: 6
+                spacing: 8
                 visible: Svc.Notifications.items.length > 0
 
                 Repeater {
                     model: Svc.Notifications.items.slice(0, 5)
 
-                    delegate: Rectangle {
+                    delegate: NotificationCard {
                         required property var modelData
-                        readonly property var entry: modelData
 
-                        width: parent.width
-                        height: 62
-                        radius: Colors.radiusSm
-                        color: rowMouse.containsMouse ? Colors.surface : Colors.overlay
-
-                        Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-                        Column {
-                            anchors {
-                                left: parent.left
-                                leftMargin: 10
-                                right: parent.right
-                                rightMargin: 30
-                                verticalCenter: parent.verticalCenter
-                            }
-                            spacing: 2
-
-                            Text {
-                                width: parent.width
-                                text: (entry.appName || "Notificación")
-                                    + " · " + (entry.summary || "")
-                                color: Colors.text
-                                font.family: Colors.fontUi
-                                font.pixelSize: Colors.fontSizeSm
-                                font.weight: Font.Medium
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                width: parent.width
-                                visible: text.length > 0
-                                text: entry.body || ""
-                                color: Colors.textMuted
-                                font.family: Colors.fontUi
-                                font.pixelSize: Colors.fontSizeXs
-                                textFormat: Text.PlainText
-                                maximumLineCount: 2
-                                wrapMode: Text.Wrap
-                                elide: Text.ElideRight
-                            }
-
-                            Row {
-                                visible: entry.actions && entry.actions.length > 0
-                                spacing: 5
-
-                                Repeater {
-                                    model: entry.actions ? entry.actions.slice(0, 2) : []
-
-                                    delegate: Rectangle {
-                                        required property var modelData
-
-                                        height: 20
-                                        width: actionText.implicitWidth + 14
-                                        radius: 5
-                                        color: actionMouse.containsMouse ? Colors.surface : "transparent"
-                                        border.width: 1
-                                        border.color: Colors.border
-
-                                        Text {
-                                            id: actionText
-                                            anchors.centerIn: parent
-                                            text: modelData.text
-                                            color: Colors.text
-                                            font.family: Colors.fontUi
-                                            font.pixelSize: 9
-                                        }
-
-                                        MouseArea {
-                                            id: actionMouse
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: modelData.invoke()
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        Text {
-                            anchors.right: parent.right
-                            anchors.rightMargin: 10
-                            anchors.top: parent.top
-                            anchors.topMargin: 9
-                            text: "󰅖"
-                            color: dismissMouse.containsMouse ? Colors.red : Colors.textSubtle
-                            font.family: Colors.iconFont
-                            font.pixelSize: 11
-
-                            MouseArea {
-                                id: dismissMouse
-                                anchors.fill: parent
-                                anchors.margins: -5
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Svc.Notifications.dismiss(entry.id)
-                            }
-                        }
-
-                        MouseArea {
-                            id: rowMouse
-                            anchors.fill: parent
-                            z: -1
-                            hoverEnabled: true
-                        }
+                        notification: modelData
+                        compact: false
+                        onDismissRequested: Svc.Notifications.dismiss(modelData.id)
                     }
                 }
             }

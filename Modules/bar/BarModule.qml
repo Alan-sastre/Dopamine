@@ -59,6 +59,7 @@ Item {
     // Abre un panel flotante pegado al módulo. La barra ocupa todo el ancho,
     // así que el centro del chip en coordenadas de ventana es su X en pantalla.
     function openPopover(kind) {
+        if (kind === "notifications") Svc.Notifications.clearPopups()
         Svc.UI.closeAll()
         const point = root.mapToItem(null, root.width / 2, 0)
         const barExtent = Settings.barHeight
@@ -67,9 +68,14 @@ Item {
             Settings.barPosition !== "bottom")
     }
 
+    function openIslandAnchored(kind) {
+        const point = root.mapToItem(null, root.width / 2, 0)
+        Svc.UI.openIsland(kind, point.x)
+    }
+
     function openModulePanel(kind) {
         if (Settings.barPopovers) root.openPopover(kind)
-        else Svc.UI.openIsland(kind)
+        else root.openIslandAnchored(kind)
     }
 
     function workspaceById(id) {
@@ -326,7 +332,7 @@ Item {
             value: Math.round(Svc.SystemInfo.cpuUsage) + "%"
             ratio: Svc.SystemInfo.cpuUsage / 100
             visual: Settings.cpuVisual
-            onClicked: Svc.UI.openIsland("system")
+            onClicked: root.openIslandAnchored("system")
         }
     }
 
@@ -337,7 +343,7 @@ Item {
             value: Math.round(Svc.SystemInfo.memUsage) + "%"
             ratio: Svc.SystemInfo.memUsage / 100
             visual: Settings.ramVisual
-            onClicked: Svc.UI.openIsland("system")
+            onClicked: root.openIslandAnchored("system")
         }
     }
 
@@ -396,7 +402,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Svc.UI.openIsland("github")
+                onClicked: root.openIslandAnchored("github")
             }
         }
     }
@@ -749,7 +755,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Svc.UI.openIsland("notes")
+                onClicked: root.openIslandAnchored("notes")
             }
         }
     }
@@ -792,7 +798,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Svc.UI.openIsland("pomodoro")
+                onClicked: root.openIslandAnchored("pomodoro")
             }
         }
     }

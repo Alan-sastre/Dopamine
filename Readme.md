@@ -1,7 +1,7 @@
-<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.12.0</font></h1>
+<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.13.0</font></h1>
 
 
-<font size="3">**⚠️​Warning⚠️**: This version (0.12.0) is a work in progress and may not be fully functional.</font>
+<font size="3">**⚠️​Warning⚠️**: This version (0.13.0) is a work in progress and may not be fully functional.</font>
 
 Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to customize and extend, while providing a clean and modern interface.
 
@@ -175,6 +175,14 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.13.0
+
+- **Added** reusable notification cards with urgency accents, app icons, action buttons and compact mode for popups, the bell popover and the island.
+- **Added** anchored island panels: system, GitHub, notes, Pomodoro and other detail panels open under their bar icon instead of the screen centre.
+- **Improved** the island media panel to always show the album cover, with an album line and a clear fallback when the player does not report one.
+- **Improved** the calendar month arrows so previous/next navigation is visible in both the home and clock panels.
+- **Fixed** duplicate notification popups when opening the notification list.
 
 ### v0.12.0
 
@@ -476,6 +484,14 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.13.0
+
+- **Added** reusable notification cards with urgency accents, app icons, action buttons and compact mode for popups, the bell popover and the island.
+- **Added** anchored island panels: system, GitHub, notes, Pomodoro and other detail panels open under their bar icon instead of the screen centre.
+- **Improved** the island media panel to always show the album cover, with an album line and a clear fallback when the player does not report one.
+- **Improved** the calendar month arrows so previous/next navigation is visible in both the home and clock panels.
+- **Fixed** duplicate notification popups when opening the notification list.
 
 ### v0.12.0
 
