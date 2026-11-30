@@ -1,7 +1,7 @@
-<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.13.1</font></h1>
+<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.13.2</font></h1>
 
 
-<font size="3">**⚠️​Warning⚠️**: This version (0.13.1) is a work in progress and may not be fully functional.</font>
+<font size="3">**⚠️​Warning⚠️**: This version (0.13.2) is a work in progress and may not be fully functional.</font>
 
 Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to customize and extend, while providing a clean and modern interface.
 
@@ -175,6 +175,11 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.13.2
+
+- **Fixed** terminal applications opened from the launcher (nvim, vim, btop…) now start inside the configured terminal instead of silently doing nothing.
+- **Improved** launcher handling of `Terminal=true` desktop entries and their `%f/%F/%u/%U` placeholders.
 
 ### v0.13.1
 

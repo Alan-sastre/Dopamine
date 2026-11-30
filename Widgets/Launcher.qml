@@ -334,10 +334,28 @@ PanelWindow {
         }
     }
 
+    property var terminalProc: Process {
+        command: ["true"]
+    }
+
     function launch(app) {
         if (!app)
             return
-        app.execute()
+        if (app.runInTerminal) {
+            const terminal = String(Settings.terminalApp || "ghostty").toLowerCase()
+            const raw = app.command && app.command.length > 0
+                ? app.command : [app.execString]
+            const args = []
+            for (let i = 0; i < raw.length; i++) {
+                const arg = String(raw[i])
+                if (arg.length > 0 && !/%[fFuUdDnNickvm]/.test(arg))
+                    args.push(arg)
+            }
+            terminalProc.command = [terminal, "-e"].concat(args)
+            terminalProc.running = true
+        } else {
+            app.execute()
+        }
         Svc.UI.closeLauncher()
     }
 
