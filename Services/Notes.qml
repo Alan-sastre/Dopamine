@@ -3,71 +3,112 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Notas y tareas persistentes. El archivo lo gestiona scripts/notes.py.
-Scope {
+// Notas y tareas. La papelera es parte del mismo archivo: cada entrada
+// guarda `deleted`; aquí se separan las activas de las borradas.
+Singleton {
     id: root
 
     readonly property string scriptPath: Quickshell.shellPath("scripts/notes.py")
-    property var items: []
-    readonly property int count: items.length
-    readonly property int pendingCount: items.filter(item => !item.done).length
+    readonly property string stateHome: Quickshell.env("XDG_STATE_HOME")
+        || (Quickshell.env("HOME") + "/.local/state")
+    readonly property string indexPath: root.stateHome + "/dopamine/notes.json"
 
-    function reload() {
-        if (!readProc.running) readProc.running = true
+    property var items: []
+    property var trashItems: []
+    property bool ready: false
+
+    readonly property int count: root.items.length
+    readonly property int pendingCount: root.items.filter(item => !item.done).length
+    readonly property int trashCount: root.trashItems.length
+    readonly property bool hasDone: root.items.some(item => item.done)
+
+    function apply(raw) {
+        let all = []
+        try {
+            const data = JSON.parse(raw)
+            all = Array.isArray(data) ? data : []
+        } catch (error) {
+            all = []
+        }
+        root.items = all.filter(item => !item.deleted)
+        root.trashItems = all.filter(item => item.deleted)
+        root.ready = true
     }
 
-    function parse(text) {
-        try {
-            const data = JSON.parse(text)
-            root.items = Array.isArray(data) ? data : []
-        } catch (e) {
-            root.items = []
-        }
+    function refresh() {
+        root.store.reload()
+    }
+
+    function add(text) {
+        root.run(["add", text])
+    }
+
+    function toggle(id) {
+        root.run(["toggle", id])
+    }
+
+    function removeItem(id) {
+        root.run(["remove", id])
+    }
+
+    function restore(id) {
+        root.run(["restore", id])
+    }
+
+    function purge(id) {
+        root.run(["purge", id])
+    }
+
+    function clearDone() {
+        root.run(["clear-done"])
+    }
+
+    function emptyTrash() {
+        root.run(["empty-trash"])
     }
 
     function run(args) {
-        if (action.running) return
         action.command = ["python3", root.scriptPath].concat(args)
         action.running = true
     }
 
-    function add(text) {
-        const clean = (text ?? "").trim()
-        if (clean.length === 0) return
-        root.run(["add", clean])
-    }
-
-    function toggle(id) { root.run(["toggle", id]) }
-    function remove(id) { root.run(["remove", id]) }
-    function clearDone() { root.run(["clear-done"]) }
-
-    Process {
-        id: readProc
-        command: ["python3", root.scriptPath, "list"]
-        stdout: StdioCollector {
-            onStreamFinished: root.parse(text)
-        }
+    readonly property FileView store: FileView {
+        path: root.indexPath
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.apply(text())
     }
 
     Process {
         id: action
-        command: ["true"]
-        onExited: root.reload()
+        onExited: {
+            root.store.reload()
+            reloadTimer.restart()
+        }
+    }
+
+    Timer {
+        id: reloadTimer
+        interval: 120
+        onTriggered: root.store.reload()
     }
 
     Timer {
         interval: 4000
         repeat: true
         running: true
-        triggeredOnStart: true
-        onTriggered: root.reload()
+        onTriggered: root.store.reload()
     }
 
     IpcHandler {
         target: "notes"
 
-        function refresh(): void { root.reload() }
+        function refresh(): void { root.refresh() }
         function add(text: string): void { root.add(text) }
         function clearDone(): void { root.clearDone() }
+        function restore(id: string): void { root.restore(id) }
+        function purge(id: string): void { root.purge(id) }
+        function emptyTrash(): void { root.emptyTrash() }
     }
 }

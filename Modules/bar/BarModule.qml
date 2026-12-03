@@ -40,7 +40,9 @@ Item {
         case "date":       return dateComponent
         case "time":       return timeComponent
         case "cpu":        return cpuComponent
+        case "gpu":        return gpuComponent
         case "ram":        return ramComponent
+        case "vpn":        return vpnComponent
         case "battery":    return batteryComponent
         case "volume":     return volumeComponent
         case "media":      return mediaComponent
@@ -689,12 +691,24 @@ Item {
                         height: Colors.barHeight - 8
 
                         Image {
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            source: Quickshell.iconPath(modelData.icon, "application-x-executable")
-                            fillMode: Image.PreserveAspectFit
-                        }
+                    id: trayIcon
+                    anchors.centerIn: parent
+                    width: 16
+                    height: 16
+                    source: modelData.icon !== "" ? Quickshell.iconPath(modelData.icon, "") : ""
+                    sourceSize.width: 16
+                    sourceSize.height: 16
+                    fillMode: Image.PreserveAspectFit
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    visible: trayIcon.status !== Image.Ready || trayIcon.paintedWidth <= 0
+                    text: "󰍜"
+                    color: Colors.textMuted
+                    font.family: Colors.iconFont
+                    font.pixelSize: 14
+                }
 
                         MouseArea {
                             anchors.fill: parent
@@ -837,6 +851,28 @@ Item {
     Component {
         id: emptyComponent
         Item { implicitWidth: 0; implicitHeight: 0 }
+    }
+
+    // ── GPU ────────────────────────────────────────────────────
+    Component {
+        id: gpuComponent
+        StatChip {
+            icon: "󰢮"
+            value: Svc.Gpu.available ? Math.round(Svc.Gpu.usage) + "%" : "—"
+            ratio: Svc.Gpu.usage / 100
+            onClicked: root.openIslandAnchored("system")
+        }
+    }
+
+    // ── VPN ────────────────────────────────────────────────────
+    Component {
+        id: vpnComponent
+        StatChip {
+            icon: "󰖂"
+            value: Svc.Vpn.connected ? "VPN" : "—"
+            ratio: Svc.Vpn.connected ? 1 : 0
+            onClicked: root.openModulePanel("vpn")
+        }
     }
 
     // ── Chip de indicador ───────────────────────────────────────

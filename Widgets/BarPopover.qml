@@ -136,6 +136,7 @@ PanelWindow {
                         : root.pop.kind === "volume" ? "AUDIO"
                         : root.pop.kind === "notifications" ? "NOTIFICACIONES"
                         : root.pop.kind === "clipboard" ? "PORTAPAPELES"
+                        : root.pop.kind === "vpn" ? "VPN"
                         : root.pop.kind === "control" ? "CENTRO DE CONTROL"
                         : "BATERÍA"
                     color: Colors.textMuted
@@ -170,6 +171,7 @@ PanelWindow {
                     : root.pop.kind === "volume" ? volumeContent
                     : root.pop.kind === "notifications" ? notificationsContent
                     : root.pop.kind === "clipboard" ? clipboardContent
+                    : root.pop.kind === "vpn" ? vpnContent
                     : root.pop.kind === "control" ? controlContent
                     : batteryContent
             }
@@ -880,6 +882,118 @@ PanelWindow {
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── VPN ─────────────────────────────────────────────────────
+    Component {
+        id: vpnContent
+        Column {
+            width: parent.width
+            spacing: 12
+
+            Row {
+                width: parent.width
+                spacing: 12
+
+                Rectangle {
+                    width: 42
+                    height: 42
+                    radius: 12
+                    color: Svc.Vpn.connected
+                        ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.16)
+                        : Colors.overlay
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰖂"
+                        color: Svc.Vpn.connected ? Colors.accent : Colors.textMuted
+                        font.family: Colors.iconFont
+                        font.pixelSize: 20
+                    }
+                }
+
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
+
+                    Text {
+                        text: Svc.Vpn.connected ? "VPN conectada" : "Sin VPN activa"
+                        color: Colors.text
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeMd
+                        font.weight: Font.Medium
+                    }
+
+                    Text {
+                        width: 210
+                        text: Svc.Vpn.connected
+                            ? (Svc.Vpn.vpnName + " · " + Svc.Vpn.vpnType)
+                            : "No hay ningún túnel VPN activo"
+                        color: Svc.Vpn.connected ? Colors.accent : Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 62
+                radius: Colors.radiusSm
+                color: Colors.overlay
+
+                Column {
+                    anchors {
+                        fill: parent
+                        leftMargin: 12
+                        rightMargin: 12
+                    }
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+
+                    Text {
+                        text: Svc.Vpn.connected ? "IP DE LA VPN" : "IP LOCAL"
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                        font.letterSpacing: 1.1
+                    }
+
+                    Text {
+                        text: Svc.Vpn.connected
+                            ? (Svc.Vpn.ip || "Sin dirección")
+                            : (Svc.Vpn.localIp || "Sin conexión")
+                        color: Colors.text
+                        font.family: Colors.fontFamily
+                        font.pixelSize: Colors.fontSizeMd
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+
+            Row {
+                width: parent.width
+                spacing: 8
+
+                PopButton {
+                    width: (parent.width - 8) / 2
+                    icon: "󰑐"
+                    text: "Actualizar"
+                    onClicked: Svc.Vpn.refresh()
+                }
+
+                PopButton {
+                    width: (parent.width - 8) / 2
+                    icon: "󰖟"
+                    text: "Isla"
+                    onClicked: {
+                        Svc.Popover.close()
+                        Svc.UI.openIsland("system")
                     }
                 }
             }

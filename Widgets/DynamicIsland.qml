@@ -1385,6 +1385,9 @@ PanelWindow {
             width: parent.width
             spacing: 10
 
+            Component.onCompleted: Svc.Processes.active = true
+            Component.onDestruction: Svc.Processes.active = false
+
             Gauge {
                 width: parent.width
                 label: "CPU"
@@ -1397,6 +1400,14 @@ PanelWindow {
                 label: "RAM"
                 value: Math.round(Svc.SystemInfo.memUsage)
                 ratio: Svc.SystemInfo.memUsage / 100
+            }
+
+            Gauge {
+                width: parent.width
+                visible: Svc.Gpu.available
+                label: "GPU"
+                value: Math.round(Svc.Gpu.usage)
+                ratio: Svc.Gpu.usage / 100
             }
 
             Row {
@@ -1418,6 +1429,149 @@ PanelWindow {
                     label: "Batería"
                     value: Math.round(Svc.SystemInfo.batteryPercent) + "%"
                     onClicked: Svc.UI.openIsland("battery")
+                }
+            }
+
+            Row {
+                width: parent.width
+                spacing: 6
+
+                Text {
+                    text: "PROCESOS"
+                    color: Colors.textMuted
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 1
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Item { width: parent.width - 200; height: 1 }
+
+                Text {
+                    text: Svc.Processes.active ? "Actualizando…" : ""
+                    color: Colors.textSubtle
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    text: "󰑐"
+                    color: refreshProcs.containsMouse ? Colors.accent : Colors.textMuted
+                    font.family: Colors.iconFont
+                    font.pixelSize: 13
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    MouseArea {
+                        id: refreshProcs
+                        anchors.fill: parent
+                        anchors.margins: -4
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Svc.Processes.refresh()
+                    }
+                }
+            }
+
+            Column {
+                width: parent.width
+                spacing: 3
+
+                Repeater {
+                    model: Svc.Processes.items.slice(0, 6)
+
+                    delegate: Rectangle {
+                        required property var modelData
+
+                        width: parent.width
+                        height: 34
+                        radius: Colors.radiusSm
+                        color: procMouse.containsMouse ? Colors.surface : Colors.overlay
+
+                        Row {
+                            anchors.fill: parent
+                            anchors.leftMargin: 9
+                            anchors.rightMargin: 4
+                            spacing: 6
+
+                            Text {
+                                width: parent.width - 144
+                                text: modelData.name
+                                color: Colors.text
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeXs
+                                elide: Text.ElideRight
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                width: 30
+                                text: modelData.cpu + "%"
+                                color: Colors.textMuted
+                                font.family: Colors.fontFamily
+                                font.pixelSize: 9
+                                horizontalAlignment: Text.AlignRight
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                width: 28
+                                text: modelData.mem + "%"
+                                color: Colors.textSubtle
+                                font.family: Colors.fontFamily
+                                font.pixelSize: 9
+                                horizontalAlignment: Text.AlignRight
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                text: "󰅖"
+                                color: closeProc.containsMouse ? Colors.yellow : Colors.textMuted
+                                font.family: Colors.iconFont
+                                font.pixelSize: 12
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                MouseArea {
+                                    id: closeProc
+                                    anchors.fill: parent
+                                    anchors.margins: -4
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Svc.Processes.terminate(modelData.pid)
+                                }
+                            }
+
+                            Text {
+                                text: "󰚃"
+                                color: forceProc.containsMouse ? Colors.red : Colors.textMuted
+                                font.family: Colors.iconFont
+                                font.pixelSize: 12
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                MouseArea {
+                                    id: forceProc
+                                    anchors.fill: parent
+                                    anchors.margins: -4
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Svc.Processes.forceKill(modelData.pid)
+                                }
+                            }
+                        }
+
+                        HoverHandler { id: procMouse }
+                    }
+                }
+
+                Text {
+                    width: parent.width
+                    visible: Svc.Processes.items.length === 0
+                    text: "Sin procesos"
+                    color: Colors.textSubtle
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                    horizontalAlignment: Text.AlignHCenter
                 }
             }
 
@@ -2021,44 +2175,109 @@ PanelWindow {
         id: notesPanel
         Column {
             id: notesRoot
+
+            property bool trashMode: false
+
             width: parent.width
             spacing: 10
 
-            Component.onCompleted: noteInput.forceActiveFocus()
+            Component.onCompleted: if (!notesRoot.trashMode) noteInput.forceActiveFocus()
+
+            Row {
+                width: parent.width
+                spacing: 6
+
+                Repeater {
+                    model: [
+                        { trash: false, label: "Tareas", count: Svc.Notes.count },
+                        { trash: true, label: "Papelera", count: Svc.Notes.trashCount }
+                    ]
+
+                    delegate: Rectangle {
+                        required property var modelData
+
+                        width: (parent.width - 6) / 2
+                        height: 32
+                        radius: Colors.radiusSm
+                        color: notesRoot.trashMode === modelData.trash
+                            ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.14)
+                            : notesTabMouse.containsMouse ? Colors.overlay : "transparent"
+                        border.width: 1
+                        border.color: notesRoot.trashMode === modelData.trash
+                            ? Colors.accent : Colors.border
+
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            Text {
+                                text: modelData.label
+                                color: notesRoot.trashMode === modelData.trash ? Colors.text : Colors.textMuted
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeXs
+                                font.weight: Font.Medium
+                            }
+
+                            Text {
+                                text: modelData.count
+                                color: Colors.textSubtle
+                                font.family: Colors.fontFamily
+                                font.pixelSize: Colors.fontSizeXs
+                            }
+                        }
+
+                        MouseArea {
+                            id: notesTabMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                notesRoot.trashMode = modelData.trash
+                                if (!modelData.trash) noteInput.forceActiveFocus()
+                            }
+                        }
+                    }
+                }
+            }
 
             Rectangle {
                 width: parent.width
                 height: 40
                 radius: Colors.radiusSm
-                color: Colors.surface
+                color: Colors.overlay
                 border.width: noteInput.activeFocus ? 1 : 0
-                border.color: Colors.borderFocus
+                border.color: Colors.accent
+                visible: !notesRoot.trashMode
 
                 TextInput {
                     id: noteInput
-                    anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
+                    anchors {
+                        fill: parent
+                        leftMargin: 12
+                        rightMargin: 12
+                    }
                     verticalAlignment: TextInput.AlignVCenter
                     color: Colors.text
                     font.family: Colors.fontUi
                     font.pixelSize: Colors.fontSizeSm
-                    selectByMouse: true
                     selectionColor: Colors.accent
                     selectedTextColor: Colors.bg
                     clip: true
 
                     onAccepted: {
-                        Svc.Notes.add(text)
-                        text = ""
+                        if (text.trim().length > 0) {
+                            Svc.Notes.add(text.trim())
+                            text = ""
+                        }
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
+                        visible: parent.text.length === 0
                         text: "Nueva nota o tarea…"
-                        visible: noteInput.text === ""
-                        color: Colors.textMuted
-                        font: noteInput.font
+                        color: Colors.textSubtle
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeSm
                     }
                 }
             }
@@ -2069,92 +2288,142 @@ PanelWindow {
                 height: Math.min(286, contentHeight)
                 clip: true
                 spacing: 4
-                model: {
-                    const list = Svc.Notes.items.slice()
-                    return list.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0))
-                }
-                boundsBehavior: Flickable.StopAtBounds
+                model: notesRoot.trashMode
+                    ? Svc.Notes.trashItems
+                    : Svc.Notes.items.slice().sort((a, b) => {
+                        const doneDiff = (a.done ? 1 : 0) - (b.done ? 1 : 0)
+                        return doneDiff !== 0 ? doneDiff : b.created - a.created
+                    })
 
                 delegate: Rectangle {
                     required property var modelData
 
                     width: notesList.width
-                    height: 44
+                    height: 46
                     radius: Colors.radiusSm
-                    color: noteMouse.containsMouse ? Colors.overlay : Colors.surface
+                    color: noteHover.containsMouse ? Colors.surface : Colors.overlay
 
-                    Rectangle {
-                        id: check
-                        anchors.left: parent.left
-                        anchors.leftMargin: 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 18
-                        height: 18
-                        radius: 6
-                        color: modelData.done ? Colors.accent : "transparent"
-                        border.width: 1
-                        border.color: modelData.done ? Colors.accent : Colors.border
+                    HoverHandler { id: noteHover }
+
+                    Row {
+                        anchors {
+                            fill: parent
+                            leftMargin: 10
+                            rightMargin: 8
+                        }
+                        spacing: 9
 
                         Text {
-                            anchors.centerIn: parent
-                            visible: modelData.done
-                            text: "󰄬"
-                            color: Colors.bg
+                            visible: !notesRoot.trashMode
+                            text: modelData.done ? "󰄲" : "󰄱"
+                            color: modelData.done ? Colors.accent : Colors.textMuted
                             font.family: Colors.iconFont
-                            font.pixelSize: 11
+                            font.pixelSize: 16
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -6
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Svc.Notes.toggle(modelData.id)
+                            }
                         }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            anchors.margins: -4
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Svc.Notes.toggle(modelData.id)
+                        Text {
+                            visible: notesRoot.trashMode
+                            text: "󰃷"
+                            color: Colors.textSubtle
+                            font.family: Colors.iconFont
+                            font.pixelSize: 15
+                            anchors.verticalCenter: parent.verticalCenter
                         }
-                    }
 
-                    Text {
-                        anchors.left: check.right
-                        anchors.leftMargin: 10
-                        anchors.right: deleteButton.left
-                        anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.text
-                        color: modelData.done ? Colors.textMuted : Colors.text
-                        font.family: Colors.fontUi
-                        font.pixelSize: Colors.fontSizeSm
-                        font.strikeout: modelData.done
-                        elide: Text.ElideRight
-                    }
+                        Column {
+                            width: parent.width - (notesRoot.trashMode ? 80 : 64)
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
 
-                    Text {
-                        id: deleteButton
-                        anchors.right: parent.right
-                        anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "󰅖"
-                        color: deleteMouse.containsMouse ? Colors.red : Colors.textSubtle
-                        font.family: Colors.iconFont
-                        font.pixelSize: 12
+                            Text {
+                                width: parent.width
+                                text: modelData.text
+                                color: notesRoot.trashMode ? Colors.textMuted : Colors.text
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeSm
+                                font.strikeout: !notesRoot.trashMode && modelData.done
+                                elide: Text.ElideRight
+                            }
 
-                        MouseArea {
-                            id: deleteMouse
-                            anchors.fill: parent
-                            anchors.margins: -6
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Svc.Notes.remove(modelData.id)
+                            Text {
+                                visible: notesRoot.trashMode && modelData.deletedAt > 0
+                                text: "Eliminada " + Qt.formatDateTime(new Date(modelData.deletedAt * 1000), "d MMM")
+                                color: Colors.textSubtle
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeXs
+                            }
+                        }
+
+                        Text {
+                            visible: notesRoot.trashMode
+                            text: "󰑨"
+                            color: restoreMouse.containsMouse ? Colors.green : Colors.textMuted
+                            font.family: Colors.iconFont
+                            font.pixelSize: 14
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            MouseArea {
+                                id: restoreMouse
+                                anchors.fill: parent
+                                anchors.margins: -5
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Svc.Notes.restore(modelData.id)
+                            }
+                        }
+
+                        Text {
+                            text: "󰅖"
+                            color: deleteMouse.containsMouse
+                                ? Colors.red
+                                : notesRoot.trashMode ? Colors.textMuted : Colors.textSubtle
+                            font.family: Colors.iconFont
+                            font.pixelSize: 14
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            MouseArea {
+                                id: deleteMouse
+                                anchors.fill: parent
+                                anchors.margins: -5
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: notesRoot.trashMode
+                                    ? Svc.Notes.purge(modelData.id)
+                                    : Svc.Notes.removeItem(modelData.id)
+                            }
                         }
                     }
 
                     MouseArea {
-                        id: noteMouse
                         anchors.fill: parent
-                        anchors.rightMargin: 30
-                        hoverEnabled: true
+                        anchors.rightMargin: notesRoot.trashMode ? 54 : 30
+                        enabled: !notesRoot.trashMode
                         cursorShape: Qt.PointingHandCursor
                         onClicked: Svc.Notes.toggle(modelData.id)
                     }
                 }
+            }
+
+            Text {
+                width: parent.width
+                visible: (notesRoot.trashMode ? Svc.Notes.trashCount : Svc.Notes.count) === 0
+                text: notesRoot.trashMode
+                    ? "La papelera está vacía."
+                    : "Nada pendiente. Escribe arriba para añadir una nota."
+                color: Colors.textSubtle
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXs
+                horizontalAlignment: Text.AlignHCenter
+                topPadding: 8
+                bottomPadding: 8
             }
 
             Row {
@@ -2162,39 +2431,42 @@ PanelWindow {
                 spacing: 8
 
                 Text {
-                    text: Svc.Notes.count === 0 ? "Sin notas todavía"
-                        : Svc.Notes.pendingCount + " pendiente"
-                            + (Svc.Notes.pendingCount === 1 ? "" : "s")
+                    text: notesRoot.trashMode
+                        ? Svc.Notes.trashCount + (Svc.Notes.trashCount === 1 ? " en papelera" : " en papelera")
+                        : (Svc.Notes.count === 0
+                            ? "Sin notas todavía"
+                            : Svc.Notes.pendingCount + " pendiente" + (Svc.Notes.pendingCount === 1 ? "" : "s"))
                     color: Colors.textMuted
                     font.family: Colors.fontUi
                     font.pixelSize: Colors.fontSizeXs
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
-                Item { width: parent.width - 220; height: 1 }
+                Item { width: parent.width - 210; height: 1 }
 
                 Text {
-                    visible: Svc.Notes.items.some(item => item.done)
-                    text: "Limpiar hechas"
-                    color: clearNotesMouse.containsMouse ? Colors.red : Colors.textMuted
+                    visible: notesRoot.trashMode ? Svc.Notes.trashCount > 0 : Svc.Notes.hasDone
+                    text: notesRoot.trashMode ? "Vaciar papelera" : "Limpiar hechas"
+                    color: emptyMouse.containsMouse ? Colors.red : Colors.textSubtle
                     font.family: Colors.fontUi
                     font.pixelSize: Colors.fontSizeXs
                     anchors.verticalCenter: parent.verticalCenter
 
                     MouseArea {
-                        id: clearNotesMouse
+                        id: emptyMouse
                         anchors.fill: parent
                         anchors.margins: -6
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Svc.Notes.clearDone()
+                        onClicked: notesRoot.trashMode
+                            ? Svc.Notes.emptyTrash()
+                            : Svc.Notes.clearDone()
                     }
                 }
             }
         }
     }
 
-    // ── Pomodoro ────────────────────────────────────────────────
     Component {
         id: pomodoroPanel
         Column {

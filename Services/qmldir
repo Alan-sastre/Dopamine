@@ -14,3 +14,6 @@ singleton Popover 1.0 Popover.qml
 singleton Notes 1.0 Notes.qml
 singleton Pomodoro 1.0 Pomodoro.qml
 singleton SystemControls 1.0 SystemControls.qml
+singleton Gpu 1.0 Gpu.qml
+singleton Processes 1.0 Processes.qml
+singleton Vpn 1.0 Vpn.qml

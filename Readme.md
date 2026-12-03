@@ -1,7 +1,7 @@
-<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.13.2</font></h1>
+<h1 align="center"> <img src="./assets/Dopamine.png" alt="Dopamine" width="37"> DOPAMINE 💊​ <font size="3">v0.14.0</font></h1>
 
 
-<font size="3">**⚠️​Warning⚠️**: This version (0.13.2) is a work in progress and may not be fully functional.</font>
+<font size="3">**⚠️​Warning⚠️**: This version (0.14.0) is a work in progress and may not be fully functional.</font>
 
 Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to customize and extend, while providing a clean and modern interface.
 
@@ -175,6 +175,14 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.14.0
+
+- **Added** a trash for notes and tasks: deleting an item or clearing completed tasks keeps it recoverable, with restore, permanent delete and empty-trash actions.
+- **Added** a VPN widget that shows whether a tunnel is connected, its name/type and IP, with a local-IP fallback.
+- **Added** a GPU widget and GPU metrics in the system panel.
+- **Added** a process list to the system panel with refresh, graceful close and force-kill actions.
+- **Fixed** the Steam tray icon rendering as a magenta square by loading tray icons at 16px and showing a generic fallback when the icon fails.
 
 ### v0.13.2
 
@@ -501,6 +509,14 @@ dopamine/
 ```
 
 ## Changelog
+
+### v0.14.0
+
+- **Añadida** una papelera para notas y tareas: al borrar un elemento o limpiar las completadas se puede recuperar, con restaurar, borrado permanente y vaciar papelera.
+- **Añadido** un widget de VPN que muestra si hay un túnel conectado, su nombre/tipo e IP, con la IP local como alternativa.
+- **Añadido** un widget de GPU y métricas de GPU en el panel de sistema.
+- **Añadida** una lista de procesos en el panel de sistema con actualizar, cerrar ordenadamente y forzar cierre.
+- **Corregido** el icono de la bandeja de Steam que se veía como un cuadrado magenta, cargando los iconos a 16px y mostrando un sustituto genérico si fallan.
 
 ### v0.13.0
 
