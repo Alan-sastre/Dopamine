@@ -229,6 +229,7 @@ PanelWindow {
         { id: "clipboard", label: "Portapapeles", keywords: "portapapeles clipboard copiar", icon: "󰅍" },
         { id: "github", label: "Actividad de GitHub", keywords: "github contribuciones", icon: "󰊤" },
         { id: "control", label: "Centro de control", keywords: "centro control wifi bluetooth energia", icon: "󰕮" },
+        { id: "processes", label: "Administrador de procesos", keywords: "procesos proceso tareas task manager matar cerrar administrador", icon: "󰻠" },
         { id: "lock", label: "Bloquear pantalla", keywords: "bloquear lock pantalla", icon: "󰌾" },
         { id: "suspend", label: "Suspender equipo", keywords: "suspender dormir sleep", icon: "󰒲" },
         { id: "mute", label: "Silenciar audio", keywords: "silenciar mute audio sonido", icon: "󰝟" },
@@ -302,6 +303,9 @@ PanelWindow {
         case "control":
             Svc.UI.closeLauncher()
             Svc.UI.showControlCenter()
+            break
+        case "processes":
+            Svc.UI.openIsland("processes")
             break
         case "lock":
             Svc.UI.closeLauncher()

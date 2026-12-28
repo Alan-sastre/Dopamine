@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
@@ -38,6 +39,7 @@ PanelWindow {
         : panelId === "notes" ? 420
         : panelId === "pomodoro" ? 380
         : panelId === "clock" ? 380
+        : panelId === "processes" ? 760
         : 380
     readonly property int chromeHeight: 16 + header.height + 8 + 16
     readonly property int contentHeight: contentLoader.item
@@ -88,6 +90,15 @@ PanelWindow {
             }
             focusScope.forceActiveFocus()
         }
+        root.syncProcessesActive()
+    }
+
+    onPanelIdChanged: root.syncProcessesActive()
+    Component.onCompleted: root.syncProcessesActive()
+
+    function syncProcessesActive() {
+        Svc.Processes.active = root.visible
+            && (root.panelId === "system" || root.panelId === "processes")
     }
 
     function closeOrBack() {
@@ -230,6 +241,7 @@ PanelWindow {
                     text: root.panelId === "home" ? "AHORA"
                         : root.panelId === "clock" ? "CALENDARIO"
                         : root.panelId === "system" ? "SISTEMA"
+                        : root.panelId === "processes" ? "ADMINISTRADOR DE PROCESOS"
                         : root.panelId === "battery" ? "BATERÍA"
                         : root.panelId === "volume" ? "AUDIO"
                         : root.panelId === "media" ? "REPRODUCTOR"
@@ -296,6 +308,7 @@ PanelWindow {
             sourceComponent: root.panelId === "home" ? homePanel
                 : root.panelId === "clock" ? clockPanel
                 : root.panelId === "system" ? systemPanel
+                : root.panelId === "processes" ? processesPanel
                 : root.panelId === "battery" ? batteryPanel
                 : root.panelId === "volume" ? volumePanel
                 : root.panelId === "media" ? mediaPanel
@@ -1385,9 +1398,6 @@ PanelWindow {
             width: parent.width
             spacing: 10
 
-            Component.onCompleted: Svc.Processes.active = true
-            Component.onDestruction: Svc.Processes.active = false
-
             Gauge {
                 width: parent.width
                 label: "CPU"
@@ -1446,7 +1456,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
-                Item { width: parent.width - 200; height: 1 }
+                Item { width: Math.max(8, parent.width - 250); height: 1 }
 
                 Text {
                     text: Svc.Processes.active ? "Actualizando…" : ""
@@ -1470,6 +1480,24 @@ PanelWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: Svc.Processes.refresh()
+                    }
+                }
+
+                Text {
+                    text: "Ver todos ›"
+                    color: allProcs.containsMouse ? Colors.accent : Colors.textMuted
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                    font.weight: Font.Medium
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    MouseArea {
+                        id: allProcs
+                        anchors.fill: parent
+                        anchors.margins: -4
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Svc.UI.openIsland("processes")
                     }
                 }
             }
@@ -1528,6 +1556,7 @@ PanelWindow {
                             Text {
                                 text: "󰅖"
                                 color: closeProc.containsMouse ? Colors.yellow : Colors.textMuted
+                                opacity: Svc.Processes.canKill(modelData.pid) ? 1 : 0.35
                                 font.family: Colors.iconFont
                                 font.pixelSize: 12
                                 anchors.verticalCenter: parent.verticalCenter
@@ -1536,6 +1565,7 @@ PanelWindow {
                                     id: closeProc
                                     anchors.fill: parent
                                     anchors.margins: -4
+                                    enabled: Svc.Processes.canKill(modelData.pid)
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: Svc.Processes.terminate(modelData.pid)
@@ -1545,6 +1575,7 @@ PanelWindow {
                             Text {
                                 text: "󰚃"
                                 color: forceProc.containsMouse ? Colors.red : Colors.textMuted
+                                opacity: Svc.Processes.canKill(modelData.pid) ? 1 : 0.35
                                 font.family: Colors.iconFont
                                 font.pixelSize: 12
                                 anchors.verticalCenter: parent.verticalCenter
@@ -1553,6 +1584,7 @@ PanelWindow {
                                     id: forceProc
                                     anchors.fill: parent
                                     anchors.margins: -4
+                                    enabled: Svc.Processes.canKill(modelData.pid)
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: Svc.Processes.forceKill(modelData.pid)
@@ -1592,6 +1624,490 @@ PanelWindow {
                     label: "Cerrar"
                     onClicked: Svc.UI.closeIsland()
                 }
+            }
+        }
+    }
+
+    // ── Administrador de procesos ───────────────────────────────
+    Component {
+        id: processesPanel
+        Column {
+            id: procRoot
+            width: parent.width
+            spacing: 10
+
+            property string query: ""
+            property string sortKey: "cpu"
+            property bool sortDesc: true
+            property int selectedPid: -1
+
+            readonly property var selected: {
+                if (procRoot.selectedPid <= 0)
+                    return null
+                for (const item of Svc.Processes.items) {
+                    if (item.pid === procRoot.selectedPid)
+                        return item
+                }
+                return null
+            }
+
+            readonly property var rows: {
+                const q = procRoot.query.trim().toLowerCase()
+                let list = Svc.Processes.items.slice()
+                if (q.length > 0) {
+                    list = list.filter(item =>
+                        item.name.toLowerCase().includes(q)
+                        || String(item.pid).includes(q)
+                        || item.user.toLowerCase().includes(q))
+                }
+                const key = procRoot.sortKey
+                const direction = procRoot.sortDesc ? -1 : 1
+                list.sort((a, b) => {
+                    if (key === "name")
+                        return a.name.localeCompare(b.name) * direction
+                    if (key === "pid")
+                        return (a.pid - b.pid) * direction
+                    if (key === "user")
+                        return a.user.localeCompare(b.user) * direction
+                    if (key === "mem")
+                        return (a.memMb - b.memMb) * direction
+                    return (a.cpu - b.cpu) * direction
+                })
+                return list
+            }
+
+            onRowsChanged: {
+                if (procRoot.selectedPid > 0 && procRoot.selected === null)
+                    procRoot.selectedPid = -1
+            }
+
+            function sortBy(key) {
+                if (procRoot.sortKey === key) {
+                    procRoot.sortDesc = !procRoot.sortDesc
+                } else {
+                    procRoot.sortKey = key
+                    procRoot.sortDesc = key !== "name" && key !== "user"
+                }
+                procList.positionViewAtBeginning()
+            }
+
+            function formatMemory(mb) {
+                if (!isFinite(mb))
+                    return "0 MB"
+                return mb >= 1024 ? (mb / 1024).toFixed(1) + " GB"
+                    : Math.max(1, Math.round(mb)) + " MB"
+            }
+
+            function selectRow(pid) {
+                procRoot.selectedPid = procRoot.selectedPid === pid ? -1 : pid
+                Svc.Processes.actionMessage = ""
+            }
+
+            Component.onCompleted: procSearch.forceActiveFocus()
+
+            Row {
+                width: parent.width
+                spacing: 8
+
+                Stat {
+                    width: (parent.width - 16) / 3
+                    icon: "󰒓"
+                    label: "Procesos"
+                    value: String(Svc.Processes.items.length)
+                }
+
+                Stat {
+                    width: (parent.width - 16) / 3
+                    icon: "󰻠"
+                    label: "CPU"
+                    value: Math.round(Svc.SystemInfo.cpuUsage) + "%"
+                }
+
+                Stat {
+                    width: (parent.width - 16) / 3
+                    icon: "󰍛"
+                    label: "RAM"
+                    value: Math.round(Svc.SystemInfo.memUsage) + "%"
+                }
+            }
+
+            Row {
+                width: parent.width
+                spacing: 8
+
+                Rectangle {
+                    width: parent.width - 124
+                    height: 34
+                    radius: Colors.radiusSm
+                    color: Colors.overlay
+                    border.width: procSearch.activeFocus ? 1 : 0
+                    border.color: Colors.accent
+
+                    TextInput {
+                        id: procSearch
+                        anchors {
+                            fill: parent
+                            leftMargin: 11
+                            rightMargin: 30
+                        }
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: Colors.text
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeSm
+                        selectionColor: Colors.accent
+                        selectedTextColor: Colors.bg
+                        clip: true
+
+                        onTextChanged: {
+                            procRoot.query = text
+                            procList.positionViewAtBeginning()
+                        }
+
+                        Keys.onEscapePressed: {
+                            if (procSearch.text.length > 0)
+                                procSearch.text = ""
+                            else
+                                Svc.UI.closeIsland()
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: parent.text.length === 0
+                            text: "Buscar proceso, PID o usuario…"
+                            color: Colors.textSubtle
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeSm
+                        }
+                    }
+
+                    Text {
+                        visible: procSearch.text.length > 0
+                        anchors {
+                            right: parent.right
+                            rightMargin: 10
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: "󰅖"
+                        color: clearSearch.containsMouse ? Colors.accent : Colors.textMuted
+                        font.family: Colors.iconFont
+                        font.pixelSize: 12
+
+                        MouseArea {
+                            id: clearSearch
+                            anchors.fill: parent
+                            anchors.margins: -5
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                procSearch.text = ""
+                                procSearch.forceActiveFocus()
+                            }
+                        }
+                    }
+                }
+
+                QuickAction {
+                    width: 116
+                    height: 34
+                    icon: "󰑐"
+                    label: Svc.Processes.refreshing ? "…" : "Actualizar"
+                    onClicked: Svc.Processes.refresh()
+                }
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 26
+                radius: 6
+                color: "transparent"
+                border.width: 1
+                border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.25)
+
+                Row {
+                    id: procHeaderRow
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    spacing: 8
+
+                    Repeater {
+                        model: [
+                            { key: "name", title: "Nombre", width: procHeaderRow.width - 338, align: Text.AlignLeft },
+                            { key: "pid", title: "PID", width: 62, align: Text.AlignLeft },
+                            { key: "user", title: "Usuario", width: 80, align: Text.AlignLeft },
+                            { key: "cpu", title: "CPU", width: 70, align: Text.AlignRight },
+                            { key: "mem", title: "Memoria", width: 94, align: Text.AlignRight }
+                        ]
+
+                        delegate: Text {
+                            required property var modelData
+                            id: headerLabel
+
+                            width: modelData.width
+                            height: procHeaderRow.height
+                            text: modelData.title + (procRoot.sortKey === modelData.key
+                                ? (procRoot.sortDesc ? " ▼" : " ▲") : "")
+                            color: headerHover.hovered || procRoot.sortKey === modelData.key
+                                ? Colors.accent : Colors.textMuted
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeXs
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 0.6
+                            horizontalAlignment: modelData.align
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideRight
+
+                            HoverHandler { id: headerHover }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: procRoot.sortBy(modelData.key)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 360
+                radius: Colors.radiusSm
+                color: "transparent"
+                border.width: 1
+                border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.25)
+                clip: true
+
+                ListView {
+                    id: procList
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    clip: true
+                    spacing: 3
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: procRoot.rows
+
+                    ScrollBar.vertical: ScrollBar {
+                        id: procBar
+                        policy: ScrollBar.AsNeeded
+                        width: 9
+                        rightPadding: 3
+
+                        contentItem: Rectangle {
+                            implicitWidth: 4
+                            radius: 2
+                            color: Colors.textSubtle
+                            opacity: procBar.pressed ? 0.95 : 0.65
+
+                            Behavior on opacity { NumberAnimation { duration: Colors.animFast } }
+                        }
+
+                        background: Rectangle { color: "transparent" }
+                    }
+
+                    delegate: Rectangle {
+                        required property var modelData
+                        readonly property bool selected: procRoot.selectedPid === modelData.pid
+
+                        width: procList.width
+                        height: 32
+                        radius: 6
+                        color: selected
+                            ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.18)
+                            : rowHover.hovered ? Colors.surface : Colors.overlay
+                        border.width: selected ? 1 : 0
+                        border.color: Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.55)
+
+                        HoverHandler { id: rowHover }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: procRoot.selectRow(modelData.pid)
+                        }
+
+                        Row {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 8
+
+                            Text {
+                                width: parent.width - 338
+                                text: modelData.name
+                                color: Svc.Processes.canKill(modelData.pid)
+                                    ? Colors.text : Colors.textMuted
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeXs
+                                elide: Text.ElideRight
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                width: 62
+                                text: modelData.pid
+                                color: Colors.textMuted
+                                font.family: Colors.fontFamily
+                                font.pixelSize: 9
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                width: 80
+                                text: modelData.user
+                                color: Colors.textSubtle
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeXs
+                                elide: Text.ElideRight
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                width: 70
+                                text: modelData.cpu.toFixed(1) + "%"
+                                color: modelData.cpu >= 50 ? Colors.red : Colors.textMuted
+                                font.family: Colors.fontFamily
+                                font.pixelSize: 9
+                                horizontalAlignment: Text.AlignRight
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                width: 94
+                                text: procRoot.formatMemory(modelData.memMb)
+                                color: Colors.textMuted
+                                font.family: Colors.fontFamily
+                                font.pixelSize: 9
+                                horizontalAlignment: Text.AlignRight
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    visible: procRoot.rows.length === 0
+                    text: Svc.Processes.ready ? "Sin resultados" : "Cargando procesos…"
+                    color: Colors.textSubtle
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeSm
+                }
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 58
+                radius: Colors.radiusSm
+                color: Colors.overlay
+                border.width: 1
+                border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.35)
+
+                Row {
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    spacing: 10
+
+                    Column {
+                        width: parent.width - 256
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+
+                        Text {
+                            width: parent.width
+                            text: procRoot.selected
+                                ? procRoot.selected.name : "Selecciona un proceso"
+                            color: Colors.text
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeSm
+                            font.weight: Font.Medium
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            width: parent.width
+                            text: procRoot.selected
+                                ? "PID " + procRoot.selected.pid + " · " + procRoot.selected.user
+                                    + (Svc.Processes.canKill(procRoot.selected.pid)
+                                        ? " · Finalizar envía SIGTERM" : " · protegido")
+                                : "Haz clic en una fila para gestionarla"
+                            color: Colors.textMuted
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeXs
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    Repeater {
+                        model: [
+                            { action: "term", icon: "󰅖", title: "Finalizar", tint: Colors.yellow, width: 108 },
+                            { action: "kill", icon: "󰚃", title: "Forzar cierre", tint: Colors.red, width: 128 }
+                        ]
+
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool available: procRoot.selected !== null
+                                && Svc.Processes.canKill(procRoot.selected.pid)
+
+                            width: modelData.width
+                            height: 34
+                            radius: Colors.radiusSm
+                            enabled: available
+                            color: !available ? "transparent"
+                                : procButtonMouse.containsMouse
+                                    ? Qt.rgba(modelData.tint.r, modelData.tint.g, modelData.tint.b, 0.2)
+                                    : Qt.rgba(modelData.tint.r, modelData.tint.g, modelData.tint.b, 0.08)
+                            border.width: 1
+                            border.color: available
+                                ? Qt.rgba(modelData.tint.r, modelData.tint.g, modelData.tint.b, 0.45)
+                                : Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.35)
+                            opacity: available ? 1 : 0.4
+
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 6
+
+                                Text {
+                                    text: modelData.icon
+                                    color: modelData.tint
+                                    font.family: Colors.iconFont
+                                    font.pixelSize: 12
+                                }
+
+                                Text {
+                                    text: modelData.title
+                                    color: Colors.text
+                                    font.family: Colors.fontUi
+                                    font.pixelSize: Colors.fontSizeXs
+                                    font.weight: Font.Medium
+                                }
+                            }
+
+                            MouseArea {
+                                id: procButtonMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (modelData.action === "term")
+                                        Svc.Processes.terminate(procRoot.selected.pid)
+                                    else
+                                        Svc.Processes.forceKill(procRoot.selected.pid)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                width: parent.width
+                visible: Svc.Processes.actionMessage.length > 0
+                text: Svc.Processes.actionMessage
+                color: Svc.Processes.actionFailed ? Colors.red : Colors.textMuted
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXs
+                elide: Text.ElideRight
             }
         }
     }
@@ -3127,4 +3643,5 @@ PanelWindow {
             onClicked: actionIcon.clicked()
         }
     }
+
 }
