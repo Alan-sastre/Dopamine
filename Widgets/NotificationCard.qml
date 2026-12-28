@@ -22,9 +22,39 @@ Rectangle {
     readonly property color urgencyColor: urgency >= 2 ? Colors.red
         : urgency <= 0 ? Colors.textSubtle : Colors.accent
     readonly property string appName: root.n ? (root.n.appName || "Notificación") : ""
-    readonly property string initial: appName.length > 0 ? appName.charAt(0).toUpperCase() : "󰂚"
+    readonly property string appIconName: root.n ? String(root.n.appIcon || "").trim() : ""
+    readonly property string resolvedIcon: root.resolveIcon()
+    readonly property string fallbackGlyph: root.resolveFallbackGlyph()
     readonly property int iconSize: compact ? 28 : 32
     readonly property int pad: compact ? 9 : 11
+
+    function resolveIcon() {
+        const raw = root.appIconName
+        if (raw.length === 0)
+            return ""
+        if (raw.startsWith("image://") || raw.startsWith("file://")
+                || raw.startsWith("/"))
+            return raw
+        if (Quickshell.hasThemeIcon(raw))
+            return Quickshell.iconPath(raw)
+        return ""
+    }
+
+    function resolveFallbackGlyph() {
+        const haystack = (root.appName + " " + root.appIconName).toLowerCase()
+        if (haystack.includes("reboot") || haystack.includes("restart")
+                || haystack.includes("reinici"))
+            return "󰜉"
+        if (haystack.includes("update") || haystack.includes("actualiz")
+                || haystack.includes("cachyos"))
+            return "󰚰"
+        if (haystack.includes("fish") || haystack.includes("terminal")
+                || haystack.includes("ghostty") || haystack.includes("kitty")
+                || haystack.includes("alacritty") || haystack.includes("shell")
+                || haystack.includes("bash") || haystack.includes("zsh"))
+            return "󰆍"
+        return "󰂚"
+    }
 
     width: parent ? parent.width : 0
     implicitHeight: content.implicitHeight + pad * 2
@@ -70,8 +100,7 @@ Rectangle {
                 id: appIcon
                 anchors.fill: parent
                 anchors.margins: 5
-                source: root.n && root.n.appIcon
-                    ? Quickshell.iconPath(root.n.appIcon, "") : ""
+                source: root.resolvedIcon
                 visible: source !== "" && status === Image.Ready
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
@@ -80,11 +109,10 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 visible: !appIcon.visible
-                text: root.initial
+                text: root.fallbackGlyph
                 color: root.urgencyColor
-                font.family: Colors.fontUi
-                font.pixelSize: root.compact ? 13 : 15
-                font.weight: Font.Bold
+                font.family: Colors.iconFont
+                font.pixelSize: root.compact ? 15 : 17
             }
         }
 
