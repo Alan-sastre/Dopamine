@@ -695,7 +695,13 @@ Item {
                     anchors.centerIn: parent
                     width: 16
                     height: 16
-                    source: modelData.icon !== "" ? Quickshell.iconPath(modelData.icon, "") : ""
+                    source: {
+                        const icon = modelData.icon || ""
+                        if (icon === "")
+                            return ""
+                        // Los pixmaps SNI ya son URLs válidas de Qt (image://qspixmap/...).
+                        return icon.startsWith("image://") ? icon : Quickshell.iconPath(icon, "")
+                    }
                     sourceSize.width: 16
                     sourceSize.height: 16
                     fillMode: Image.PreserveAspectFit

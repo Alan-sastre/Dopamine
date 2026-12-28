@@ -860,11 +860,26 @@ PanelWindow {
                         }
 
                         Image {
+                            id: popoverTrayIcon
                             anchors.centerIn: parent
                             width: 17
                             height: 17
-                            source: Quickshell.iconPath(modelData.icon)
+                            source: {
+                                const icon = modelData.icon || ""
+                                if (icon === "")
+                                    return ""
+                                return icon.startsWith("image://") ? icon : Quickshell.iconPath(icon, "")
+                            }
                             smooth: true
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            visible: popoverTrayIcon.status !== Image.Ready || popoverTrayIcon.paintedWidth <= 0
+                            text: "󰍜"
+                            color: Colors.textMuted
+                            font.family: Colors.iconFont
+                            font.pixelSize: 14
                         }
 
                         MouseArea {
