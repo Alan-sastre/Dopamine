@@ -461,22 +461,13 @@ PanelWindow {
                 }
             }
 
-            Column {
+            NotificationList {
                 width: parent.width
-                spacing: 7
-                visible: Svc.Notifications.items.length > 0
-
-                Repeater {
-                    model: Svc.Notifications.items.slice(0, 3)
-
-                    delegate: NotificationCard {
-                        required property var modelData
-
-                        notification: modelData
-                        compact: true
-                        onDismissRequested: Svc.Notifications.dismiss(modelData.id)
-                    }
-                }
+                compact: true
+                limit: 3
+                allowHistory: true
+                visible: Svc.Notifications.count > 0
+                    || Svc.Notifications.historyCount > 0
             }
 
             Rectangle {
@@ -485,6 +476,7 @@ PanelWindow {
                 radius: Colors.radiusSm
                 color: Colors.overlay
                 visible: Svc.Notifications.items.length === 0
+                    && Svc.Notifications.historyCount === 0
 
                 Row {
                     anchors.centerIn: parent
@@ -524,7 +516,11 @@ PanelWindow {
                     width: (parent.width - 8) / 2
                     icon: Svc.Notifications.dnd ? "󰂛" : "󰂚"
                     text: Svc.Notifications.dnd ? "Desactivar DND" : "No molestar"
-                    onClicked: Svc.Notifications.toggleDnd()
+                    onClicked: {
+                        Svc.Notifications.toggleDnd()
+                        Svc.Toast.info(Svc.Notifications.dnd
+                            ? "No molestar activado" : "No molestar desactivado")
+                    }
                 }
 
                 PopButton {

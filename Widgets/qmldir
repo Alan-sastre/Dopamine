@@ -12,5 +12,6 @@ NotificationPopup 1.0 NotificationPopup.qml
 
 NotificationCard 1.0 NotificationCard.qml
 Osd 1.0 Osd.qml
+NotificationList 1.0 NotificationList.qml
 TooltipPopup 1.0 TooltipPopup.qml
 ToastPopup 1.0 ToastPopup.qml

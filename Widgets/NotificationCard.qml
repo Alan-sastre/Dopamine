@@ -13,11 +13,15 @@ Rectangle {
     property int bodyLines: compact ? 2 : 3
     property int actionLimit: compact ? 2 : 3
     property bool interactive: false
+    property bool grouped: false
+    // Los avisos temporales no reciben foco de teclado: ahí no se responde.
+    property bool allowReply: !interactive
 
     signal dismissRequested()
     signal activated()
 
     readonly property var n: root.notification
+    readonly property bool showHeader: !root.grouped
     readonly property int urgency: root.n ? root.n.urgency : 1
     readonly property color urgencyColor: urgency >= 2 ? Colors.red
         : urgency <= 0 ? Colors.textSubtle : Colors.accent
@@ -38,6 +42,16 @@ Rectangle {
         if (Quickshell.hasThemeIcon(raw))
             return Quickshell.iconPath(raw)
         return ""
+    }
+
+    function sendReply() {
+        if (!root.n || !root.n.hasInlineReply)
+            return
+        const reply = replyInput.text.trim()
+        if (reply.length === 0)
+            return
+        root.n.sendInlineReply(reply)
+        replyInput.text = ""
     }
 
     function resolveFallbackGlyph() {
@@ -67,8 +81,29 @@ Rectangle {
     clip: true
 
     Behavior on color { ColorAnimation { duration: Colors.animFast } }
+    Behavior on x {
+        enabled: !swipe.active
+        NumberAnimation { duration: Colors.animFast; easing.type: Easing.OutCubic }
+    }
 
     HoverHandler { id: hover }
+
+    DragHandler {
+        id: swipe
+        target: root
+        xAxis.enabled: true
+        xAxis.minimum: -120
+        xAxis.maximum: 160
+        yAxis.enabled: false
+        cursorShape: Qt.SizeHorCursor
+        onActiveChanged: {
+            if (swipe.active)
+                return
+            if (root.x > 80)
+                root.dismissRequested()
+            root.x = 0
+        }
+    }
 
     // Barra de urgencia.
     Rectangle {
@@ -87,9 +122,10 @@ Rectangle {
         x: root.pad + 6
         y: root.pad
         width: parent.width - root.pad * 2 - 6 - 18
-        spacing: 9
+        spacing: root.showHeader ? 9 : 0
 
         Rectangle {
+            visible: root.showHeader
             width: root.compact ? 28 : 32
             height: width
             radius: 9
@@ -117,12 +153,13 @@ Rectangle {
         }
 
         Column {
-            width: parent.width - (root.compact ? 37 : 41)
+            width: parent.width - (root.showHeader ? (root.compact ? 37 : 41) : 0)
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
 
             Text {
                 width: parent.width
+                visible: root.showHeader
                 text: root.appName
                 color: Colors.textMuted
                 font.family: Colors.fontUi
@@ -190,6 +227,83 @@ Rectangle {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: modelData.invoke()
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 28
+                radius: 6
+                visible: root.allowReply && root.n !== null
+                    && root.n.hasInlineReply === true
+                color: Colors.overlay
+                border.width: 1
+                border.color: replyInput.activeFocus ? Colors.accent
+                    : Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.5)
+
+                Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 4
+                    spacing: 4
+
+                    Item {
+                        width: parent.width - 28
+                        height: parent.height
+
+                        TextInput {
+                            id: replyInput
+                            anchors.fill: parent
+                            color: Colors.text
+                            selectionColor: Colors.accent
+                            selectedTextColor: Colors.bg
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeXs
+                            verticalAlignment: TextInput.AlignVCenter
+                            selectByMouse: true
+                            clip: true
+                            onAccepted: root.sendReply()
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: replyInput.text.length === 0
+                            text: root.n && root.n.inlineReplyPlaceholder
+                                ? root.n.inlineReplyPlaceholder : "Responder…"
+                            color: Colors.textSubtle
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeXs
+                            elide: Text.ElideRight
+                            width: parent.width
+                        }
+                    }
+
+                    Rectangle {
+                        width: 24
+                        height: 22
+                        anchors.verticalCenter: parent.verticalCenter
+                        radius: 5
+                        color: replySendMouse.containsMouse && replyInput.text.trim().length > 0
+                            ? Colors.accent
+                            : Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.14)
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰅂"
+                            color: replySendMouse.containsMouse && replyInput.text.trim().length > 0
+                                ? Colors.bg : Colors.accent
+                            font.family: Colors.iconFont
+                            font.pixelSize: 12
+                        }
+
+                        MouseArea {
+                            id: replySendMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.sendReply()
                         }
                     }
                 }

@@ -5,18 +5,100 @@ import Quickshell.Io
 import Quickshell.Services.Notifications
 
 // Daemon de notificaciones nativo de Dopamine.
-// Sustituye a SwayNC: mantiene la lista de notificaciones para la isla y los
-// popovers, y muestra avisos temporales en la esquina superior derecha.
+// Mantiene las notificaciones activas, el historial persistente, las apps
+// silenciadas y los avisos temporales de la esquina superior derecha.
 Scope {
     id: root
 
+    readonly property string scriptPath: Quickshell.shellPath("scripts/notifications.py")
+    readonly property string stateHome: Quickshell.env("XDG_STATE_HOME")
+        || ((Quickshell.env("HOME") || "") + "/.local/state")
+    readonly property string statePath: root.stateHome
+        + "/dopamine/notifications.json"
+
     property bool dnd: false
     property var popupEntries: []
+    property var history: []
+    property var mutedApps: []
+    property bool stateReady: false
 
     readonly property var items: server.trackedNotifications
         ? server.trackedNotifications.values : []
     readonly property int count: items.length
+    readonly property int historyCount: history.length
     readonly property bool available: true
+
+    property var _queue: []
+
+    function applyState(raw) {
+        let data = ({})
+        try {
+            data = JSON.parse(raw)
+        } catch (error) {
+            data = ({})
+        }
+        if (!data || typeof data !== "object")
+            data = ({})
+        root.history = Array.isArray(data.history) ? data.history : []
+        root.mutedApps = Array.isArray(data.muted) ? data.muted : []
+        root.stateReady = true
+    }
+
+    function refreshState() {
+        store.reload()
+    }
+
+    function runAction(args) {
+        root._queue.push(args)
+        root.pumpActions()
+    }
+
+    function pumpActions() {
+        if (action.running || root._queue.length === 0)
+            return
+        const next = root._queue.shift()
+        action.command = ["python3", root.scriptPath].concat(next)
+        action.running = true
+    }
+
+    // Nombre visible de la app; las que no se identifican comparten uno genérico.
+    function appLabel(app) {
+        return String(app || "").trim() || "Notificación"
+    }
+
+    function isMuted(app) {
+        const key = String(app || "").trim()
+        return key.length > 0 && root.mutedApps.indexOf(key) >= 0
+    }
+
+    function mute(app) {
+        const key = String(app || "").trim()
+        if (key.length === 0 || root.isMuted(key))
+            return
+        root.mutedApps = root.mutedApps.concat([key])
+        root.runAction(["mute", key])
+    }
+
+    function unmute(app) {
+        const key = String(app || "").trim()
+        if (key.length === 0 || !root.isMuted(key))
+            return
+        root.mutedApps = root.mutedApps.filter(item => item !== key)
+        root.runAction(["unmute", key])
+    }
+
+    function toggleMute(app) {
+        const key = String(app || "").trim()
+        if (key.length === 0)
+            return
+        if (root.isMuted(key)) {
+            root.unmute(key)
+            Toast.info("Notificaciones reactivadas para " + key)
+        } else {
+            root.mute(key)
+            Toast.info("Notificaciones silenciadas para " + key)
+        }
+    }
 
     function toggleDnd() {
         root.dnd = !root.dnd
@@ -37,11 +119,18 @@ Scope {
         if (item) root.dismiss(item.id)
     }
 
+    function clearHistory() {
+        root.history = []
+        root.runAction(["clear-history"])
+    }
+
     function clearAll() {
         const current = root.items.slice()
         for (const item of current)
             item.dismiss()
         root.popupEntries = []
+        root.clearHistory()
+        Toast.success("Notificaciones limpiadas")
     }
 
     function invokeAction(item, identifier) {
@@ -83,7 +172,50 @@ Scope {
 
     function closePanel() {}
 
-    function refresh() {}
+    function refresh() {
+        store.reload()
+    }
+
+    function recordNotification(notification) {
+        // El servidor reinicia los id en cada arranque: se combinan con la
+        // instancia para no pisar entradas de sesiones anteriores.
+        const record = {
+            "id": Quickshell.instanceId + ":" + notification.id,
+            "appName": root.appLabel(notification.appName),
+            "appIcon": String(notification.appIcon || ""),
+            "summary": String(notification.summary || "").slice(0, 240),
+            "body": String(notification.body || "").slice(0, 1200),
+            "urgency": Number(notification.urgency ?? 1),
+            "time": Date.now()
+        }
+        root.history = [record].concat(root.history.filter(item =>
+            String(item.id) !== record.id)).slice(0, 60)
+        root.runAction(["add", JSON.stringify(record)])
+    }
+
+    FileView {
+        id: store
+        path: root.statePath
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.applyState(text())
+    }
+
+    Process {
+        id: action
+        onExited: {
+            store.reload()
+            stateTimer.restart()
+            root.pumpActions()
+        }
+    }
+
+    Timer {
+        id: stateTimer
+        interval: 140
+        onTriggered: store.reload()
+    }
 
     NotificationServer {
         id: server
@@ -93,10 +225,15 @@ Scope {
         bodyHyperlinksSupported: true
         actionsSupported: true
         imageSupported: true
+        inlineReplySupported: true
 
         onNotification: notification => {
             notification.tracked = true
-            if (root.dnd)
+            // Al recargar la shell se reemiten las notificaciones conservadas.
+            if (notification.lastGeneration)
+                return
+            root.recordNotification(notification)
+            if (root.dnd || root.isMuted(root.appLabel(notification.appName)))
                 return
             const timeout = notification.expireTimeout > 0
                 ? notification.expireTimeout : 6000
@@ -120,6 +257,9 @@ Scope {
         function toggleDnd(): void { root.toggleDnd() }
         function open(): void { root.openPanel() }
         function clear(): void { root.clearAll() }
+        function clearHistory(): void { root.clearHistory() }
+        function mute(app: string): void { root.mute(app) }
+        function unmute(app: string): void { root.unmute(app) }
         function dismiss(id: int): void { root.dismiss(id) }
         function action(id: int, identifier: string): void {
             for (const item of root.items) {

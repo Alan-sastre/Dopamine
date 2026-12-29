@@ -23,7 +23,7 @@ Scope {
         switch (name) {
         case "media":         return 360
         case "volume":        return 320
-        case "notifications": return 340
+        case "notifications": return 372
         case "clipboard":     return 400
         case "battery":       return 280
         case "vpn":           return 300
