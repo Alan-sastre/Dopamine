@@ -722,89 +722,891 @@ PanelWindow {
         id: controlContent
 
         Column {
+            id: controlRoot
+
+            property bool wifiExpanded: false
+            property bool bluetoothExpanded: false
+            property string pendingWifi: ""
+            property string wifiPassword: ""
+            property var pendingAction: null
+
             width: parent.width
-            spacing: 12
+            spacing: 11
+
+            Component.onCompleted: {
+                Svc.SystemControls.refresh()
+                Svc.SystemControls.refreshDetails()
+                Svc.Brightness.refresh()
+            }
 
             Grid {
                 width: parent.width
-                columns: 2
+                columns: 3
                 spacing: 8
 
                 ControlTile {
-                    width: (parent.width - parent.spacing) / 2
+                    width: (parent.width - parent.spacing * 2) / 3
                     icon: Svc.SystemControls.wifiEnabled ? "󰖩" : "󰖪"
                     label: "Wi-Fi"
-                    detail: Svc.SystemControls.wifiEnabled ? "Conectado" : "Desactivado"
+                    detail: Svc.SystemControls.wifiEnabled
+                        ? (Svc.SystemControls.currentWifi !== ""
+                            ? Svc.SystemControls.currentWifi : "Activado")
+                        : "Desactivado"
                     active: Svc.SystemControls.wifiEnabled
-                    onClicked: Svc.SystemControls.toggleWifi()
+                    onClicked: {
+                        const turningOn = !Svc.SystemControls.wifiEnabled
+                        Svc.SystemControls.toggleWifi()
+                        controlRoot.wifiExpanded = turningOn
+                    }
                 }
 
                 ControlTile {
-                    width: (parent.width - parent.spacing) / 2
+                    width: (parent.width - parent.spacing * 2) / 3
                     icon: Svc.SystemControls.bluetoothEnabled ? "󰂯" : "󰂲"
                     label: "Bluetooth"
                     detail: Svc.SystemControls.bluetoothEnabled ? "Activado" : "Desactivado"
                     active: Svc.SystemControls.bluetoothEnabled
-                    onClicked: Svc.SystemControls.toggleBluetooth()
+                    onClicked: {
+                        const turningOn = !Svc.SystemControls.bluetoothEnabled
+                        Svc.SystemControls.toggleBluetooth()
+                        controlRoot.bluetoothExpanded = turningOn
+                    }
                 }
 
                 ControlTile {
-                    width: (parent.width - parent.spacing) / 2
+                    width: (parent.width - parent.spacing * 2) / 3
                     icon: Svc.Notifications.dnd ? "󰂛" : "󰂚"
                     label: "No molestar"
                     detail: Svc.Notifications.dnd ? "Activo" : "Inactivo"
                     active: Svc.Notifications.dnd
-                    onClicked: Svc.Notifications.toggleDnd()
+                    onClicked: {
+                        Svc.Notifications.toggleDnd()
+                        Svc.Toast.info(Svc.Notifications.dnd
+                            ? "No molestar activado" : "No molestar desactivado")
+                    }
                 }
 
                 ControlTile {
-                    width: (parent.width - parent.spacing) / 2
+                    width: (parent.width - parent.spacing * 2) / 3
+                    icon: "󰖂"
+                    label: "VPN"
+                    detail: Svc.Vpn.connected
+                        ? (Svc.Vpn.vpnName || "Conectada") : "Sin conexión"
+                    active: Svc.Vpn.connected
+                    onClicked: Svc.Popover.show("vpn", Svc.Popover.screen,
+                        Svc.Popover.anchorX, Svc.Popover.barExtent, Svc.Popover.atTop)
+                }
+
+                ControlTile {
+                    width: (parent.width - parent.spacing * 2) / 3
                     icon: Svc.SystemControls.powerProfile === "performance" ? "󰾅"
                         : Svc.SystemControls.powerProfile === "power-saver" ? "󰾇" : "󰾆"
                     label: "Energía"
-                    detail: Svc.SystemControls.powerProfile === "performance" ? "Rendimiento"
-                        : Svc.SystemControls.powerProfile === "power-saver" ? "Ahorro" : "Equilibrado"
+                    detail: Svc.SystemControls.profileLabel(
+                        Svc.SystemControls.powerProfile)
+                    active: Svc.SystemControls.powerProfile === "performance"
                     onClicked: Svc.SystemControls.cyclePowerProfile()
+                }
+
+                ControlTile {
+                    width: (parent.width - parent.spacing * 2) / 3
+                    icon: "󰒓"
+                    label: "Ajustes"
+                    detail: "Apariencia y barra"
+                    onClicked: {
+                        Svc.Popover.close()
+                        Svc.UI.showSettings()
+                    }
                 }
             }
 
-            Row {
+            // Volumen
+            Rectangle {
                 width: parent.width
-                spacing: 8
+                height: 38
+                radius: Colors.radiusSm
+                color: Colors.surface
+                border.width: 1
+                border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.45)
 
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Svc.Audio.icon
-                    color: Svc.Audio.muted ? Colors.textMuted : Colors.text
-                    font.family: Colors.iconFont
-                    font.pixelSize: 16
+                Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 8
+
+                    Text {
+                        width: 18
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Svc.Audio.icon
+                        color: Svc.Audio.muted ? Colors.textMuted : Colors.text
+                        font.family: Colors.iconFont
+                        font.pixelSize: 16
+                        horizontalAlignment: Text.AlignHCenter
+                        opacity: Svc.Audio.ready ? 1 : 0.45
+
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            enabled: Svc.Audio.ready
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Svc.Audio.toggleMute()
+                        }
+                    }
+
+                    Text {
+                        width: 58
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Volumen"
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                        elide: Text.ElideRight
+                    }
+
+                    SliderBar {
+                        width: Math.max(60, parent.width - 134)
+                        anchors.verticalCenter: parent.verticalCenter
+                        value: Svc.Audio.volume / 100
+                        enabled: Svc.Audio.ready
+                        opacity: Svc.Audio.ready ? 1 : 0.45
+                        onMoved: value => Svc.Audio.setVolume(Math.round(value * 100))
+                    }
+
+                    Text {
+                        width: 34
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Svc.Audio.ready ? Svc.Audio.volume + "%" : "—"
+                        color: Colors.text
+                        font.family: Colors.fontFamily
+                        font.pixelSize: Colors.fontSizeXs
+                        horizontalAlignment: Text.AlignRight
+                    }
+                }
+            }
+
+            // Brillo
+            Rectangle {
+                width: parent.width
+                height: 38
+                radius: Colors.radiusSm
+                color: Colors.surface
+                border.width: 1
+                border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.45)
+                opacity: Svc.Brightness.supported ? 1 : 0.55
+
+                Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 8
+
+                    Text {
+                        width: 18
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: !Svc.Brightness.supported ? "󰃞"
+                            : Svc.Brightness.percent >= 67 ? "󰃠"
+                            : Svc.Brightness.percent >= 34 ? "󰃟" : "󰃞"
+                        color: Colors.text
+                        font.family: Colors.iconFont
+                        font.pixelSize: 16
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+
+                    Text {
+                        width: 58
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Brillo"
+                        color: Colors.textMuted
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                        elide: Text.ElideRight
+                    }
+
+                    SliderBar {
+                        width: Math.max(60, parent.width - 134)
+                        anchors.verticalCenter: parent.verticalCenter
+                        value: Svc.Brightness.supported ? Svc.Brightness.percent / 100 : 0
+                        enabled: Svc.Brightness.supported
+                        onMoved: value => Svc.Brightness.setPercent(Math.round(value * 100))
+                    }
+
+                    Text {
+                        width: 34
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Svc.Brightness.supported
+                            ? Math.round(Svc.Brightness.percent) + "%" : "N/D"
+                        color: Colors.text
+                        font.family: Colors.fontFamily
+                        font.pixelSize: Colors.fontSizeXs
+                        horizontalAlignment: Text.AlignRight
+                    }
+                }
+            }
+
+            // Redes Wi-Fi
+            Column {
+                width: parent.width
+                spacing: 6
+
+                Item {
+                    width: parent.width
+                    height: 26
+
+                    Row {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 6
+
+                        Text {
+                            text: Svc.SystemControls.wifiEnabled ? "󰖩" : "󰖪"
+                            color: Svc.SystemControls.wifiEnabled
+                                ? Colors.accent : Colors.textMuted
+                            font.family: Colors.iconFont
+                            font.pixelSize: 13
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            text: "Redes Wi-Fi"
+                            color: Colors.textMuted
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeXs
+                            font.weight: Font.Medium
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            visible: Svc.SystemControls.wifiEnabled
+                                && Svc.SystemControls.wifiNetworks.length > 0
+                            text: String(Svc.SystemControls.wifiNetworks.length)
+                            color: Colors.textSubtle
+                            font.family: Colors.fontFamily
+                            font.pixelSize: Colors.fontSizeXs
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            text: controlRoot.wifiExpanded ? "󰅀" : "󰅂"
+                            color: Colors.textSubtle
+                            font.family: Colors.iconFont
+                            font.pixelSize: 11
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
 
                     MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -5
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.rightMargin: 30
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Svc.Audio.toggleMute()
+                        onClicked: controlRoot.wifiExpanded = !controlRoot.wifiExpanded
+                    }
+
+                    Text {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 2
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "󰑐"
+                        color: wifiRefreshMouse.containsMouse ? Colors.accent : Colors.textSubtle
+                        font.family: Colors.iconFont
+                        font.pixelSize: 12
+
+                        MouseArea {
+                            id: wifiRefreshMouse
+                            anchors.fill: parent
+                            anchors.margins: -6
+                            enabled: Svc.SystemControls.wifiEnabled
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                controlRoot.wifiExpanded = true
+                                Svc.SystemControls.refreshWifiList()
+                            }
+                        }
                     }
                 }
 
                 Text {
-                    width: 34
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Svc.Audio.ready ? Svc.Audio.volume + "%" : "—"
-                    color: Colors.text
-                    font.family: Colors.fontFamily
+                    width: parent.width
+                    visible: !Svc.SystemControls.wifiEnabled
+                    text: "Activa Wi-Fi para ver las redes disponibles."
+                    color: Colors.textSubtle
+                    font.family: Colors.fontUi
                     font.pixelSize: Colors.fontSizeXs
-                    horizontalAlignment: Text.AlignRight
+                    wrapMode: Text.Wrap
                 }
 
-                SliderBar {
-                    width: parent.width - 62
-                    anchors.verticalCenter: parent.verticalCenter
-                    value: Svc.Audio.volume / 100
-                    onMoved: value => Svc.Audio.setVolume(Math.round(value * 100))
+                Text {
+                    width: parent.width
+                    visible: controlRoot.wifiExpanded
+                        && Svc.SystemControls.wifiEnabled
+                        && Svc.SystemControls.wifiNetworks.length === 0
+                    text: Svc.SystemControls.wifiScanning
+                        ? "Buscando redes…"
+                        : Svc.SystemControls.wifiError !== ""
+                            ? Svc.SystemControls.wifiError
+                            : "No hay redes Wi-Fi disponibles."
+                    color: Svc.SystemControls.wifiError !== ""
+                        && !Svc.SystemControls.wifiScanning
+                        ? Colors.red : Colors.textSubtle
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                    wrapMode: Text.Wrap
+                }
+
+                ListView {
+                    id: wifiListView
+                    width: parent.width
+                    height: Math.min(176, Svc.SystemControls.wifiNetworks.length * 44
+                    + (controlRoot.pendingWifi !== "" ? 40 : 0))
+                    visible: controlRoot.wifiExpanded
+                        && Svc.SystemControls.wifiNetworks.length > 0
+                    clip: true
+                    spacing: 4
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: controlRoot.wifiExpanded ? Svc.SystemControls.wifiNetworks : []
+
+                    delegate: Column {
+                        id: wifiRow
+                        required property var modelData
+
+                        readonly property bool isActive: modelData.active === true
+                        readonly property bool passwordOpen: controlRoot.pendingWifi === modelData.ssid
+                        readonly property bool isConnecting: Svc.SystemControls.connectingWifi === modelData.ssid
+
+                        width: wifiListView.width
+                        spacing: 4
+
+                        Rectangle {
+                            width: parent.width
+                            height: 40
+                            radius: Colors.radiusSm
+                            color: wifiRow.isActive
+                                ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.14)
+                                : wifiRowMouse.hovered ? Colors.overlay : Colors.surface
+                            border.width: 1
+                            border.color: wifiRow.isActive ? Colors.accent
+                                : Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.4)
+
+                            Row {
+                                anchors.fill: parent
+                                anchors.leftMargin: 9
+                                anchors.rightMargin: 9
+                                spacing: 8
+
+                                Text {
+                                    text: "󰖩"
+                                    color: wifiRow.isActive ? Colors.accent : Colors.textMuted
+                                    font.family: Colors.iconFont
+                                    font.pixelSize: 15
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                Column {
+                                    width: parent.width - 18 - 8 - 92
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 1
+
+                                    Text {
+                                        width: parent.width
+                                        text: wifiRow.modelData.ssid
+                                        color: Colors.text
+                                        font.family: Colors.fontUi
+                                        font.pixelSize: Colors.fontSizeSm
+                                        font.weight: wifiRow.isActive ? Font.Medium : Font.Normal
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        text: (wifiRow.modelData.secured ? "󰌾 Protegida" : "Abierta")
+                                            + " · " + wifiRow.modelData.signal + "%"
+                                        color: Colors.textSubtle
+                                        font.family: Colors.fontUi
+                                        font.pixelSize: Colors.fontSizeXs
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                Item { width: 1; height: 1 }
+
+                                Rectangle {
+                                    width: 86
+                                    height: 24
+                                    radius: Colors.radiusSm
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: wifiRow.isActive
+                                        ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.12)
+                                        : wifiActionMouse.containsMouse ? Colors.surface : Colors.overlay
+                                    border.width: 1
+                                    border.color: wifiRow.isActive ? Colors.accent
+                                        : Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.5)
+                                    opacity: 1
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: wifiRow.isActive ? "Conectada"
+                                            : wifiRow.isConnecting ? "Conectando…"
+                                            : "Conectar"
+                                        color: wifiRow.isActive ? Colors.accent : Colors.text
+                                        font.family: Colors.fontUi
+                                        font.pixelSize: Colors.fontSizeXs
+                                    }
+
+                                    MouseArea {
+                                        id: wifiActionMouse
+                                        anchors.fill: parent
+                                        enabled: !wifiRow.isActive && !wifiRow.isConnecting
+                                            && Svc.SystemControls.connectingWifi === ""
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (wifiRow.modelData.secured) {
+                                                controlRoot.pendingWifi = wifiRow.modelData.ssid
+                                                controlRoot.wifiPassword = ""
+                                            } else {
+                                                controlRoot.pendingWifi = ""
+                                                Svc.SystemControls.connectWifi(
+                                                    wifiRow.modelData.ssid, "")
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            HoverHandler { id: wifiRowMouse }
+                        }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 36
+                            visible: wifiRow.passwordOpen
+                            radius: Colors.radiusSm
+                            color: Colors.overlay
+                            border.width: 1
+                            border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.5)
+
+                            Row {
+                                anchors.fill: parent
+                                anchors.leftMargin: 8
+                                anchors.rightMargin: 5
+                                spacing: 6
+
+                                Item {
+                                    width: parent.width - 116
+                                    height: parent.height
+
+                                    TextInput {
+                                        id: wifiPasswordInput
+                                        anchors.fill: parent
+                                        text: controlRoot.wifiPassword
+                                        color: Colors.text
+                                        selectionColor: Colors.accent
+                                        selectedTextColor: Colors.bg
+                                        font.family: Colors.fontUi
+                                        font.pixelSize: Colors.fontSizeXs
+                                        echoMode: TextInput.Password
+                                        selectByMouse: true
+                                        clip: true
+                                        onTextChanged: controlRoot.wifiPassword = text
+                                        Keys.onReturnPressed: {
+                                            if (text.length > 0) {
+                                                Svc.SystemControls.connectWifi(
+                                                    wifiRow.modelData.ssid, text)
+                                                controlRoot.pendingWifi = ""
+                                                controlRoot.wifiPassword = ""
+                                            }
+                                        }
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: wifiPasswordInput.text.length === 0
+                                        text: "Contraseña de " + wifiRow.modelData.ssid
+                                        color: Colors.textSubtle
+                                        font.family: Colors.fontUi
+                                        font.pixelSize: Colors.fontSizeXs
+                                        elide: Text.ElideRight
+                                        width: parent.width
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 54
+                                    height: 24
+                                    radius: Colors.radiusSm
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: wifiPasswordInput.text.length > 0
+                                        ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.18)
+                                        : Colors.surface
+                                    border.width: 1
+                                    border.color: Colors.accent
+                                    opacity: wifiPasswordInput.text.length > 0 ? 1 : 0.4
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "Unir"
+                                        color: Colors.accent
+                                        font.family: Colors.fontUi
+                                        font.pixelSize: Colors.fontSizeXs
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        enabled: wifiPasswordInput.text.length > 0
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            Svc.SystemControls.connectWifi(
+                                                wifiRow.modelData.ssid,
+                                                wifiPasswordInput.text)
+                                            controlRoot.pendingWifi = ""
+                                            controlRoot.wifiPassword = ""
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "󰅖"
+                                    color: cancelWifiMouse.containsMouse
+                                        ? Colors.text : Colors.textSubtle
+                                    font.family: Colors.iconFont
+                                    font.pixelSize: 12
+
+                                    MouseArea {
+                                        id: cancelWifiMouse
+                                        anchors.fill: parent
+                                        anchors.margins: -5
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            controlRoot.pendingWifi = ""
+                                            controlRoot.wifiPassword = ""
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Component.onCompleted: {
+                            if (passwordOpen)
+                                wifiPasswordInput.forceActiveFocus()
+                        }
+                        onPasswordOpenChanged: {
+                            if (passwordOpen)
+                                wifiPasswordInput.forceActiveFocus()
+                        }
+                    }
                 }
             }
 
+            // Dispositivos Bluetooth
+            Column {
+                width: parent.width
+                spacing: 6
+
+                Item {
+                    width: parent.width
+                    height: 26
+
+                    Row {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 6
+
+                        Text {
+                            text: Svc.SystemControls.bluetoothEnabled ? "󰂯" : "󰂲"
+                            color: Svc.SystemControls.bluetoothEnabled
+                                ? Colors.accent : Colors.textMuted
+                            font.family: Colors.iconFont
+                            font.pixelSize: 13
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            text: "Dispositivos Bluetooth"
+                            color: Colors.textMuted
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeXs
+                            font.weight: Font.Medium
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            visible: Svc.SystemControls.bluetoothEnabled
+                                && Svc.SystemControls.bluetoothDevices.length > 0
+                            text: String(Svc.SystemControls.bluetoothDevices.length)
+                            color: Colors.textSubtle
+                            font.family: Colors.fontFamily
+                            font.pixelSize: Colors.fontSizeXs
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            text: controlRoot.bluetoothExpanded ? "󰅀" : "󰅂"
+                            color: Colors.textSubtle
+                            font.family: Colors.iconFont
+                            font.pixelSize: 11
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.rightMargin: 30
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: controlRoot.bluetoothExpanded
+                            = !controlRoot.bluetoothExpanded
+                    }
+
+                    Text {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 2
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "󰑐"
+                        color: bluetoothRefreshMouse.containsMouse
+                            ? Colors.accent : Colors.textSubtle
+                        font.family: Colors.iconFont
+                        font.pixelSize: 12
+
+                        MouseArea {
+                            id: bluetoothRefreshMouse
+                            anchors.fill: parent
+                            anchors.margins: -6
+                            enabled: Svc.SystemControls.bluetoothEnabled
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                controlRoot.bluetoothExpanded = true
+                                Svc.SystemControls.refreshBluetoothList()
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    width: parent.width
+                    visible: !Svc.SystemControls.bluetoothEnabled
+                    text: "Activa Bluetooth para ver los dispositivos."
+                    color: Colors.textSubtle
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                    wrapMode: Text.Wrap
+                }
+
+                Text {
+                    width: parent.width
+                    visible: controlRoot.bluetoothExpanded
+                        && Svc.SystemControls.bluetoothEnabled
+                        && Svc.SystemControls.bluetoothDevices.length === 0
+                    text: Svc.SystemControls.bluetoothError !== ""
+                        ? Svc.SystemControls.bluetoothError
+                        : Svc.SystemControls.bluetoothScanning
+                            ? "Buscando dispositivos…"
+                            : "No hay dispositivos Bluetooth."
+                    color: Svc.SystemControls.bluetoothError !== ""
+                        ? Colors.red : Colors.textSubtle
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                    wrapMode: Text.Wrap
+                }
+
+                ListView {
+                    id: bluetoothListView
+                    width: parent.width
+                    height: Math.min(148, Svc.SystemControls.bluetoothDevices.length * 40)
+                    visible: controlRoot.bluetoothExpanded
+                        && Svc.SystemControls.bluetoothDevices.length > 0
+                    clip: true
+                    spacing: 4
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: controlRoot.bluetoothExpanded
+                        ? Svc.SystemControls.bluetoothDevices : []
+
+                    delegate: Rectangle {
+                        id: bluetoothRow
+                        required property var modelData
+
+                        readonly property bool isConnecting:
+                            Svc.SystemControls.connectingBluetooth === modelData.mac
+
+                        width: bluetoothListView.width
+                        height: 36
+                        radius: Colors.radiusSm
+                        color: modelData.connected
+                            ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.14)
+                            : bluetoothRowMouse.hovered ? Colors.overlay : Colors.surface
+                        border.width: 1
+                        border.color: modelData.connected ? Colors.accent
+                            : Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.4)
+
+                        HoverHandler { id: bluetoothRowMouse }
+
+                        Row {
+                            anchors.fill: parent
+                            anchors.leftMargin: 9
+                            anchors.rightMargin: 7
+                            spacing: 8
+
+                            Text {
+                                text: "󰂯"
+                                color: modelData.connected ? Colors.accent : Colors.textMuted
+                                font.family: Colors.iconFont
+                                font.pixelSize: 15
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Column {
+                                width: parent.width - 18 - 8 - 86
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 0
+
+                                Text {
+                                    width: parent.width
+                                    text: modelData.name
+                                    color: Colors.text
+                                    font.family: Colors.fontUi
+                                    font.pixelSize: Colors.fontSizeXs
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    width: parent.width
+                                    text: modelData.mac
+                                    color: Colors.textSubtle
+                                    font.family: Colors.fontFamily
+                                    font.pixelSize: Math.max(8, Colors.fontSizeXs - 2)
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Rectangle {
+                                width: 80
+                                height: 24
+                                radius: Colors.radiusSm
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: modelData.connected
+                                    ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.16)
+                                    : Colors.overlay
+                                border.width: 1
+                                border.color: modelData.connected ? Colors.accent : Colors.border
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: bluetoothRow.isConnecting ? "…"
+                                        : modelData.connected ? "Desconectar" : "Conectar"
+                                    color: modelData.connected ? Colors.accent : Colors.text
+                                    font.family: Colors.fontUi
+                                    font.pixelSize: Colors.fontSizeXs
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    enabled: Svc.SystemControls.connectingBluetooth === ""
+                                        && !bluetoothRow.isConnecting
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Svc.SystemControls.toggleBluetoothDevice(
+                                        bluetoothRow.modelData)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Confirmación de acciones de sesión
+            Rectangle {
+                width: parent.width
+                height: 72
+                visible: controlRoot.pendingAction !== null
+                radius: Colors.radiusSm
+                color: Qt.rgba((controlRoot.pendingAction && controlRoot.pendingAction.danger
+                        ? Colors.red : Colors.yellow).r,
+                    (controlRoot.pendingAction && controlRoot.pendingAction.danger
+                        ? Colors.red : Colors.yellow).g,
+                    (controlRoot.pendingAction && controlRoot.pendingAction.danger
+                        ? Colors.red : Colors.yellow).b, 0.10)
+                border.width: 1
+                border.color: Qt.rgba((controlRoot.pendingAction && controlRoot.pendingAction.danger
+                        ? Colors.red : Colors.yellow).r,
+                    (controlRoot.pendingAction && controlRoot.pendingAction.danger
+                        ? Colors.red : Colors.yellow).g,
+                    (controlRoot.pendingAction && controlRoot.pendingAction.danger
+                        ? Colors.red : Colors.yellow).b, 0.45)
+
+                Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: 11
+                    anchors.rightMargin: 9
+                    spacing: 9
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: controlRoot.pendingAction
+                            ? controlRoot.pendingAction.icon : ""
+                        color: controlRoot.pendingAction && controlRoot.pendingAction.danger
+                            ? Colors.red : Colors.yellow
+                        font.family: Colors.iconFont
+                        font.pixelSize: 18
+                    }
+
+                    Column {
+                        width: parent.width - 18 - 9 - 122 - 9
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+
+                        Text {
+                            width: parent.width
+                            text: controlRoot.pendingAction
+                                ? controlRoot.pendingAction.title : ""
+                            color: Colors.text
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeSm
+                            font.weight: Font.Medium
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            width: parent.width
+                            text: controlRoot.pendingAction
+                                ? controlRoot.pendingAction.message : ""
+                            color: Colors.textMuted
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeXs
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    PopButton {
+                        width: 56
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "No"
+                        onClicked: controlRoot.pendingAction = null
+                    }
+
+                    PopButton {
+                        width: 66
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Sí"
+                        onClicked: {
+                            const action = controlRoot.pendingAction
+                            controlRoot.pendingAction = null
+                            if (action)
+                                root.runAction(action.command)
+                        }
+                    }
+                }
+            }
+
+            // Acciones de sesión
             Grid {
                 width: parent.width
                 columns: 2
@@ -814,33 +1616,72 @@ PanelWindow {
                     width: (parent.width - parent.spacing) / 2
                     icon: "󰌾"
                     text: "Bloquear"
-                    onClicked: root.runAction("hyprlock")
+                    onClicked: root.runAction(["hyprlock"])
                 }
 
                 PopButton {
                     width: (parent.width - parent.spacing) / 2
                     icon: "󰒲"
                     text: "Suspender"
-                    onClicked: root.runAction("systemctl suspend")
-                }
-
-                PopButton {
-                    width: (parent.width - parent.spacing) / 2
-                    icon: "󰒓"
-                    text: "Ajustes"
-                    onClicked: {
-                        Svc.Popover.close()
-                        Svc.UI.showSettings()
+                    onClicked: controlRoot.pendingAction = {
+                        icon: "󰒲",
+                        title: "¿Suspender el equipo?",
+                        message: "La sesión quedará en pausa hasta que vuelvas a usar el equipo.",
+                        command: ["systemctl", "suspend"],
+                        danger: false
                     }
                 }
 
                 PopButton {
                     width: (parent.width - parent.spacing) / 2
+                    icon: "󰜉"
+                    text: "Reiniciar"
+                    onClicked: controlRoot.pendingAction = {
+                        icon: "󰜉",
+                        title: "¿Reiniciar el equipo?",
+                        message: "Se cerrarán las aplicaciones abiertas.",
+                        command: ["systemctl", "reboot"],
+                        danger: true
+                    }
+                }
+
+                PopButton {
+                    width: (parent.width - parent.spacing) / 2
+                    icon: "󰐥"
+                    text: "Apagar"
+                    onClicked: controlRoot.pendingAction = {
+                        icon: "󰐥",
+                        title: "¿Apagar el equipo?",
+                        message: "Se cerrarán las aplicaciones abiertas.",
+                        command: ["systemctl", "poweroff"],
+                        danger: true
+                    }
+                }
+            }
+
+            Row {
+                width: parent.width
+                spacing: 8
+
+                PopButton {
+                    width: (parent.width - 8) / 2
                     icon: "󰀻"
                     text: "Launcher"
                     onClicked: {
                         Svc.Popover.close()
                         Svc.UI.showLauncher()
+                    }
+                }
+
+                PopButton {
+                    width: (parent.width - 8) / 2
+                    icon: "󰑐"
+                    text: "Actualizar"
+                    onClicked: {
+                        Svc.SystemControls.refresh()
+                        Svc.SystemControls.refreshDetails()
+                        Svc.Brightness.refresh()
+                        Svc.Toast.info("Centro de control actualizado")
                     }
                 }
             }
@@ -1066,7 +1907,7 @@ PanelWindow {
     }
 
     function runAction(command) {
-        actionProc.command = command
+        actionProc.command = Array.isArray(command) ? command : [String(command)]
         actionProc.running = true
         Svc.Popover.close()
     }
@@ -1074,6 +1915,10 @@ PanelWindow {
     Process {
         id: actionProc
         command: ["true"]
+        onExited: exitCode => {
+            if (exitCode !== 0)
+                Svc.Toast.error("No se pudo completar la acción del sistema.")
+        }
     }
 
     // ── Piezas ──────────────────────────────────────────────────
@@ -1102,30 +1947,37 @@ PanelWindow {
             spacing: 9
 
             Text {
+                width: 18
                 text: tile.icon
                 color: tile.active ? Colors.accent : Colors.textMuted
                 font.family: Colors.iconFont
                 font.pixelSize: 18
+                horizontalAlignment: Text.AlignHCenter
                 anchors.verticalCenter: parent.verticalCenter
             }
 
             Column {
+                width: parent.width - 18 - 9
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
 
                 Text {
+                    width: parent.width
                     text: tile.label
                     color: Colors.text
                     font.family: Colors.fontUi
                     font.pixelSize: Colors.fontSizeSm
                     font.weight: Font.Medium
+                    elide: Text.ElideRight
                 }
 
                 Text {
+                    width: parent.width
                     text: tile.detail
                     color: Colors.textMuted
                     font.family: Colors.fontUi
                     font.pixelSize: Colors.fontSizeXs
+                    elide: Text.ElideRight
                 }
             }
         }
@@ -1220,9 +2072,10 @@ PanelWindow {
 
         MouseArea {
             anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
+            enabled: bar.enabled
+            cursorShape: bar.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
             function setAt(x) { bar.moved(Math.max(0, Math.min(1, x / width))) }
-            onPressed: mouse => setAt(mouse.x)
+            onPressed: mouse => { if (enabled) setAt(mouse.x) }
             onPositionChanged: mouse => { if (pressed) setAt(mouse.x) }
         }
     }

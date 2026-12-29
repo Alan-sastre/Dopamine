@@ -27,7 +27,7 @@ Scope {
         case "clipboard":     return 400
         case "battery":       return 280
         case "vpn":           return 300
-        case "control":       return 400
+        case "control":       return 444
         default:              return 320
         }
     }
