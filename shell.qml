@@ -56,4 +56,7 @@ ShellRoot {
 
     // Avisos temporales de notificaciones
     NotificationPopup {}
+
+    // OSD de volumen y brillo
+    Osd {}
 }

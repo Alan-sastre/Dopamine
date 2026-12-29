@@ -17,3 +17,5 @@ singleton SystemControls 1.0 SystemControls.qml
 singleton Gpu 1.0 Gpu.qml
 singleton Processes 1.0 Processes.qml
 singleton Vpn 1.0 Vpn.qml
+singleton Brightness 1.0 Brightness.qml
+singleton Osd 1.0 Osd.qml
