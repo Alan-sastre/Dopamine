@@ -1069,6 +1069,7 @@ PanelWindow {
 
             function copy(id) {
                 Svc.Clipboard.copy(id)
+                Svc.Toast.success("Elemento copiado al portapapeles")
                 clipboardContent.copiedId = id
                 copiedTimer.restart()
             }
@@ -1186,7 +1187,10 @@ PanelWindow {
                                 anchors.margins: -6
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Svc.Clipboard.removeItem(clipRow.modelData.id)
+                                onClicked: {
+                                    Svc.Clipboard.removeItem(clipRow.modelData.id)
+                                    Svc.Toast.info("Elemento eliminado del portapapeles")
+                                }
                             }
                         }
                     }
@@ -1222,7 +1226,10 @@ PanelWindow {
                         anchors.margins: -4
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Svc.Clipboard.clear()
+                        onClicked: {
+                            Svc.Clipboard.clear()
+                            Svc.Toast.info("Historial del portapapeles vaciado")
+                        }
                     }
                 }
             }

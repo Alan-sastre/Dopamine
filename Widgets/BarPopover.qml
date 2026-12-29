@@ -657,7 +657,10 @@ PanelWindow {
                                 anchors.margins: -8
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Svc.Clipboard.removeItem(modelData.id)
+                                onClicked: {
+                                    Svc.Clipboard.removeItem(modelData.id)
+                                    Svc.Toast.info("Elemento eliminado del portapapeles")
+                                }
                             }
                         }
                     }
@@ -669,6 +672,7 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             Svc.Clipboard.copy(modelData.id)
+                            Svc.Toast.success("Elemento copiado al portapapeles")
                             clipRoot.copiedId = modelData.id
                             copiedTimer.restart()
                         }
@@ -676,7 +680,7 @@ PanelWindow {
                 }
             }
 
-            Row {
+            Item {
                 width: parent.width
                 height: 24
                 visible: Svc.Clipboard.count > 0
@@ -703,7 +707,10 @@ PanelWindow {
                         anchors.margins: -5
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Svc.Clipboard.clear()
+                        onClicked: {
+                            Svc.Clipboard.clear()
+                            Svc.Toast.info("Historial del portapapeles vaciado")
+                        }
                     }
                 }
             }

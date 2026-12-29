@@ -59,4 +59,8 @@ ShellRoot {
 
     // OSD de volumen y brillo
     Osd {}
+
+    // Tooltips de módulos de la barra y toasts de acciones
+    TooltipPopup {}
+    ToastPopup {}
 }

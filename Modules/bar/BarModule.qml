@@ -27,6 +27,85 @@ Item {
     implicitWidth: loader.item ? loader.item.implicitWidth : 0
     implicitHeight: loader.item ? loader.item.implicitHeight : Colors.barHeight
 
+    HoverHandler {
+        id: barHover
+
+        onHoveredChanged: {
+            if (hovered) {
+                tooltipDelay.restart()
+            } else {
+                tooltipDelay.stop()
+                Svc.Tooltip.hideIfOwner(root)
+            }
+        }
+    }
+
+    Timer {
+        id: tooltipDelay
+        interval: 420
+
+        onTriggered: {
+            if (!barHover.hovered || !root.visible)
+                return
+            const point = root.mapToItem(null, root.width / 2, 0)
+            const extent = Settings.barHeight
+                + (Settings.barStyle !== "integrated"
+                    ? Settings.effectiveBarMarginY * 2 : 0)
+            Svc.Tooltip.show(root._tooltipText(), root.screen, point.x, extent,
+                Settings.barPosition !== "bottom", root)
+        }
+    }
+
+    function dismissTooltip() {
+        tooltipDelay.stop()
+        Svc.Tooltip.hide()
+    }
+
+    function _tooltipText() {
+        switch (root.moduleId) {
+        case "launcher": return "Abrir lanzador"
+        case "workspaces": return "Cambiar de escritorio"
+        case "clock": return "Hora · " + Svc.Clock.timeShort
+        case "date": return Svc.Clock.dateShort
+        case "time": return Svc.Clock.timeShort
+        case "cpu": return "CPU · " + Math.round(Svc.SystemInfo.cpuUsage) + "%"
+        case "gpu": return Svc.Gpu.available
+            ? "GPU · " + Math.round(Svc.Gpu.usage) + "%" : "GPU · No disponible"
+        case "ram": return "RAM · " + Math.round(Svc.SystemInfo.memUsage) + "%"
+        case "vpn": return Svc.Vpn.connected
+            ? "VPN · " + (Svc.Vpn.vpnName || "Conectada") : "VPN · Sin conexión"
+        case "battery": return Svc.SystemInfo.hasBattery
+            ? "Batería · " + Math.round(Svc.SystemInfo.batteryPercent) + "%"
+            : "Batería"
+        case "volume": return Svc.Audio.muted
+            ? "Volumen · Silenciado" : "Volumen · " + Svc.Audio.volume + "%"
+        case "media": return Svc.Media.available
+            ? (Svc.Media.playing ? "Reproduciendo · " : "Pausado · ") + Svc.Media.title
+            : "Reproductor"
+        case "github": return Svc.Github.available
+            ? "GitHub · " + Svc.Github.totalLabel : "GitHub"
+        case "clipboard": return "Portapapeles · " + Svc.Clipboard.count
+            + (Svc.Clipboard.count === 1 ? " elemento" : " elementos")
+        case "notifications": return Svc.Notifications.dnd
+            ? "Notificaciones · No molestar"
+            : (Svc.Notifications.count > 0
+                ? "Notificaciones · " + Svc.Notifications.count + " pendientes"
+                : "Notificaciones")
+        case "control": return "Centro de control"
+        case "tray": return "Bandeja del sistema"
+        case "notes": {
+            const pending = Svc.Notes.pendingCount
+            return "Notas · " + (pending > 0
+                ? pending + (pending === 1 ? " pendiente" : " pendientes")
+                : "Sin pendientes")
+        }
+        case "pomodoro": return "Pomodoro · " + Svc.Pomodoro.label
+            + (Svc.Pomodoro.running ? " · " + Svc.Pomodoro.timeText : "")
+        case "settings": return "Ajustes de Dopamine"
+        default: return root.moduleId
+        }
+    }
+
     Loader {
         id: loader
         sourceComponent: root._component()
@@ -62,6 +141,7 @@ Item {
     // así que el centro del chip en coordenadas de ventana es su X en pantalla.
     function openPopover(kind) {
         if (kind === "notifications") Svc.Notifications.clearPopups()
+        root.dismissTooltip()
         Svc.UI.closeAll()
         const point = root.mapToItem(null, root.width / 2, 0)
         const barExtent = Settings.barHeight
@@ -71,6 +151,7 @@ Item {
     }
 
     function openIslandAnchored(kind) {
+        root.dismissTooltip()
         const point = root.mapToItem(null, root.width / 2, 0)
         Svc.UI.openIsland(kind, point.x)
     }
@@ -87,6 +168,7 @@ Item {
     }
 
     function focusWorkspace(id) {
+        root.dismissTooltip()
         if (Hyprland.usingLua)
             Hyprland.dispatch(`hl.dsp.focus({ workspace = "${id}" })`)
         else
@@ -598,11 +680,13 @@ Item {
 
             Text {
                 anchors.centerIn: parent
-                text: "󰂚"
+                text: Svc.Notifications.dnd ? "󰂛" : "󰂚"
                 font.family: Colors.iconFont
                 font.pixelSize: Colors.iconSize
                 color: Svc.Notifications.dnd ? Colors.yellow
                     : Svc.Notifications.count > 0 ? Colors.text : Colors.textMuted
+
+                Behavior on color { ColorAnimation { duration: Colors.animFast } }
             }
 
             Rectangle {

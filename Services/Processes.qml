@@ -64,6 +64,7 @@ Scope {
                 || value === Qt.application.pid
                 ? "Ese proceso está protegido y no se puede finalizar."
                 : "Solo puedes finalizar procesos de tu usuario."
+            Toast.error(root.actionMessage)
             return
         }
         root.pendingPid = Math.round(value)
@@ -123,8 +124,10 @@ Scope {
                 root.actionMessage = root.pendingSignal === "-KILL"
                     ? "Forzado el cierre de " + target + "."
                     : "Finalizado " + target + "."
+                Toast.success(root.actionMessage)
             } else {
                 root.actionMessage = "No se pudo finalizar " + target + "."
+                Toast.error(root.actionMessage)
             }
             root.pendingPid = 0
             root.pendingName = ""
