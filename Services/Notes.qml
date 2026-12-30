@@ -40,7 +40,7 @@ Singleton {
     }
 
     function add(text) {
-        root.run(["add", text])
+        root.run(["add"], text)
     }
 
     function toggle(id) {
@@ -67,8 +67,8 @@ Singleton {
         root.run(["empty-trash"])
     }
 
-    function run(args) {
-        actions.run(args)
+    function run(args, input) {
+        actions.run(args, input)
     }
 
     readonly property FileView store: FileView {

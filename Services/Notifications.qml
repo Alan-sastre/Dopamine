@@ -76,8 +76,8 @@ Scope {
         store.reload()
     }
 
-    function runAction(args) {
-        actions.run(args)
+    function runAction(args, input) {
+        actions.run(args, input)
     }
 
     // Nombre visible de la app; las que no se identifican comparten uno genérico.
@@ -217,7 +217,7 @@ Scope {
         }
         root.history = [record].concat(root.history.filter(item =>
             String(item.id) !== record.id)).slice(0, 60)
-        root.runAction(["add", JSON.stringify(record)])
+        root.runAction(["add"], JSON.stringify(record))
     }
 
     FileView {

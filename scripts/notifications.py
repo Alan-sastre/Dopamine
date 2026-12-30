@@ -7,7 +7,7 @@ bloqueo para que varias notificaciones seguidas no se pisen entre sí.
 
 Uso:
     notifications.py list
-    notifications.py add '<json>'
+    notifications.py add            # lee el JSON de la entrada estándar
     notifications.py clear-history
     notifications.py mute <app>
     notifications.py unmute <app>
@@ -127,7 +127,7 @@ def main() -> None:
     arg = sys.argv[2] if len(sys.argv) > 2 else ""
 
     if command == "add":
-        add(arg)
+        add(sys.stdin.buffer.read().decode("utf-8", "replace"))
     elif command == "clear-history":
         clear_history()
     elif command == "mute":

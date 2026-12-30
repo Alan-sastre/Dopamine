@@ -3,6 +3,7 @@
 
 El estado vive en $XDG_STATE_HOME/dopamine/notes.json. Borrar una nota la
 mueve a la papelera; solo `purge` y `empty-trash` la eliminan de verdad.
+`add` lee el texto de la entrada estándar.
 """
 from __future__ import annotations
 
@@ -117,7 +118,7 @@ def main() -> None:
         json.dump(load(), sys.stdout, ensure_ascii=False, separators=(",", ":"))
         sys.stdout.write("\n")
     elif command == "add":
-        add(sys.argv[2] if len(sys.argv) > 2 else "")
+        add(sys.stdin.buffer.read().decode("utf-8", "replace"))
     elif command == "toggle":
         toggle(ident)
     elif command == "remove":
