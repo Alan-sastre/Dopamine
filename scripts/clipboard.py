@@ -3,7 +3,8 @@
 
 Se apoya en wl-paste/wl-copy. El historial vive en
 $XDG_STATE_HOME/dopamine/clipboard como un índice JSON y un archivo por
-entrada. Las ofertas marcadas por gestores de contraseñas se ignoran.
+entrada: textos e imágenes. Las ofertas marcadas por gestores de contraseñas
+se ignoran.
 
 Uso:
     clipboard.py add            # llamar desde `wl-paste --watch`
@@ -21,6 +22,7 @@ import json
 import os
 import re
 import signal
+import struct
 import subprocess
 import sys
 import time
@@ -29,6 +31,10 @@ from pathlib import Path
 
 MAX_ITEMS = 40
 MAX_BYTES = 200_000
+MAX_IMAGES = 15
+MAX_IMAGE_BYTES = 10_000_000
+# En orden de preferencia: PNG no pierde calidad.
+IMAGE_TYPES = ("image/png", "image/jpeg", "image/webp", "image/gif")
 ID_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -87,24 +93,94 @@ def preview_of(text: str) -> str:
     return line[:90] or "(vacío)"
 
 
-def wl(*args: str, input_bytes: bytes | None = None) -> bytes:
-    return subprocess.run(
-        list(args), input=input_bytes, capture_output=True, check=False
-    ).stdout
+def paste(*args: str, limit: int) -> bytes:
+    """Lee el portapapeles; vacío si supera el límite."""
+    with subprocess.Popen(["wl-paste", *args], stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL) as process:
+        data = process.stdout.read(limit + 1)
+        if len(data) > limit:
+            process.kill()
+            return b""
+    return data
+
+
+def image_info(data: bytes) -> tuple[str, int, int] | None:
+    """Tipo y medidas según el contenido, no según lo que diga la app."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
+        return "image/png", *struct.unpack(">II", data[16:24])
+    if data[:6] in (b"GIF87a", b"GIF89a") and len(data) >= 10:
+        return "image/gif", *struct.unpack("<HH", data[6:10])
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP" and len(data) >= 30:
+        if data[12:16] == b"VP8X":
+            return ("image/webp", int.from_bytes(data[24:27], "little") + 1,
+                    int.from_bytes(data[27:30], "little") + 1)
+        if data[12:16] == b"VP8L":
+            bits = int.from_bytes(data[21:25], "little")
+            return "image/webp", (bits & 0x3FFF) + 1, (bits >> 14 & 0x3FFF) + 1
+        width, height = struct.unpack("<HH", data[26:30])
+        return "image/webp", width & 0x3FFF, height & 0x3FFF
+    if data[:3] == b"\xff\xd8\xff":
+        # Las medidas están en el primer segmento SOF.
+        at = 2
+        while at + 9 <= len(data) and data[at] == 0xFF:
+            marker = data[at + 1]
+            if marker == 0xFF:
+                at += 1
+                continue
+            if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                height, width = struct.unpack(">HH", data[at + 5:at + 9])
+                return "image/jpeg", width, height
+            at += 2 + int.from_bytes(data[at + 2:at + 4], "big")
+    return None
+
+
+def read_text() -> tuple[bytes, dict] | None:
+    raw = paste("--no-newline", limit=MAX_BYTES)
+    if not raw.strip():
+        return None
+    text = raw.decode("utf-8", "replace")
+    return text.encode("utf-8"), {"preview": preview_of(text)}
+
+
+def read_image(kind: str) -> tuple[bytes, dict] | None:
+    data = paste("--type", kind, limit=MAX_IMAGE_BYTES)
+    info = image_info(data)
+    if info is None:
+        return None
+    mime, width, height = info
+    return data, {"preview": f"Imagen · {width} × {height}",
+                  "type": mime, "size": len(data)}
+
+
+def trim(items: list[dict]) -> list[dict]:
+    """Aplica los dos límites: entradas en total e imágenes."""
+    kept, images = [], 0
+    for item in items:
+        images += "type" in item
+        if "type" not in item or images <= MAX_IMAGES:
+            kept.append(item)
+    return kept[:MAX_ITEMS]
 
 
 def add() -> None:
-    types = wl("wl-paste", "--list-types").decode("utf-8", "replace")
+    types = paste("--list-types", limit=MAX_BYTES).decode("utf-8", "replace")
     if "x-kde-passwordManagerHint" in types:
         return
-    if not any(kind in types for kind in ("text/plain", "UTF8_STRING", "text/html")):
+    image = next((kind for kind in IMAGE_TYPES if kind in types.splitlines()), None)
+    # Una hoja de cálculo ofrece texto e imagen: gana el texto. Un navegador
+    # acompaña la imagen solo de HTML: gana la imagen.
+    if "text/plain" in types or "UTF8_STRING" in types:
+        entry = read_text()
+    elif image:
+        entry = read_image(image)
+    elif "text/html" in types:
+        entry = read_text()
+    else:
         return
-
-    raw = wl("wl-paste", "--no-newline")
-    if not raw or len(raw) > MAX_BYTES or not raw.strip():
+    if entry is None:
         return
-    text = raw.decode("utf-8", "replace")
-    ident = hashlib.sha1(text.encode("utf-8")).hexdigest()
+    data, details = entry
+    ident = hashlib.sha1(data).hexdigest()
 
     with write_lock():
         items = load_index()
@@ -115,13 +191,13 @@ def add() -> None:
 
         directory = ensure_dir()
         payload_path = directory / ident
-        payload_path.write_text(text, "utf-8")
+        payload_path.write_bytes(data)
         try:
             os.chmod(payload_path, 0o600)
         except OSError:
             pass
-        items.insert(0, {"id": ident, "preview": preview_of(text), "time": int(time.time())})
-        items = items[:MAX_ITEMS]
+        items.insert(0, {"id": ident, **details, "time": int(time.time())})
+        items = trim(items)
         save_index(items)
         prune(items)
 
@@ -156,8 +232,13 @@ def cmd_copy(ident: str) -> None:
     path = payload(ident)
     if not path.is_file():
         return
-    text = path.read_text("utf-8")
-    wl("wl-copy", input_bytes=text.encode("utf-8"))
+    kind = next((item.get("type") for item in load_index()
+                 if item["id"] == ident), None)
+    # wl-copy sigue vivo en segundo plano: no debe heredar nuestra salida.
+    with open(path, "rb") as content:
+        subprocess.run(["wl-copy", *(["--type", kind] if kind in IMAGE_TYPES else [])],
+                       stdin=content, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, check=False)
     with write_lock():
         items = load_index()
         for item in items:

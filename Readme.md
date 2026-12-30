@@ -17,6 +17,7 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - System indicators: CPU, RAM and battery (UPower)
 - Application launcher with **fuzzy search**, keyboard navigation and empty state
 - Launcher sections for **files** (needs `fd`), **clipboard history** and **emojis** (uses the GTK 4 list): Tab, or `/`, `;` and `:`
+- **Images in the clipboard history**, with thumbnails: the last 15, up to 10 MB each. They are stored unencrypted in your state folder, readable only by you
 - **Night light** (needs `hyprsunset`) with adjustable warmth and optional schedule
 - Optional **screen off when idle** (off by default) and a **keep awake** switch
 - **One home panel** behind the clock: calendar, quick toggles, volume, player, summary and session actions
@@ -50,7 +51,7 @@ Dopamine is a personal beta. The following work is deliberately left for later; 
 - **Notifications:** a native Quickshell notification server or full SwayNC history, actions and per-app rules.
 - **Control center:** network and Bluetooth device lists, connect/disconnect, VPN, brightness and confirmation before suspending.
 - **Tray and launcher:** tray icons in the bar with attention state and icon fallback; file/window/web search, history and frequency ranking in the launcher.
-- **Clipboard and Pomodoro:** clipboard images, favourites and search; Pomodoro statistics, sounds, task linking, automatic DND and notification actions.
+- **Clipboard and Pomodoro:** clipboard favourites; Pomodoro statistics, sounds, task linking, automatic DND and notification actions.
 - **Accessibility and i18n:** Qt translations and a complete English UI, keyboard navigation with visible focus rings, screen-reader labels and high-contrast mode.
 - **Session and system:** systemd user service or installer with restart, suspend/lock/monitor-hotplug handling, OSD for volume and brightness, media keys and idle inhibition while a Pomodoro runs.
 - **`dopamine doctor`:** checks dependencies, Quickshell/Hyprland/Qt versions, blur rules, autostart and configuration.
@@ -391,6 +392,7 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 - Indicadores de sistema: CPU, RAM y batería (UPower)
 - Launcher de aplicaciones con **búsqueda difusa**, navegación por teclado y estado vacío
 - Secciones del launcher para **archivos** (necesita `fd`), **historial del portapapeles** y **emojis** (usa la lista de GTK 4): Tab, o `/`, `;` y `:`
+- **Imágenes en el historial del portapapeles**, con miniatura: las 15 últimas, de hasta 10 MB cada una. Se guardan sin cifrar en tu carpeta de estado y solo tu usuario puede leerlas
 - **Luz nocturna** (necesita `hyprsunset`) con calidez regulable y horario opcional
 - **Apagado de pantalla sin uso** opcional (desactivado de fábrica) e interruptor de **mantener despierto**
 - **Un solo panel de inicio** al pulsar la hora: calendario, interruptores, volumen, reproductor, resumen y acciones de sesión
@@ -420,7 +422,7 @@ Dopamine sigue siendo una beta personal. Esto queda apuntado para después; toda
 - **Notificaciones:** servidor nativo de Quickshell o historial, acciones y reglas por aplicación de SwayNC.
 - **Centro de control:** listas de redes y dispositivos Bluetooth, conectar/desconectar, VPN, brillo y confirmación antes de suspender.
 - **Bandeja y launcher:** iconos de bandeja en la barra con estado de atención y fallback de iconos; búsqueda de archivos/ventanas/web, historial y frecuencia en el launcher.
-- **Portapapeles y Pomodoro:** imágenes, favoritos y búsqueda en el portapapeles; estadísticas, sonidos, vínculo con tareas, DND automático y acciones en el Pomodoro.
+- **Portapapeles y Pomodoro:** favoritos en el portapapeles; estadísticas, sonidos, vínculo con tareas, DND automático y acciones en el Pomodoro.
 - **Accesibilidad e i18n:** traducciones Qt e interfaz completa en inglés, navegación por teclado con foco visible, etiquetas para lectores de pantalla y modo de alto contraste.
 - **Sesión y sistema:** servicio de usuario systemd o instalador con reinicio, manejo de suspensión/bloqueo/hotplug de monitores, OSD de volumen y brillo, teclas multimedia e inhibición de idle mientras corre un Pomodoro.
 - **`dopamine doctor`:** comprueba dependencias, versiones de Quickshell/Hyprland/Qt, reglas de blur, autostart y configuración.

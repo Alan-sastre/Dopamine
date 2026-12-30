@@ -48,6 +48,25 @@ Singleton {
         actions.run(args)
     }
 
+    function isImage(item) {
+        return (item.type ?? "").startsWith("image/")
+    }
+
+    // Archivo de la imagen, o vacío si la entrada es texto.
+    function imageOf(item) {
+        return root.isImage(item)
+            ? "file://" + root.indexPath.replace("index.json", item.id) : ""
+    }
+
+    // "PNG · 340 kB"; vacío en los textos.
+    function detailOf(item) {
+        if (!root.isImage(item))
+            return ""
+        const size = item.size < 1e6 ? Math.max(1, Math.round(item.size / 1000)) + " kB"
+            : (item.size / 1e6).toFixed(1).replace(".", ",") + " MB"
+        return item.type.slice(6).toUpperCase() + " · " + size
+    }
+
     // "hace 5 min", "ayer", "12 nov"…
     function ago(epoch) {
         const diff = Math.floor(Date.now() / 1000) - epoch

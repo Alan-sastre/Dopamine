@@ -8,12 +8,16 @@ Column {
     id: root
 
     readonly property var entries: Svc.Clipboard.items.slice(0, 6)
+    // Con alguna miniatura, todos los iconos ocupan su ancho y los textos
+    // quedan alineados.
+    readonly property bool pictured: entries.some(item => Svc.Clipboard.isImage(item))
     property string copiedId: ""
 
-    function copy(id) {
-        Svc.Clipboard.copy(id)
-        Svc.Toast.success("Elemento copiado al portapapeles")
-        root.copiedId = id
+    function copy(item) {
+        Svc.Clipboard.copy(item.id)
+        Svc.Toast.success(Svc.Clipboard.isImage(item) ? "Imagen copiada al portapapeles"
+            : "Elemento copiado al portapapeles")
+        root.copiedId = item.id
         copiedTimer.restart()
     }
 
@@ -46,17 +50,27 @@ Column {
                 required property var modelData
                 required property int index
                 readonly property bool copied: root.copiedId === modelData.id
+                readonly property bool image: Svc.Clipboard.isImage(modelData)
 
-                implicitHeight: 54
+                implicitHeight: image ? 60 : 54
                 first: index === 0
                 last: index === root.entries.length - 1
                 selected: copied
                 accessibleName: "Copiar " + modelData.preview
-                onClicked: root.copy(modelData.id)
+                onClicked: root.copy(modelData)
+
+                Thumbnail {
+                    id: thumbnail
+                    visible: row.image
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: Svc.Clipboard.imageOf(row.modelData)
+                }
 
                 Text {
                     id: glyph
-                    width: 20
+                    visible: !row.image
+                    width: root.pictured ? thumbnail.width : 20
+                    horizontalAlignment: Text.AlignHCenter
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.copied ? "󰄬" : "󰅍"
                     color: row.softInk
@@ -66,7 +80,7 @@ Column {
 
                 Column {
                     anchors.left: glyph.right
-                    anchors.leftMargin: 10
+                    anchors.leftMargin: 12
                     anchors.right: remove.left
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
@@ -85,7 +99,10 @@ Column {
 
                     Text {
                         width: parent.width
-                        text: row.copied ? "Copiado" : Svc.Clipboard.ago(row.modelData.time)
+                        text: row.copied ? (row.image ? "Copiada" : "Copiado")
+                            : [Svc.Clipboard.ago(row.modelData.time),
+                                Svc.Clipboard.detailOf(row.modelData)].filter(Boolean).join(" · ")
+                        elide: Text.ElideRight
                         color: row.softInk
                         font.family: Colors.fontUi
                         font.pixelSize: Colors.fontSizeXs

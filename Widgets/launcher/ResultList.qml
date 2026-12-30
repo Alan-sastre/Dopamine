@@ -1,14 +1,19 @@
 import QtQuick
 import "../../Config"
+import "../controls"
 
 // Lista de resultados de una sección del lanzador. El teclado lo lleva el
 // buscador, que llama a `move`; la selección sigue también al ratón.
 ListView {
     id: root
 
-    // Cada fila: { icon, title, detail, aside }.
+    // Cada fila: { icon, title, detail, aside } y, opcional, `image`: la ruta
+    // de una miniatura que sustituye al icono.
     property var rows: []
     property int cursor: 0
+    // Con alguna miniatura, todos los iconos ocupan su ancho y los textos
+    // quedan alineados.
+    readonly property bool pictured: rows.some(row => (row.image ?? "") !== "")
     signal chosen(int index)
 
     readonly property PointerGuard guard: PointerGuard {}
@@ -37,9 +42,10 @@ ListView {
         readonly property color ink: selected
             ? Colors.inkOn(Colors.accent) : Colors.textStrong
         readonly property color softInk: selected ? ink : Colors.textOnCard
+        readonly property bool pictured: (modelData.image ?? "") !== ""
 
         width: root.width
-        height: Math.max(48, labels.implicitHeight + 14)
+        height: Math.max(pictured ? 56 : 48, labels.implicitHeight + 14)
         radius: selected ? Colors.shapeActive : Colors.shapeCard
         color: selected ? Colors.accent : "transparent"
 
@@ -50,10 +56,19 @@ ListView {
 
         Behavior on color { ColorAnimation { duration: Colors.animFast } }
 
+        Thumbnail {
+            id: thumbnail
+            visible: entry.pictured
+            x: 14
+            anchors.verticalCenter: parent.verticalCenter
+            source: entry.modelData.image ?? ""
+        }
+
         Text {
             id: glyph
+            visible: !entry.pictured
             x: 14
-            width: 24
+            width: root.pictured ? thumbnail.width : 24
             anchors.verticalCenter: parent.verticalCenter
             horizontalAlignment: Text.AlignHCenter
             text: entry.modelData.icon
