@@ -8,7 +8,7 @@ Column {
     id: root
 
     width: parent ? parent.width : 0
-    spacing: 22
+    spacing: 3
 
     property string status: ""
 
@@ -16,21 +16,17 @@ Column {
 
     Rectangle {
         width: root.width
-        height: 150
-        radius: Colors.radius
-        color: Colors.bg
-        border.width: 1
-        border.color: Colors.border
-        clip: true
+        height: 158
+        radius: Colors.shapeCard
+        color: Colors.card
 
         Rectangle {
             anchors.centerIn: parent
-            width: root.width - 36
-            height: 120
-            radius: Math.max(6, Colors.radiusSm)
+            width: root.width - 32
+            height: 126
+            radius: Colors.shapeActive
+            clip: true
             color: Qt.rgba(0.04, 0.05, 0.07, Math.max(0.35, Settings.terminalOpacity))
-            border.width: 1
-            border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.55)
 
             Column {
                 anchors {
@@ -82,7 +78,6 @@ Column {
     SectionTitle { text: "Aplicación" }
 
     SettingRow {
-        width: root.width
         title: "Emulador"
         description: "Se usa al abrir la terminal desde Dopamine."
 
@@ -99,7 +94,6 @@ Column {
     }
 
     SettingRow {
-        width: root.width
         title: "Fuente"
         description: "Tipografía de la terminal."
 
@@ -117,7 +111,6 @@ Column {
     }
 
     SettingRow {
-        width: root.width
         title: "Tamaño de letra"
         description: "Tamaño base en píxeles."
 
@@ -127,14 +120,13 @@ Column {
             from: 9
             to: 20
             step: 1
-            value: Settings.terminalFontSize
+            current: Settings.terminalFontSize
             suffix: " px"
-            onMoved: value => Settings.terminalFontSize = Math.round(value)
+            onChanged: value => Settings.terminalFontSize = Math.round(value)
         }
     }
 
     SettingRow {
-        width: root.width
         title: "Opacidad del fondo"
         description: "Transparencia de la ventana de Ghostty."
 
@@ -145,13 +137,12 @@ Column {
             to: 1
             step: 0.05
             decimals: 2
-            value: Settings.terminalOpacity
-            onMoved: value => Settings.terminalOpacity = value
+            current: Settings.terminalOpacity
+            onChanged: value => Settings.terminalOpacity = value
         }
     }
 
     SettingRow {
-        width: root.width
         title: "Relleno interior"
         description: "Espacio entre el texto y el borde."
 
@@ -161,9 +152,9 @@ Column {
             from: 0
             to: 28
             step: 1
-            value: Settings.terminalPadding
+            current: Settings.terminalPadding
             suffix: " px"
-            onMoved: value => Settings.terminalPadding = Math.round(value)
+            onChanged: value => Settings.terminalPadding = Math.round(value)
         }
     }
 
@@ -173,7 +164,7 @@ Column {
         width: root.width
         spacing: 8
 
-        ActionButton {
+        ExpressiveButton {
             text: "Aplicar a Ghostty"
             icon: "󰄬"
             onClicked: {
@@ -186,7 +177,7 @@ Column {
             }
         }
 
-        ActionButton {
+        ExpressiveButton {
             text: "Abrir terminal"
             icon: "󰆍"
             onClicked: {
@@ -196,26 +187,13 @@ Column {
         }
     }
 
-    Text {
-        width: root.width
+    SettingsNote {
         text: root.status !== "" ? root.status
             : "Se escribe un archivo gestionado en ~/.config/dopamine/terminal/ y se añade un include a ~/.config/ghostty/config. El resto de tu configuración no se toca. Los cambios se ven en terminales nuevas."
-        color: root.status !== "" ? Colors.green : Colors.textSubtle
-        font.family: Colors.fontUi
-        font.pixelSize: Colors.fontSizeXs
-        wrapMode: Text.WordWrap
-        lineHeight: 1.3
+        color: root.status === "" ? Colors.textOnCard : Colors.textStrong
     }
 
-    Text {
-        width: root.width
-        text: "Alacritty y otros emuladores no se modifican automáticamente; puedes usar los mismos valores (fuente, tamaño, opacidad y relleno) en su configuración."
-        color: Colors.textMuted
-        font.family: Colors.fontUi
-        font.pixelSize: Colors.fontSizeXs
-        wrapMode: Text.WordWrap
-        lineHeight: 1.3
-    }
+    SettingsNote { text: "Alacritty y otros emuladores no se modifican automáticamente; puedes usar los mismos valores (fuente, tamaño, opacidad y relleno) en su configuración." }
 
     Process {
         id: applyProc

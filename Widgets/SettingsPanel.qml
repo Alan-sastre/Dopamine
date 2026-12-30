@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import "../Config"
 import "../Services" as Svc
+import "controls"
 
 // Panel de personalización — overlay a pantalla completa sobre el monitor
 // enfocado. Se abre desde el engranaje de la barra o por IPC.
@@ -26,7 +26,7 @@ PanelWindow {
         { id: "appearance", label: "Apariencia", icon: "󰏘" },
         { id: "bar",        label: "Barra",      icon: "󰍜" },
         { id: "modules",    label: "Módulos",    icon: "󰕰" },
-        { id: "island",     label: "Isla",       icon: "󰕰" },
+        { id: "island",     label: "Isla",       icon: "󰋜" },
         { id: "launcher",   label: "Launcher",   icon: "󰀻" },
         { id: "terminal",   label: "Terminal",   icon: "󰆍" },
         { id: "advanced",   label: "Avanzado",   icon: "󰒓" }
@@ -176,7 +176,6 @@ PanelWindow {
 
     function openSearchResult(entry) {
         Svc.UI.settingsPage = entry.page
-        root.searchQuery = ""
         searchField.text = ""
         focusScope.forceActiveFocus()
     }
@@ -199,8 +198,8 @@ PanelWindow {
 
     onVisibleChanged: {
         if (root.visible) {
-            root.searchQuery = ""
             searchField.text = ""
+            openAnimation.restart()
             focusScope.forceActiveFocus()
         }
     }
@@ -213,7 +212,6 @@ PanelWindow {
 
         Keys.onEscapePressed: {
             if (root.searchQuery.length > 0) {
-                root.searchQuery = ""
                 searchField.text = ""
                 focusScope.forceActiveFocus()
             } else {
@@ -224,7 +222,7 @@ PanelWindow {
         Keys.onPressed: event => {
             const plain = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) === 0
             if (event.key === Qt.Key_Slash && plain) {
-                searchField.forceActiveFocus()
+                searchField.focusInput()
                 event.accepted = true
             }
         }
@@ -249,416 +247,267 @@ PanelWindow {
         height: Math.min(800, parent.height - 72)
 
         anchors.centerIn: parent
-        radius:       Colors.radiusLg
-        color:        Colors.panelSurface
-        border.width: 1
-        border.color: Colors.border
-        clip:         true
+        radius: Colors.shapeSheet
+        color: Qt.rgba(Colors.bgAlt.r, Colors.bgAlt.g, Colors.bgAlt.b,
+            Math.max(0.3, Math.min(1, Settings.panelOpacity)))
+        clip: true
+
+        Keys.onEscapePressed: Svc.UI.closeSettings()
+
+        ParallelAnimation {
+            id: openAnimation
+            NumberAnimation {
+                target: panel; property: "opacity"
+                from: 0; to: 1; duration: Colors.animFast
+            }
+            NumberAnimation {
+                target: panel; property: "scale"
+                from: 0.96; to: 1; duration: Colors.animShape
+                easing.type: Easing.OutBack; easing.overshoot: Colors.overshoot
+            }
+        }
 
         // Absorber clicks dentro del panel
         MouseArea { anchors.fill: parent }
 
-        Row {
-            anchors.fill: parent
-            spacing: 0
+        // ── Barra lateral ────────────────────────────────────────
+        Item {
+            id: sidebar
+            width: 248
+            height: parent.height
 
-            // ── Barra lateral ────────────────────────────────────
-            Rectangle {
-                id: sidebar
-                width:  248
-                height: parent.height
-                color:  Colors.bgAlt
+            Column {
+                id: nav
+                x: 20
+                y: 24
+                width: parent.width - 28
+                spacing: 4
 
-                Column {
-                    id: nav
-                    anchors {
-                        top:   parent.top
-                        left:  parent.left
-                        right: parent.right
-                        margins: 24
+                Text {
+                    leftPadding: 6
+                    text: "Dopamine"
+                    color: Colors.textStrong
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXxl
+                    font.weight: Font.Bold
+                }
+
+                Text {
+                    leftPadding: 6
+                    bottomPadding: 14
+                    text: "Versión " + Settings.version
+                    color: Colors.textOnCard
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                }
+
+                TextBox {
+                    id: searchField
+                    width: parent.width
+                    implicitHeight: 44
+                    icon: "󰍉"
+                    placeholder: "Buscar ajustes…"
+                    onTextChanged: root.searchQuery = text
+                    onAccepted: if (root.searchResults.length > 0)
+                        root.openSearchResult(root.searchResults[0])
+                    onEscaped: {
+                        text = ""
+                        focusScope.forceActiveFocus()
                     }
-                    spacing: 7
+                }
 
-                    Row {
-                        width:  parent.width
-                        height: 26
-                        spacing: 9
+                Item { width: 1; height: 8 }
 
-                        Rectangle {
-                            width:  8
-                            height: 8
-                            radius: 4
-                            color:  Colors.accent
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
+                Repeater {
+                    model: root.searchQuery.length === 0 ? root.tabs : []
 
-                        Text {
-                            text:           "DOPAMINE"
-                            color:          Colors.text
-                            font.family:    Colors.fontUi
-                            font.pixelSize: Colors.fontSizeMd
-                            font.weight:    Font.Bold
-                            font.letterSpacing: 1.6
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
+                    delegate: Rectangle {
+                        id: tab
+                        required property var modelData
+                        readonly property bool active: root.page === modelData.id
+                        readonly property color ink: active
+                            ? Colors.inkOn(Colors.accent) : Colors.textStrong
 
-                    Text {
-                        text:           "Personalización"
-                        color:          Colors.textMuted
-                        font.family:    Colors.fontUi
-                        font.pixelSize: Colors.fontSizeXs
-                    }
-
-                    Text {
-                        text:           "v" + Settings.version
-                        color:          Colors.textSubtle
-                        font.family:    Colors.fontFamily
-                        font.pixelSize: Colors.fontSizeXs
-                    }
-
-                    Item { width: 1; height: 12 }
-
-                    Rectangle {
                         width: nav.width
-                        height: 38
-                        radius: Colors.radiusSm
-                        color: searchField.activeFocus ? Colors.surface : Colors.overlay
-                        border.width: 1
-                        border.color: searchField.activeFocus ? Colors.accent : Colors.border
+                        height: 46
+                        radius: active ? Colors.shapeActive : Colors.pill(height)
+                        color: active ? Colors.accent
+                            : tabMouse.containsMouse ? Colors.card : "transparent"
+
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.PageTab
+                        Accessible.name: modelData.label
+                        Accessible.selected: active
+                        Keys.onSpacePressed: Svc.UI.settingsPage = modelData.id
+                        Keys.onReturnPressed: Svc.UI.settingsPage = modelData.id
 
                         Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-                        Text {
-                            x: 10
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "󰍉"
-                            color: searchField.activeFocus ? Colors.accent : Colors.textMuted
-                            font.family: Colors.iconFont
-                            font.pixelSize: 14
+                        Behavior on radius {
+                            NumberAnimation {
+                                duration: Colors.animShape
+                                easing.type: Easing.OutBack
+                                easing.overshoot: Colors.overshoot
+                            }
                         }
 
-                        TextField {
-                            id: searchField
-                            x: 32
-                            width: parent.width - 60
-                            height: parent.height
-                            placeholderText: "Buscar ajustes…"
-                            placeholderTextColor: Colors.textSubtle
-                            color: Colors.text
+                        FocusRing { control: tab }
+
+                        Text {
+                            id: tabIcon
+                            x: 18
+                            width: 22
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: tab.modelData.icon
+                            color: tab.ink
+                            font.family: Colors.iconFont
+                            font.pixelSize: 17
+                        }
+
+                        Text {
+                            anchors.left: tabIcon.right
+                            anchors.leftMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: tab.modelData.label
+                            color: tab.ink
                             font.family: Colors.fontUi
                             font.pixelSize: Colors.fontSizeSm
-                            background: Item {}
-                            padding: 0
-                            selectByMouse: true
-                            verticalAlignment: TextInput.AlignVCenter
-                            onTextChanged: root.searchQuery = text
-                            Keys.onEscapePressed: {
-                                root.searchQuery = ""
-                                text = ""
-                                focusScope.forceActiveFocus()
-                            }
+                            font.weight: tab.active ? Font.DemiBold : Font.Medium
                         }
 
-                        Text {
-                            anchors.right: parent.right
-                            anchors.rightMargin: 9
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: searchField.text.length > 0
-                            text: "󰅖"
-                            color: searchClearMouse.containsMouse ? Colors.red : Colors.textMuted
-                            font.family: Colors.iconFont
-                            font.pixelSize: 12
-
-                            MouseArea {
-                                id: searchClearMouse
-                                anchors.fill: parent
-                                anchors.margins: -6
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    searchField.text = ""
-                                    root.searchQuery = ""
-                                    searchField.forceActiveFocus()
-                                }
-                            }
-                        }
-                    }
-
-                    Item { width: 1; height: 6 }
-
-                    Column {
-                        width: nav.width
-                        spacing: 7
-                        visible: root.searchQuery.length === 0
-
-                    Repeater {
-                        model: root.tabs
-
-                        delegate: Rectangle {
-                            required property var modelData
-
-                            width:  nav.width
-                            height: 42
-                            radius: Colors.radiusSm
-                            color: root.page === modelData.id
-                                ? Colors.overlay
-                                : tabMouse.containsMouse ? Colors.surface : "transparent"
-
-                            Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-                            Row {
-                                anchors {
-                                    fill:        parent
-                                    leftMargin:  10
-                                    rightMargin: 10
-                                }
-                                spacing: 10
-
-                                Text {
-                                    text:           modelData.icon
-                                    color:          root.page === modelData.id ? Colors.accent : Colors.textMuted
-                                    font.family:    Colors.iconFont
-                                    font.pixelSize: 15
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-
-                                Text {
-                                    text:           modelData.label
-                                    color:          root.page === modelData.id ? Colors.text : Colors.textMuted
-                                    font.family:    Colors.fontUi
-                                    font.pixelSize: Colors.fontSizeSm
-                                    font.weight:    root.page === modelData.id ? Font.Medium : Font.Normal
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-                            }
-
-                            MouseArea {
-                                id: tabMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Svc.UI.settingsPage = modelData.id
-                            }
-                        }
-                    }
-                    }
-
-                    Column {
-                        id: searchResultsList
-                        width: nav.width
-                        spacing: 5
-                        visible: root.searchQuery.length > 0
-
-                        Text {
-                            width: parent.width
-                            topPadding: 6
-                            text: root.searchResults.length === 0 ? "SIN RESULTADOS"
-                                : root.searchResults.length
-                                    + (root.searchResults.length === 1 ? " RESULTADO" : " RESULTADOS")
-                            color: Colors.textSubtle
-                            font.family: Colors.fontUi
-                            font.pixelSize: Colors.fontSizeXs
-                            font.weight: Font.DemiBold
-                            font.letterSpacing: 1.1
-                        }
-
-                        Repeater {
-                            model: root.searchResults
-
-                            delegate: Rectangle {
-                                required property var modelData
-
-                                width: searchResultsList.width
-                                height: 42
-                                radius: Colors.radiusSm
-                                color: resultMouse.containsMouse ? Colors.overlay : "transparent"
-
-                                Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-                                Row {
-                                    anchors {
-                                        fill: parent
-                                        leftMargin: 10
-                                        rightMargin: 10
-                                    }
-                                    spacing: 9
-
-                                    Text {
-                                        text: root.pageIcon(modelData.page)
-                                        color: Colors.accent
-                                        font.family: Colors.iconFont
-                                        font.pixelSize: 14
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
-
-                                    Column {
-                                        width: parent.width - 32
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        spacing: 1
-
-                                        Text {
-                                            width: parent.width
-                                            text: modelData.label
-                                            color: Colors.text
-                                            font.family: Colors.fontUi
-                                            font.pixelSize: Colors.fontSizeSm
-                                            elide: Text.ElideRight
-                                        }
-
-                                        Text {
-                                            text: root.pageLabel(modelData.page)
-                                            color: Colors.textSubtle
-                                            font.family: Colors.fontUi
-                                            font.pixelSize: Colors.fontSizeXs
-                                        }
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: resultMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.openSearchResult(modelData)
-                                }
-                            }
-                        }
-
-                        Text {
-                            visible: root.searchResults.length === 0
-                            width: parent.width
-                            text: "Prueba con otra palabra."
-                            color: Colors.textSubtle
-                            font.family: Colors.fontUi
-                            font.pixelSize: Colors.fontSizeXs
-                            wrapMode: Text.WordWrap
+                        MouseArea {
+                            id: tabMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Svc.UI.settingsPage = tab.modelData.id
                         }
                     }
                 }
 
-                Rectangle {
-                    id: closeButton
-                    anchors {
-                        left:   parent.left
-                        right:  parent.right
-                        bottom: parent.bottom
-                        margins: 22
-                    }
-                    height: 40
-                    radius: Colors.radiusSm
-                    color:  closeMouse.containsMouse ? Colors.surface : "transparent"
+                Repeater {
+                    model: root.searchResults
 
-                    Behavior on color { ColorAnimation { duration: Colors.animFast } }
+                    delegate: GroupRow {
+                        id: result
+                        required property var modelData
+                        required property int index
 
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 8
+                        implicitHeight: 52
+                        first: index === 0
+                        last: index === root.searchResults.length - 1
+                        accessibleName: modelData.label
+                        onClicked: root.openSearchResult(modelData)
 
                         Text {
-                            text:           "󰅖"
-                            color:          closeMouse.containsMouse ? Colors.red : Colors.textMuted
-                            font.family:    Colors.iconFont
-                            font.pixelSize: 14
+                            id: resultIcon
+                            width: 20
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.pageIcon(result.modelData.page)
+                            color: Colors.accent
+                            font.family: Colors.iconFont
+                            font.pixelSize: 16
                         }
 
-                        Text {
-                            text:           "Cerrar"
-                            color:          closeMouse.containsMouse ? Colors.text : Colors.textMuted
-                            font.family:    Colors.fontUi
-                            font.pixelSize: Colors.fontSizeSm
+                        Column {
+                            anchors.left: resultIcon.right
+                            anchors.leftMargin: 10
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Text {
+                                width: parent.width
+                                text: result.modelData.label
+                                color: result.ink
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeXs
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                width: parent.width
+                                text: root.pageLabel(result.modelData.page)
+                                color: result.softInk
+                                font.family: Colors.fontUi
+                                font.pixelSize: Colors.fontSizeXs
+                                elide: Text.ElideRight
+                            }
                         }
                     }
+                }
 
-                    MouseArea {
-                        id: closeMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Svc.UI.closeSettings()
-                    }
+                EmptyState {
+                    visible: root.searchQuery.trim().length > 0
+                        && root.searchResults.length === 0
+                    icon: "󰍉"
+                    title: "Sin resultados"
+                    hint: "Prueba con otra palabra."
                 }
             }
+        }
 
-            // ── Contenido ────────────────────────────────────────
-            Item {
-                id: content
-                width:  panel.width - sidebar.width
-                height: panel.height
+        // ── Contenido ────────────────────────────────────────────
+        Column {
+            id: header
+            anchors.top: parent.top
+            anchors.topMargin: 24
+            anchors.left: sidebar.right
+            anchors.leftMargin: 28
+            anchors.right: closeButton.left
+            anchors.rightMargin: 16
+            spacing: 2
 
-                Column {
-                    id: header
-                    anchors {
-                        top:   parent.top
-                        left:  parent.left
-                        right: parent.right
-                        margins: 34
-                    }
-                    height: implicitHeight
-                    spacing: 4
+            Text {
+                width: parent.width
+                text: root.pageTitle
+                color: Colors.textStrong
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXxl
+                font.weight: Font.Bold
+            }
 
-                    Text {
-                        width: parent.width
-                        text:  root.pageTitle
-                        color: Colors.text
-                        font.family: Colors.fontUi
-                        font.pixelSize: Colors.fontSizeXxl
-                        font.weight: Font.Bold
-                    }
+            Text {
+                width: parent.width
+                text: root.pageSubtitle
+                color: Colors.textOnCard
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXs
+                wrapMode: Text.WordWrap
+            }
+        }
 
-                    Text {
-                        width: parent.width
-                        text:  root.pageSubtitle
-                        color: Colors.textMuted
-                        font.family: Colors.fontUi
-                        font.pixelSize: Colors.fontSizeSm
-                        wrapMode: Text.WordWrap
-                    }
-                }
+        ExpressiveButton {
+            id: closeButton
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: 22
+            implicitHeight: 40
+            icon: "󰅖"
+            accessibleName: "Cerrar ajustes"
+            onClicked: Svc.UI.closeSettings()
+        }
 
-                Flickable {
-                    id: flick
-                    anchors {
-                        top:    header.bottom
-                        left:   parent.left
-                        right:  parent.right
-                        bottom: parent.bottom
-                        topMargin:    26
-                        leftMargin:   38
-                        rightMargin:  48
-                        bottomMargin: 30
-                    }
-                    contentWidth: width
-                    contentHeight: pageLoader.implicitHeight + 4
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
+        Flickable {
+            id: flick
+            anchors.top: header.bottom
+            anchors.topMargin: 8
+            anchors.left: sidebar.right
+            anchors.leftMargin: 24
+            anchors.right: parent.right
+            anchors.rightMargin: 10
+            anchors.bottom: parent.bottom
+            contentWidth: width
+            contentHeight: pageLoader.height + 28
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
 
-                    ScrollBar.vertical: ScrollBar {
-                        id: verticalBar
-                        policy: ScrollBar.AsNeeded
-                        width: 9
-                        rightPadding: 3
+            ScrollBar.vertical: ThinScrollBar {}
 
-                        contentItem: Rectangle {
-                            implicitWidth: 4
-                            radius: 2
-                            color: Colors.textSubtle
-                            opacity: verticalBar.pressed ? 0.95 : 0.65
-
-                            Behavior on opacity { NumberAnimation { duration: Colors.animFast } }
-                        }
-
-                        background: Rectangle { color: "transparent" }
-                    }
-
-                    Loader {
-                        id: pageLoader
-                        width: flick.width - 18
-                        source: root.pageSource
-                    }
-
-                }
-
+            Loader {
+                id: pageLoader
+                width: flick.width - 18
+                source: root.pageSource
+                onLoaded: flick.contentY = 0
             }
         }
     }

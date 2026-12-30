@@ -1,12 +1,13 @@
 import QtQuick
 import "../../Config"
 
+// Título de un grupo de ajustes.
 Text {
-    color: Colors.textMuted
+    color: Colors.accent
     font.family: Colors.fontUi
-    font.pixelSize: Colors.fontSizeXs
+    font.pixelSize: Colors.fontSizeSm
     font.weight: Font.DemiBold
-    font.capitalization: Font.AllUppercase
-    font.letterSpacing: 1.2
-    topPadding: 20
+    leftPadding: 4
+    topPadding: 22
+    bottomPadding: 6
 }

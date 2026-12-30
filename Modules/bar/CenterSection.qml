@@ -14,6 +14,8 @@ Item {
     readonly property bool hasContent: centerRow.implicitWidth > 0
     readonly property bool hovered: islandPointer.containsMouse
 
+    readonly property bool open: Svc.UI.islandOpen && Svc.UI.islandOwner === ""
+
     implicitWidth: root.island && root.hasContent
         ? centerRow.implicitWidth + Colors.spacingLg * 2
         : centerRow.implicitWidth
@@ -23,17 +25,20 @@ Item {
         id: islandBackground
         anchors.centerIn: parent
         width:  Math.min(parent.width, centerRow.implicitWidth + Colors.spacingLg * 2)
-        height: Math.min(Colors.barHeight - 4, 30)
-        radius: height / 2
+        height: Colors.barHeight - 2
+        radius: root.open ? Math.min(Colors.shapePressed, height / 2) : Colors.pill(height)
         visible: root.island && root.hasContent
 
-        color: root.hovered ? Colors.overlay : Colors.surface
-        border.width: Colors.barBorderWidth > 0 ? 1 : 0
-        border.color: root.hovered ? Colors.accent : Colors.border
-        opacity: 0.92
+        color: root.hovered || root.open ? Colors.control : Colors.card
 
         Behavior on color { ColorAnimation { duration: Colors.animFast } }
-        Behavior on border.color { ColorAnimation { duration: Colors.animFast } }
+        Behavior on radius {
+            NumberAnimation {
+                duration: Colors.animShape
+                easing.type: Easing.OutBack
+                easing.overshoot: Colors.overshoot
+            }
+        }
     }
 
     // Toda la cápsula es una sola zona de clic: abre el panel de inicio y,
@@ -59,6 +64,7 @@ Item {
 
             delegate: BarModule {
                 required property var modelData
+                anchors.verticalCenter: parent.verticalCenter
                 moduleId: modelData
                 screen: root.screen
                 barWindow: root.barWindow

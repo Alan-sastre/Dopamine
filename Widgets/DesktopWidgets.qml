@@ -48,12 +48,11 @@ PanelWindow {
             id: clockCard
             width: 300 * root.sc
             height: 144 * root.sc
-            radius: Colors.radiusLg
-            color: Qt.rgba(Colors.bgFloat.r, Colors.bgFloat.g, Colors.bgFloat.b, 0.88)
-            border.width: 1
-            border.color: clockPointer.containsMouse ? Colors.accent : Colors.border
+            radius: Colors.shapeSheet
+            color: Colors.sheet
+            scale: clockPointer.pressed ? 1.03 : 1
 
-            Behavior on border.color { ColorAnimation { duration: Colors.animFast } }
+            Behavior on scale { NumberAnimation { duration: Colors.animFast } }
 
             Column {
                 anchors {
@@ -63,18 +62,17 @@ PanelWindow {
                 spacing: 4 * root.sc
 
                 Text {
-                    text: "DOPAMINE"
+                    text: "Dopamine"
                     color: Colors.accent
                     font.family: Colors.fontUi
-                    font.pixelSize: 9 * root.sc
-                    font.weight: Font.Bold
-                    font.letterSpacing: 1.5
+                    font.pixelSize: 11 * root.sc
+                    font.weight: Font.DemiBold
                 }
 
                 Text {
                     text: Svc.Clock.timeShort
-                    color: Colors.text
-                    font.family: Colors.fontFamily
+                    color: Colors.textStrong
+                    font.family: Colors.fontUi
                     font.pixelSize: 46 * root.sc
                     font.bold: true
                 }
@@ -82,7 +80,7 @@ PanelWindow {
                 Text {
                     width: parent.width
                     text: Svc.Clock.dateFull
-                    color: Colors.textMuted
+                    color: Colors.textOnCard
                     font.family: Colors.fontUi
                     font.pixelSize: 12 * root.sc
                     elide: Text.ElideRight
@@ -123,12 +121,11 @@ PanelWindow {
             id: systemCard
             width: 280 * root.sc
             height: 156 * root.sc
-            radius: Colors.radiusLg
-            color: Qt.rgba(Colors.bgFloat.r, Colors.bgFloat.g, Colors.bgFloat.b, 0.88)
-            border.width: 1
-            border.color: systemPointer.containsMouse ? Colors.accent : Colors.border
+            radius: Colors.shapeSheet
+            color: Colors.sheet
+            scale: systemPointer.pressed ? 1.03 : 1
 
-            Behavior on border.color { ColorAnimation { duration: Colors.animFast } }
+            Behavior on scale { NumberAnimation { duration: Colors.animFast } }
 
             Column {
                 anchors {
@@ -138,12 +135,11 @@ PanelWindow {
                 spacing: 8 * root.sc
 
                 Text {
-                    text: "SISTEMA"
+                    text: "Sistema"
                     color: Colors.accent
                     font.family: Colors.fontUi
-                    font.pixelSize: 9 * root.sc
-                    font.weight: Font.Bold
-                    font.letterSpacing: 1.5
+                    font.pixelSize: 11 * root.sc
+                    font.weight: Font.DemiBold
                 }
 
                 Row {
@@ -153,8 +149,8 @@ PanelWindow {
                     Rectangle {
                         width: (parent.width - 10 * root.sc) / 2
                         height: 50 * root.sc
-                        radius: Colors.radiusSm
-                        color: Colors.surface
+                        radius: Math.min(Colors.shapeCard, height / 2)
+                        color: Colors.card
 
                         Column {
                             anchors.centerIn: parent
@@ -163,7 +159,7 @@ PanelWindow {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "CPU"
-                                color: Colors.textMuted
+                                color: Colors.textOnCard
                                 font.family: Colors.fontUi
                                 font.pixelSize: 9 * root.sc
                             }
@@ -171,8 +167,8 @@ PanelWindow {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: Math.round(Svc.SystemInfo.cpuUsage) + "%"
-                                color: Colors.text
-                                font.family: Colors.fontFamily
+                                color: Colors.textStrong
+                                font.family: Colors.fontUi
                                 font.pixelSize: 16 * root.sc
                                 font.bold: true
                             }
@@ -182,8 +178,8 @@ PanelWindow {
                     Rectangle {
                         width: (parent.width - 10 * root.sc) / 2
                         height: 50 * root.sc
-                        radius: Colors.radiusSm
-                        color: Colors.surface
+                        radius: Math.min(Colors.shapeCard, height / 2)
+                        color: Colors.card
 
                         Column {
                             anchors.centerIn: parent
@@ -192,7 +188,7 @@ PanelWindow {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "RAM"
-                                color: Colors.textMuted
+                                color: Colors.textOnCard
                                 font.family: Colors.fontUi
                                 font.pixelSize: 9 * root.sc
                             }
@@ -200,8 +196,8 @@ PanelWindow {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: Math.round(Svc.SystemInfo.memUsage) + "%"
-                                color: Colors.text
-                                font.family: Colors.fontFamily
+                                color: Colors.textStrong
+                                font.family: Colors.fontUi
                                 font.pixelSize: 16 * root.sc
                                 font.bold: true
                             }
@@ -215,7 +211,7 @@ PanelWindow {
 
                     Text {
                         text: Svc.SystemInfo.hasBattery ? Svc.SystemInfo.batteryIcon : "󰚥"
-                        color: Colors.textMuted
+                        color: Colors.textOnCard
                         font.family: Colors.iconFont
                         font.pixelSize: 14 * root.sc
                     }
@@ -225,7 +221,7 @@ PanelWindow {
                             ? Math.round(Svc.SystemInfo.batteryPercent) + "% · "
                                 + (Svc.SystemInfo.batteryCharging ? "cargando" : "batería")
                             : "Conectado a corriente"
-                        color: Colors.text
+                        color: Colors.textStrong
                         font.family: Colors.fontUi
                         font.pixelSize: 11 * root.sc
                         elide: Text.ElideRight

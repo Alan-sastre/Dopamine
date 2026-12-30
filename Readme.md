@@ -162,6 +162,7 @@ dopamine/
   │   ├── DesktopWidgets.qml     # Optional clock and system cards
   │   ├── ScreenCorners.qml      # Optional rounded screen corners
   │   ├── controls/              # Toggle, Slider, Segmented, ModuleEditor…
+  │   ├── panels/                # Island and popover contents (home, media, notes…)
   │   ├── settings/              # Appearance, Bar, Modules, Island, Launcher, Advanced
   │   └── qmldir
   └── Modules/
@@ -496,6 +497,7 @@ dopamine/
   │   ├── DesktopWidgets.qml     # Reloj y sistema opcionales sobre el fondo
   │   ├── ScreenCorners.qml      # Esquinas de pantalla redondeadas opcionales
   │   ├── controls/              # Toggle, Slider, Segmented, ModuleEditor…
+  │   ├── panels/                # Contenido de la isla y los popovers (inicio, música, notas…)
   │   ├── settings/              # Apariencia, Barra, Módulos, Isla, Launcher, Avanzado
   │   └── qmldir
   └── Modules/

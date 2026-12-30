@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Widgets
 import "../Config"
 import "../Services" as Svc
 
@@ -11,6 +12,7 @@ Item {
     property int radius: 8
     property string fallbackIcon: "󰝚"
     property int iconSize: 22
+    property color background: Colors.surface
     property string currentSource: ""
 
     readonly property bool ready: image.status === Image.Ready
@@ -30,11 +32,10 @@ Item {
         function onFallbackArtUrlChanged() { root.reload() }
     }
 
-    Rectangle {
+    ClippingRectangle {
         anchors.fill: parent
         radius: root.radius
-        color: Colors.surface
-        clip: true
+        color: root.background
 
         Image {
             id: image
@@ -59,7 +60,7 @@ Item {
             anchors.centerIn: parent
             visible: !root.ready
             text: root.fallbackIcon
-            color: Colors.textSubtle
+            color: Colors.textOnCard
             font.family: Colors.iconFont
             font.pixelSize: root.iconSize
         }

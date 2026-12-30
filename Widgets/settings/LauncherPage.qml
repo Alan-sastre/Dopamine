@@ -6,12 +6,11 @@ Column {
     id: root
 
     width: parent ? parent.width : 0
-    spacing: 22
+    spacing: 3
 
     SectionTitle { text: "Tamaño" }
 
     SettingRow {
-        width: root.width
         title: "Ancho"
         description: "Ancho máximo de la caja de búsqueda."
 
@@ -21,14 +20,13 @@ Column {
             from: 480
             to: 900
             step: 10
-            value: Settings.launcherWidth
+            current: Settings.launcherWidth
             suffix: " px"
-            onMoved: value => Settings.launcherWidth = Math.round(value)
+            onChanged: value => Settings.launcherWidth = Math.round(value)
         }
     }
 
     SettingRow {
-        width: root.width
         title: "Alto"
         description: "Altura máxima de la lista de resultados."
 
@@ -38,14 +36,13 @@ Column {
             from: 320
             to: 700
             step: 10
-            value: Settings.launcherHeight
+            current: Settings.launcherHeight
             suffix: " px"
-            onMoved: value => Settings.launcherHeight = Math.round(value)
+            onChanged: value => Settings.launcherHeight = Math.round(value)
         }
     }
 
     SettingRow {
-        width: root.width
         title: "Opacidad"
         description: "Transparencia del fondo del launcher."
 
@@ -56,15 +53,14 @@ Column {
             to: 1
             step: 0.05
             decimals: 2
-            value: Settings.launcherOpacity
-            onMoved: value => Settings.launcherOpacity = value
+            current: Settings.launcherOpacity
+            onChanged: value => Settings.launcherOpacity = value
         }
     }
 
     SectionTitle { text: "Comportamiento" }
 
     SettingRow {
-        width: root.width
         title: "Mostrar descripciones"
         description: "Nombre genérico o comentario de cada aplicación."
 
@@ -77,7 +73,6 @@ Column {
     }
 
     SettingRow {
-        width: root.width
         title: "Búsqueda difusa"
         description: "Coincide por prefijo, palabra o subsecuencia, no solo por texto exacto."
 
@@ -92,10 +87,12 @@ Column {
     Text {
         width: root.width
         text: "Atajo: SUPER + A. También puedes abrirlo desde la barra o con:\nqs -p ~/Documentos/Dopamine ipc call launcher toggle"
-        color: Colors.textMuted
+        color: Colors.textOnCard
         font.family: Colors.fontFamily
         font.pixelSize: Colors.fontSizeXs
         wrapMode: Text.WordWrap
         lineHeight: 1.3
+        leftPadding: 4
+        topPadding: 8
     }
 }

@@ -3,7 +3,7 @@ import "../../Config"
 
 // Selector ilustrado para el aspecto de un widget de la barra.
 // Cada tarjeta dibuja una miniatura del resultado, no solo una etiqueta.
-Item {
+SettingsCard {
     id: root
 
     property string kind: "volume"
@@ -66,8 +66,8 @@ Item {
         : kind === "media" ? Settings.mediaVisual
         : Settings.ramVisual
 
-    width: parent ? parent.width : 0
-    implicitHeight: column.implicitHeight
+    implicitHeight: column.implicitHeight + 34
+    height: implicitHeight
 
     function apply(value) {
         if (kind === "barStyle") Settings.barStyle = value
@@ -83,12 +83,14 @@ Item {
 
     Column {
         id: column
-        width: root.width
-        spacing: 10
+        x: 18
+        y: 16
+        width: root.width - 36
+        spacing: 3
 
         Text {
             text: root.title
-            color: Colors.text
+            color: Colors.textStrong
             font.family: Colors.fontUi
             font.pixelSize: Colors.fontSizeMd
             font.weight: Font.Medium
@@ -97,34 +99,41 @@ Item {
         Text {
             width: parent.width
             text: root.description
-            color: Colors.textMuted
+            color: Colors.textOnCard
             font.family: Colors.fontUi
-            font.pixelSize: Colors.fontSizeSm
+            font.pixelSize: Colors.fontSizeXs
+            bottomPadding: 9
             wrapMode: Text.WordWrap
         }
 
         Row {
             id: tiles
             width: parent.width
-            spacing: 10
+            spacing: 8
 
             Repeater {
                 model: root.options
 
                 delegate: Rectangle {
+                    id: tile
                     required property var modelData
 
                     readonly property bool selected: root.current === modelData.value
 
                     width: (tiles.width - tiles.spacing * (root.options.length - 1))
                         / root.options.length
-                    height: 92
-                    radius: Colors.radiusSm
-                    color: selected ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.13)
-                        : tileMouse.containsMouse ? Colors.overlay : Colors.bgAlt
-                    border.width: 1
-                    border.color: selected ? Colors.accent
-                        : Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.6)
+                    height: 104
+                    radius: Colors.shapeActive
+                    color: tileMouse.containsMouse ? Colors.control : Colors.bgAlt
+
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.name: root.title + ": " + modelData.label
+                    Accessible.checked: selected
+                    Keys.onSpacePressed: root.apply(modelData.value)
+                    Keys.onReturnPressed: root.apply(modelData.value)
+
+                    FocusRing { control: tile }
 
                     Behavior on color { ColorAnimation { duration: Colors.animFast } }
 
@@ -147,12 +156,12 @@ Item {
                                 width: modelData.value === "cover" ? 22 : 0
                                 height: 22
                                 radius: 4
-                                color: Colors.overlay
+                                color: Colors.control
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: "󰝚"
-                                    color: Colors.textMuted
+                                    color: Colors.textOnCard
                                     font.family: Colors.iconFont
                                     font.pixelSize: 10
                                 }
@@ -166,14 +175,14 @@ Item {
                                     width: modelData.value === "wave" ? 20 : 30
                                     height: 4
                                     radius: 2
-                                    color: Colors.text
+                                    color: Colors.textStrong
                                 }
 
                                 Rectangle {
                                     width: modelData.value === "wave" ? 20 : 24
                                     height: 3
                                     radius: 1.5
-                                    color: Colors.textMuted
+                                    color: Colors.textOnCard
                                 }
 
                                 Row {
@@ -203,7 +212,7 @@ Item {
 
                             Text {
                                 text: "󰕾"
-                                color: Colors.textMuted
+                                color: Colors.textOnCard
                                 font.family: Colors.iconFont
                                 font.pixelSize: 12
                                 anchors.verticalCenter: parent.verticalCenter
@@ -212,7 +221,7 @@ Item {
                             Text {
                                 visible: modelData.value !== "compact"
                                 text: "42"
-                                color: Colors.text
+                                color: Colors.textStrong
                                 font.family: Colors.fontFamily
                                 font.pixelSize: 9
                                 anchors.verticalCenter: parent.verticalCenter
@@ -223,7 +232,7 @@ Item {
                                     : modelData.value === "hover" ? 26 : 38
                                 height: 4
                                 radius: 2
-                                color: Colors.surface
+                                color: Colors.control
                                 anchors.verticalCenter: parent.verticalCenter
 
                                 Rectangle {
@@ -244,7 +253,7 @@ Item {
                                 width: 42
                                 height: 4
                                 radius: 2
-                                color: Colors.surface
+                                color: Colors.control
 
                                 Rectangle {
                                     width: 18
@@ -352,7 +361,7 @@ Item {
                                     height: modelData.value === "bars" ? 16 : 9
                                     radius: modelData.value === "rings" ? width / 2
                                         : modelData.value === "dots" ? 3.5 : 2
-                                    color: index === 0 ? Colors.accent : Colors.surface
+                                    color: index === 0 ? Colors.accent : Colors.control
                                     border.width: modelData.value === "rings" ? 1 : 0
                                     border.color: Colors.accent
                                     anchors.verticalCenter: parent.verticalCenter
@@ -378,7 +387,7 @@ Item {
                             Text {
                                 anchors.centerIn: parent
                                 text: "󰻠"
-                                color: Colors.textMuted
+                                color: Colors.textOnCard
                                 font.family: Colors.iconFont
                                 font.pixelSize: 13
                             }
@@ -387,7 +396,7 @@ Item {
                                 visible: modelData.value === "ring"
                                 anchors.centerIn: parent
                                 text: "18"
-                                color: Colors.text
+                                color: Colors.textStrong
                                 font.family: Colors.fontFamily
                                 font.pixelSize: 8
                             }
@@ -433,7 +442,7 @@ Item {
                             Text {
                                 anchors.centerIn: parent
                                 text: root.kind === "cpu" ? "18" : "44"
-                                color: Colors.text
+                                color: Colors.textStrong
                                 font.family: Colors.fontFamily
                                 font.pixelSize: 9
                             }
@@ -467,17 +476,28 @@ Item {
                         }
                     }
 
-                    Text {
-                        anchors {
-                            horizontalCenter: parent.horizontalCenter
-                            bottom: parent.bottom
-                            bottomMargin: 9
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 8
+                        width: Math.min(parent.width - 16, tileLabel.implicitWidth + 24)
+                        height: 28
+                        radius: Colors.pill(height)
+                        color: tile.selected ? Colors.accent : "transparent"
+
+                        Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+                        Text {
+                            id: tileLabel
+                            anchors.centerIn: parent
+                            width: Math.min(implicitWidth, parent.width - 12)
+                            text: tile.modelData.label
+                            color: tile.selected ? Colors.inkOn(Colors.accent) : Colors.textStrong
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeXs
+                            font.weight: tile.selected ? Font.DemiBold : Font.Medium
+                            elide: Text.ElideRight
                         }
-                        text: modelData.label
-                        color: selected ? Colors.text : Colors.textMuted
-                        font.family: Colors.fontUi
-                        font.pixelSize: Colors.fontSizeXs
-                        font.weight: selected ? Font.Medium : Font.Normal
                     }
 
                     MouseArea {

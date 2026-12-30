@@ -14,29 +14,27 @@ Item {
     Column {
         id: pageColumn
         width: root.width
-        spacing: 22
+        spacing: 3
 
         SectionTitle { text: "Archivo de configuración" }
 
         Rectangle {
             width:  root.width
-            height: 82
-            radius: Colors.radius
-            color:  Colors.surface
-            border.width: 1
-            border.color: Colors.border
+            height: 104
+            radius: Colors.shapeCard
+            color: Colors.card
 
             Column {
                 anchors {
                     fill: parent
-                    margins: 12
+                    margins: 18
                 }
-                spacing: 8
+                spacing: 14
 
                 Text {
                     width: parent.width
                     text:  Settings.configPath
-                    color: Colors.textMuted
+                    color: Colors.textOnCard
                     font.family: Colors.fontFamily
                     font.pixelSize: Colors.fontSizeXs
                     elide: Text.ElideMiddle
@@ -45,13 +43,15 @@ Item {
                 Row {
                     spacing: 8
 
-                    ActionButton {
+                    ExpressiveButton {
+                        onCard: true
                         text: "Abrir carpeta"
                         icon: "󰉋"
                         onClicked: openFolder.running = true
                     }
 
-                    ActionButton {
+                    ExpressiveButton {
+                        onCard: true
                         text: "Abrir JSON"
                         icon: "󰈙"
                         onClicked: openFile.running = true
@@ -60,28 +60,20 @@ Item {
             }
         }
 
-        Text {
-            width: root.width
-            text: "Cada cambio se guarda automáticamente en este archivo."
-            color: Colors.textMuted
-            font.family: Colors.fontUi
-            font.pixelSize: Colors.fontSizeSm
-            wrapMode: Text.WordWrap
-        }
+        SettingsNote { text: "Cada cambio se guarda automáticamente en este archivo." }
 
         SectionTitle { text: "Restablecer" }
 
         SettingRow {
-            width: root.width
             title: "Valores por defecto"
             description: "Vuelve al tema Tokyo Night, barra integrada y módulos originales."
 
-            ActionButton {
+            ExpressiveButton {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.confirmReset ? "Confirmar" : "Restablecer"
-                icon: "󰔄"
-                danger: true
+                icon: "󰑓"
+                tone: "danger"
                 onClicked: {
                     if (root.confirmReset) {
                         Settings.reset()
@@ -99,21 +91,14 @@ Item {
         Text {
             width: root.width
             text: "Dopamine " + Settings.version
-            color: Colors.text
+            color: Colors.textStrong
             font.family: Colors.fontUi
             font.pixelSize: Colors.fontSizeMd
             font.weight: Font.Medium
+            leftPadding: 4
         }
 
-        Text {
-            width: root.width
-            text: "Shell para Hyprland construida con Quickshell, PipeWire y UPower. Configuración persistente en JSON y temas intercambiables en caliente."
-            color: Colors.textMuted
-            font.family: Colors.fontUi
-            font.pixelSize: Colors.fontSizeSm
-            wrapMode: Text.WordWrap
-            lineHeight: 1.3
-        }
+        SettingsNote { text: "Shell para Hyprland construida con Quickshell, PipeWire y UPower. Configuración persistente en JSON y temas intercambiables en caliente." }
 
         Item { width: 1; height: 4 }
     }

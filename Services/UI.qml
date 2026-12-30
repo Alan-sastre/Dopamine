@@ -15,6 +15,10 @@ Scope {
     property string islandPanel: "home"
     // X global del módulo que abrió la isla. -1 = centrada (inicio/reloj).
     property real islandAnchorX: -1
+    // Módulo de la barra que abrió la isla, si fue uno.
+    property string islandOwner: ""
+    // Meses de diferencia entre el calendario visible y el actual.
+    property int calendarOffset: 0
     property string settingsPage: "appearance"
     property string launcherPrefill: ""
 
@@ -67,6 +71,7 @@ Scope {
         if (panel !== undefined && panel !== "")
             root.islandPanel = panel
         root.islandAnchorX = (anchorX === undefined || anchorX < 0) ? -1 : anchorX
+        root.islandOwner = ""
         root.islandOpen = true
         root.launcherOpen = false
         root.settingsOpen = false
@@ -95,6 +100,12 @@ Scope {
 
     function closeIsland(): void {
         root.islandOpen = false
+    }
+
+    // Escape: de un panel al inicio, y del inicio a cerrar.
+    function islandBack(): void {
+        if (root.islandPanel !== "home") root.openIsland("home")
+        else root.closeIsland()
     }
 
     function showControlCenter(): void {
@@ -127,6 +138,14 @@ Scope {
         function openAt(name: string, x: real): void { root.openIsland(name, x) }
         function close(): void { root.closeIsland() }
         function panel(name: string): void { root.openIsland(name) }
+    }
+
+    property var calendarIpc: IpcHandler {
+        target: "calendar"
+
+        function next(): void { root.calendarOffset++ }
+        function previous(): void { root.calendarOffset-- }
+        function today(): void { root.calendarOffset = 0 }
     }
 
     property var launcherIpc: IpcHandler {

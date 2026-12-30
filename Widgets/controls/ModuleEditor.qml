@@ -19,8 +19,8 @@ Item {
     property int dropIndex: -1
     property bool dropIsNew: false
 
-    readonly property int slotChipsTop: 30   // margen 8 + título 16 + gap 6
-    readonly property int slotStep: 36       // chip 32 + gap 4
+    readonly property int slotChipsTop: 40   // margen 12 + título 20 + gap 8
+    readonly property int slotStep: 39       // chip 36 + gap 3
 
     // Forzamos la lectura de las tres listas para que el binding se actualice
     // cuando el editor mueve un módulo.
@@ -77,7 +77,7 @@ Item {
         const model = _modelFor(side)
         let index = 0
         for (let i = 0; i < model.length; i++) {
-            const center = root.slotChipsTop + i * root.slotStep + 16
+            const center = root.slotChipsTop + i * root.slotStep + 18
             if (p.y > center) index = i + 1
         }
         // Al mover dentro de la misma columna, el chip arrastrado sigue en la
@@ -134,12 +134,13 @@ Item {
     Column {
         id: contentColumn
         width: root.width
-        spacing: 10
+        spacing: 8
 
         Row {
             width: parent.width
             spacing: 8
-            height: 244
+            height: root.slotChipsTop + 14 + root.slotStep * Math.max(5,
+                root.leftModel.length, root.centerModel.length, root.rightModel.length)
 
             Slot {
                 id: leftSlot
@@ -171,29 +172,27 @@ Item {
 
         Rectangle {
             width: parent.width
-            height: catalogColumn.implicitHeight + 16
-            radius: Colors.radius
-            color: Colors.bgAlt
-            border.width: 1
-            border.color: Colors.border
+            height: catalogColumn.implicitHeight + 28
+            radius: Colors.shapeCard
+            color: Colors.card
 
             Column {
                 id: catalogColumn
                 anchors {
                     fill: parent
-                    margins: 8
+                    margins: 14
                 }
-                spacing: 6
+                spacing: 8
 
                 Item {
                     width: parent.width
-                    height: 16
+                    height: 20
 
                     Text {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Sin colocar"
-                        color: Colors.text
+                        color: Colors.textStrong
                         font.family: Colors.fontUi
                         font.pixelSize: Colors.fontSizeSm
                         font.weight: Font.Medium
@@ -203,7 +202,7 @@ Item {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.catalog.length + " disponible" + (root.catalog.length === 1 ? "" : "s")
-                        color: Colors.textMuted
+                        color: Colors.textOnControl
                         font.family: Colors.fontUi
                         font.pixelSize: Colors.fontSizeXs
                     }
@@ -220,7 +219,6 @@ Item {
                             side: ""
                             inSlot: false
                             width: 170
-                            height: 32
                         }
                     }
                 }
@@ -228,7 +226,7 @@ Item {
                 Text {
                     visible: root.catalog.length === 0
                     text: "Todos los módulos están colocados en la barra."
-                    color: Colors.textMuted
+                    color: Colors.textOnControl
                     font.family: Colors.fontUi
                     font.pixelSize: Colors.fontSizeXs
                 }
@@ -240,9 +238,9 @@ Item {
             spacing: 8
 
             Text {
-                width: parent.width - 156
+                width: parent.width - restore.width - 8
                 text: "Arrastra un chip a una columna. Usa las flechas para ordenarlo y el ojo para ocultarlo sin quitarlo."
-                color: Colors.textMuted
+                color: Colors.textOnControl
                 font.family: Colors.fontUi
                 font.pixelSize: Colors.fontSizeXs
                 wrapMode: Text.WordWrap
@@ -250,7 +248,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
             }
 
-            ActionButton {
+            ExpressiveButton {
+                id: restore
                 text: "Restaurar layout"
                 icon: "󰑓"
                 onClicked: Settings.resetModuleLayout()
@@ -264,19 +263,17 @@ Item {
         visible: root.dragging
         z: 100
         width: 180
-        height: 34
+        height: 38
         x: root.dragX - width / 2
         y: root.dragY - height / 2
-        radius: Colors.radiusSm
-        color: Colors.bgFloat
-        border.width: 1
-        border.color: Colors.accent
-        opacity: 0.97
+        radius: Colors.shapePressed
+        color: Colors.accent
+        scale: 1.04
 
         Row {
             anchors {
                 fill: parent
-                leftMargin: 9
+                leftMargin: 14
                 rightMargin: 9
             }
             spacing: 7
@@ -286,7 +283,7 @@ Item {
                     const info = Modules.info(root.dragId)
                     return info ? info.icon : "󰅖"
                 }
-                color: Colors.accent
+                color: Colors.inkOn(Colors.accent)
                 font.family: Colors.iconFont
                 font.pixelSize: 14
                 anchors.verticalCenter: parent.verticalCenter
@@ -297,7 +294,7 @@ Item {
                     const info = Modules.info(root.dragId)
                     return info ? info.label : root.dragId
                 }
-                color: Colors.text
+                color: Colors.inkOn(Colors.accent)
                 font.family: Colors.fontUi
                 font.pixelSize: Colors.fontSizeSm
                 anchors.verticalCenter: parent.verticalCenter
@@ -312,32 +309,28 @@ Item {
         property string title: ""
         property var model: []
 
-        radius: Colors.radius
-        color: root.dropSide === side
-            ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.13)
-            : Colors.bgAlt
-        border.width: 1
-        border.color: root.dropSide === side ? Colors.accent : Colors.border
+        radius: Colors.shapeCard
+        color: root.dropSide === side ? Qt.tint(Colors.card,
+            Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.16)) : Colors.card
 
         Behavior on color { ColorAnimation { duration: Colors.animFast } }
-        Behavior on border.color { ColorAnimation { duration: Colors.animFast } }
 
         Column {
             anchors {
                 fill: parent
-                margins: 8
+                margins: 12
             }
-            spacing: 6
+            spacing: 8
 
             Item {
                 width: parent.width
-                height: 16
+                height: 20
 
                 Text {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     text: slot.title
-                    color: root.dropSide === side ? Colors.accent : Colors.text
+                    color: root.dropSide === side ? Colors.accent : Colors.textStrong
                     font.family: Colors.fontUi
                     font.pixelSize: Colors.fontSizeSm
                     font.weight: Font.Medium
@@ -347,7 +340,7 @@ Item {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     text: (slot.model ? slot.model.length : 0) + " mód."
-                    color: Colors.textMuted
+                    color: Colors.textOnControl
                     font.family: Colors.fontUi
                     font.pixelSize: Colors.fontSizeXs
                 }
@@ -355,7 +348,7 @@ Item {
 
             Column {
                 width: parent.width
-                spacing: 4
+                spacing: 3
 
                 Repeater {
                     model: slot.model
@@ -365,14 +358,13 @@ Item {
                         side: slot.side
                         inSlot: true
                         width: parent.width
-                        height: 32
                     }
                 }
 
                 Text {
                     visible: !slot.model || slot.model.length === 0
                     text: "Suelta aquí"
-                    color: Colors.textSubtle
+                    color: Colors.textOnControl
                     font.family: Colors.fontUi
                     font.pixelSize: Colors.fontSizeXs
                     horizontalAlignment: Text.AlignHCenter
@@ -386,12 +378,12 @@ Item {
         Rectangle {
             visible: root.dragging && root.dropSide === slot.side
                 && root.dropIndex >= 0
-            x: 8
-            width: slot.width - 16
-            height: 2
-            radius: 1
+            x: 12
+            width: slot.width - 24
+            height: 4
+            radius: 2
             color: Colors.accent
-            y: Math.min(root.slotChipsTop + root.dropIndex * root.slotStep - 2,
+            y: Math.min(root.slotChipsTop + root.dropIndex * root.slotStep - 3,
                 slot.height - 10)
             z: 10
         }
@@ -407,26 +399,23 @@ Item {
         readonly property var info: Modules.info(moduleId)
         readonly property bool shown: Settings.moduleVisible(moduleId)
 
-        height: 32
-        radius: Colors.radiusSm
-        color: shown ? Colors.surface : Qt.rgba(Colors.surface.r, Colors.surface.g, Colors.surface.b, 0.45)
-        opacity: shown ? 1 : 0.62
-        border.width: 1
-        border.color: root.dragging && root.dragId === moduleId
-            ? Colors.accent : "transparent"
+        height: 36
+        radius: Colors.pill(height)
+        color: Colors.control
+        opacity: root.dragging && root.dragId === moduleId ? 0.3 : shown ? 1 : 0.6
 
         Row {
             id: contentRow
             anchors {
                 fill: parent
-                leftMargin: 7
-                rightMargin: 5
+                leftMargin: 12
+                rightMargin: 10
             }
             spacing: 5
 
             Text {
                 text: "󰇙"
-                color: Colors.textSubtle
+                color: Colors.textOnControl
                 font.family: Colors.iconFont
                 font.pixelSize: 13
                 anchors.verticalCenter: parent.verticalCenter
@@ -434,7 +423,7 @@ Item {
 
             Text {
                 text: chip.info ? chip.info.icon : "󰅖"
-                color: shown ? Colors.accent : Colors.textMuted
+                color: shown ? Colors.accent : Colors.textOnControl
                 font.family: Colors.iconFont
                 font.pixelSize: 13
                 anchors.verticalCenter: parent.verticalCenter
@@ -442,61 +431,16 @@ Item {
 
             Text {
                 text: chip.info ? chip.info.label : chip.moduleId
-                color: shown ? Colors.text : Colors.textMuted
+                color: shown ? Colors.textStrong : Colors.textOnControl
                 font.family: Colors.fontUi
                 font.pixelSize: Colors.fontSizeXs
                 elide: Text.ElideRight
-                width: Math.max(18, chip.width - (chip.inSlot ? 92 : 44))
-                anchors.verticalCenter: parent.verticalCenter
-            }
-
-            Text {
-                visible: chip.inSlot
-                text: chip.shown ? "󰈈" : "󰈉"
-                color: eyePointer.containsMouse ? Colors.accent : Colors.textMuted
-                font.family: Colors.iconFont
-                font.pixelSize: 13
-                anchors.verticalCenter: parent.verticalCenter
-
-                MouseArea {
-                    id: eyePointer
-                    anchors.fill: parent
-                    anchors.margins: -4
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Settings.setModuleVisible(chip.moduleId, !chip.shown)
-                }
-            }
-
-            Text {
-                visible: chip.inSlot
-                text: "󰅖"
-                color: closePointer.containsMouse ? Colors.red : Colors.textMuted
-                font.family: Colors.iconFont
-                font.pixelSize: 12
-                anchors.verticalCenter: parent.verticalCenter
-
-                MouseArea {
-                    id: closePointer
-                    anchors.fill: parent
-                    anchors.margins: -4
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Settings.removeModule(chip.moduleId)
-                }
-            }
-
-            Text {
-                visible: !chip.inSlot
-                text: "󰐕"
-                color: Colors.textMuted
-                font.family: Colors.iconFont
-                font.pixelSize: 12
+                width: Math.max(18, chip.width - (chip.inSlot ? 136 : 78))
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
 
-        // Zona de arrastre: todo el chip salvo los botones de ojo y cerrar.
+        // Zona de arrastre: todo el chip salvo los botones de la derecha.
         MouseArea {
             id: dragArea
             anchors {
@@ -504,7 +448,7 @@ Item {
                 top: parent.top
                 bottom: parent.bottom
                 right: parent.right
-                rightMargin: chip.inSlot ? 50 : 22
+                rightMargin: chip.inSlot ? 88 : 0
             }
             preventStealing: true
             cursorShape: root.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
@@ -515,44 +459,46 @@ Item {
             onCanceled: root.cancelDrag()
         }
 
-        // Flechas para reordenar dentro de la columna.
+        Text {
+            visible: !chip.inSlot
+            anchors.right: parent.right
+            anchors.rightMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            text: "󰐕"
+            color: Colors.textOnControl
+            font.family: Colors.iconFont
+            font.pixelSize: 12
+        }
+
         Row {
             visible: chip.inSlot
             anchors.right: parent.right
-            anchors.rightMargin: 50
+            anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 0
 
-            Text {
-                text: "󰅁"
-                color: leftStep.containsMouse ? Colors.accent : Colors.textSubtle
-                font.family: Colors.iconFont
-                font.pixelSize: 11
-
-                MouseArea {
-                    id: leftStep
-                    anchors.fill: parent
-                    anchors.margins: -3
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Settings.moveModuleStep(chip.moduleId, -1)
-                }
+            MiniButton {
+                icon: "󰅃"
+                label: "Subir"
+                onClicked: Settings.moveModuleStep(chip.moduleId, -1)
             }
 
-            Text {
-                text: "󰅂"
-                color: rightStep.containsMouse ? Colors.accent : Colors.textSubtle
-                font.family: Colors.iconFont
-                font.pixelSize: 11
+            MiniButton {
+                icon: "󰅀"
+                label: "Bajar"
+                onClicked: Settings.moveModuleStep(chip.moduleId, 1)
+            }
 
-                MouseArea {
-                    id: rightStep
-                    anchors.fill: parent
-                    anchors.margins: -3
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Settings.moveModuleStep(chip.moduleId, 1)
-                }
+            MiniButton {
+                icon: chip.shown ? "󰈈" : "󰈉"
+                label: chip.shown ? "Ocultar" : "Mostrar"
+                onClicked: Settings.setModuleVisible(chip.moduleId, !chip.shown)
+            }
+
+            MiniButton {
+                icon: "󰅖"
+                label: "Quitar de la barra"
+                hoverColor: Colors.red
+                onClicked: Settings.removeModule(chip.moduleId)
             }
         }
     }

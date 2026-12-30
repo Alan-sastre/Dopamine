@@ -43,13 +43,70 @@ QtObject {
     readonly property color cyan:        palette.cyan
     readonly property color teal:        palette.teal
 
+    // ── Contraste ────────────────────────────────────────────────
+    // Niveles expresivos: panel < tarjeta < control. En los temas donde casi
+    // coinciden se aclaran lo justo para que se distingan.
+    readonly property color card:    raised(surface, bgAlt, 1.28)
+    readonly property color control: raised(overlay, card, 1.22)
+
+    // Texto principal y secundario ajustados para leerse sobre tarjetas y controles.
+    readonly property color textStrong:    readable(text, control)
+    readonly property color textOnCard:    readable(textMuted, card)
+    readonly property color textOnControl: readable(textMuted, control)
+
+    function _luminance(c) {
+        const linear = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+        return 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b)
+    }
+
+    function contrast(a, b) {
+        const first = _luminance(a)
+        const second = _luminance(b)
+        return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05)
+    }
+
+    // Color de texto legible sobre un fondo lleno (acento, rojo…).
+    function inkOn(fill) {
+        if (contrast(root.bgAlt, fill) >= 4.5)
+            return root.bgAlt
+        const light = Qt.rgba(1, 1, 1, 1)
+        return contrast(light, fill) >= 4.5 ? light : Qt.rgba(0, 0, 0, 1)
+    }
+
+    function raised(base, under, ratio) {
+        for (let step = 0; step < 20; step++) {
+            const mixed = _mix(base, 1, step / 40)
+            if (_luminance(mixed) > _luminance(under) && contrast(mixed, under) >= ratio)
+                return mixed
+        }
+        return base
+    }
+
+    // Mezcla `c` con blanco (end = 1) o negro (end = 0).
+    function _mix(c, end, t) {
+        return Qt.rgba(c.r + (end - c.r) * t, c.g + (end - c.g) * t,
+            c.b + (end - c.b) * t, 1)
+    }
+
+    // Aclara u oscurece `base` lo justo para llegar a 4,5:1 sobre `fill`.
+    function readable(base, fill) {
+        const end = _luminance(fill) < 0.18 ? 1 : 0
+        for (let step = 0; step < 10; step++) {
+            const mixed = _mix(base, end, step / 10)
+            if (contrast(mixed, fill) >= 4.5)
+                return mixed
+        }
+        return Qt.rgba(end, end, end, 1)
+    }
+
     // ── Transparencias ───────────────────────────────────────────
     readonly property color bgTransparent: Qt.rgba(bg.r, bg.g, bg.b, Math.max(0, Math.min(1, Settings.barOpacity)))
     readonly property color overlayDim:    Qt.rgba(0, 0, 0, 0.45)
-    readonly property color menuSurface:   Qt.rgba(bgFloat.r, bgFloat.g, bgFloat.b,
+
+    // Fondo de los paneles expresivos: más profundo que las tarjetas.
+    readonly property color sheet: Qt.rgba(bgAlt.r, bgAlt.g, bgAlt.b,
         Math.max(0.3, Math.min(1, Settings.menuOpacity)))
-    readonly property color panelSurface:  Qt.rgba(bgFloat.r, bgFloat.g, bgFloat.b,
-        Math.max(0.3, Math.min(1, Settings.panelOpacity)))
+    readonly property color shadow: Qt.rgba(0, 0, 0, 0.36)
 
     // ── Fuentes ──────────────────────────────────────────────────
     readonly property string fontFamily: Settings.fontFamily
@@ -72,8 +129,17 @@ QtObject {
     readonly property int barBorderWidth: Math.max(0, Settings.barBorderWidth)
     readonly property int barRadius:      Math.max(0, Settings.barRadius)
     readonly property int radius:         Settings.radius
-    readonly property int radiusSm:       Math.max(6, Math.round(Settings.radius * 0.6))
-    readonly property int radiusLg:       Settings.radius + 8
+
+    // Formas expresivas: todas dependen del radio elegido en ajustes.
+    readonly property int shapeSheet:   Math.round(Settings.radius * 1.86)
+    readonly property int shapeCard:    Math.round(Settings.radius * 1.43)
+    readonly property int shapeActive:  Math.round(Settings.radius * 0.93)
+    readonly property int shapePressed: Math.round(Settings.radius * 0.7)
+    readonly property int shapeInner:   Math.round(Settings.radius * 0.4)
+
+    function pill(height) {
+        return Settings.radius <= 0 ? 0 : height / 2
+    }
 
     readonly property int spacingXs: 4
     readonly property int spacingSm: 8
@@ -88,4 +154,7 @@ QtObject {
     readonly property int animFast:   animations ? 100 : 0
     readonly property int animNormal: animations ? 200 : 0
     readonly property int animSlow:   animations ? 350 : 0
+    // Rebote corto para forma, tamaño y posición.
+    readonly property int animShape:  animations ? 230 : 0
+    readonly property real overshoot: 1.6
 }

@@ -6,7 +6,7 @@ Column {
     id: root
 
     width: parent ? parent.width : 0
-    spacing: 22
+    spacing: 3
 
     SectionTitle { text: "Vista previa" }
 
@@ -15,21 +15,18 @@ Column {
     SectionTitle { text: "Diseño" }
 
     WidgetStylePicker {
-        width: root.width
         kind: "barStyle"
         title: "Estilo de la barra"
         description: "Integrada a los bordes, flotante o cápsula. La miniatura muestra la forma real."
     }
 
     WidgetStylePicker {
-        width: root.width
         kind: "position"
         title: "Posición"
         description: "Arriba o abajo de la pantalla."
     }
 
     SettingRow {
-        width: root.width
         title: "Superficie"
         description: "Fondo completo o módulos directamente sobre el wallpaper."
 
@@ -46,7 +43,6 @@ Column {
     }
 
     SettingRow {
-        width: root.width
         title: "Autoocultar"
         description: "La barra se esconde y aparece al acercar el puntero."
         Toggle {
@@ -58,7 +54,6 @@ Column {
     }
 
     SettingRow {
-        width: root.width
         title: "Reservar espacio"
         description: "Las ventanas empiezan debajo de la barra. Desactívalo para superponerla."
         Toggle {
@@ -70,7 +65,6 @@ Column {
     }
 
     SettingRow {
-        width: root.width
         title: "Sombra"
         description: "Sombra suave bajo la barra flotante."
         Toggle {
@@ -84,7 +78,6 @@ Column {
     SectionTitle { text: "Interacción" }
 
     SettingRow {
-        width: root.width
         title: "Paneles junto a la barra"
         description: "Reproductor, volumen, notificaciones y batería se abren como un panel pegado a su icono en vez de la isla central."
 
@@ -98,14 +91,7 @@ Column {
 
     SectionTitle { text: "Layouts rápidos" }
 
-    Text {
-        width: root.width
-        text: "Un punto de partida; después puedes mover cada módulo a tu gusto."
-        color: Colors.textMuted
-        font.family: Colors.fontUi
-        font.pixelSize: Colors.fontSizeXs
-        wrapMode: Text.WordWrap
-    }
+    SettingsNote { text: "Un punto de partida; después puedes mover cada módulo a tu gusto." }
 
     Row {
         width: root.width
@@ -120,7 +106,7 @@ Column {
                 { id: "bezel",   label: "Bisel" }
             ]
 
-            ActionButton {
+            ExpressiveButton {
                 required property var modelData
                 text: modelData.label
                 onClicked: Settings.applyPreset(modelData.id)
@@ -131,7 +117,6 @@ Column {
     SectionTitle { text: "Dimensiones" }
 
     SettingRow {
-        width: root.width
         title: "Altura"
         description: "Altura del contenido de la barra."
 
@@ -141,14 +126,13 @@ Column {
             from: 28
             to: 56
             step: 1
-            value: Settings.barHeight
+            current: Settings.barHeight
             suffix: " px"
-            onMoved: value => Settings.barHeight = Math.round(value)
+            onChanged: value => Settings.barHeight = Math.round(value)
         }
     }
 
     SettingRow {
-        width: root.width
         title: "Opacidad"
         description: "Transparencia del fondo de la barra."
 
@@ -159,15 +143,14 @@ Column {
             to: 1
             step: 0.05
             decimals: 2
-            value: Settings.barOpacity
-            onMoved: value => Settings.barOpacity = value
+            current: Settings.barOpacity
+            onChanged: value => Settings.barOpacity = value
         }
     }
 
     SectionTitle { text: "Márgenes y borde" }
 
     SettingRow {
-        width: root.width
         title: "Margen exterior horizontal"
         description: "Separación lateral entre la barra y la pantalla."
 
@@ -177,14 +160,13 @@ Column {
             from: 0
             to: 40
             step: 1
-            value: Settings.effectiveBarMarginX
+            current: Settings.effectiveBarMarginX
             suffix: " px"
-            onMoved: value => Settings.barMarginX = Math.round(value)
+            onChanged: value => Settings.barMarginX = Math.round(value)
         }
     }
 
     SettingRow {
-        width: root.width
         title: "Margen exterior vertical"
         description: "Separación superior o inferior de la barra."
 
@@ -194,14 +176,13 @@ Column {
             from: 0
             to: 40
             step: 1
-            value: Settings.effectiveBarMarginY
+            current: Settings.effectiveBarMarginY
             suffix: " px"
-            onMoved: value => Settings.barMarginY = Math.round(value)
+            onChanged: value => Settings.barMarginY = Math.round(value)
         }
     }
 
     SettingRow {
-        width: root.width
         title: "Padding interior"
         description: "Espacio entre los módulos y el borde de la barra."
 
@@ -211,14 +192,13 @@ Column {
             from: 0
             to: 32
             step: 1
-            value: Settings.barPadding
+            current: Settings.barPadding
             suffix: " px"
-            onMoved: value => Settings.barPadding = Math.round(value)
+            onChanged: value => Settings.barPadding = Math.round(value)
         }
     }
 
     SettingRow {
-        width: root.width
         title: "Grosor del borde"
         description: "Borde de la barra flotante o línea interior de la integrada."
 
@@ -228,14 +208,13 @@ Column {
             from: 0
             to: 4
             step: 1
-            value: Settings.barBorderWidth
+            current: Settings.barBorderWidth
             suffix: " px"
-            onMoved: value => Settings.barBorderWidth = Math.round(value)
+            onChanged: value => Settings.barBorderWidth = Math.round(value)
         }
     }
 
     SettingRow {
-        width: root.width
         title: "Radio de la barra"
         description: "Redondeo de la superficie de la barra."
 
@@ -245,14 +224,13 @@ Column {
             from: 0
             to: 28
             step: 1
-            value: Settings.barRadius
+            current: Settings.barRadius
             suffix: " px"
-            onMoved: value => Settings.barRadius = Math.round(value)
+            onChanged: value => Settings.barRadius = Math.round(value)
         }
     }
 
     SettingRow {
-        width: root.width
         title: "Radio de tarjetas y paneles"
         description: "Redondeo de ajustes, launcher y menús."
 
@@ -262,28 +240,25 @@ Column {
             from: 0
             to: 28
             step: 1
-            value: Settings.radius
+            current: Settings.radius
             suffix: " px"
-            onMoved: value => Settings.radius = Math.round(value)
+            onChanged: value => Settings.radius = Math.round(value)
         }
     }
 
     WidgetStylePicker {
-        width: root.width
         kind: "workspace"
         title: "Estilo de workspaces"
         description: "Números, puntos, barras o anillos."
     }
 
     WidgetStylePicker {
-        width: root.width
         kind: "chip"
         title: "Forma de los indicadores"
         description: "Icono simple o anillo de progreso."
     }
 
     SettingRow {
-        width: root.width
         title: "Cifras de los indicadores"
         description: "Siempre visibles, solo al pasar el puntero o nunca."
 
@@ -301,7 +276,6 @@ Column {
     }
 
     SettingRow {
-        width: root.width
         title: "Cantidad de workspaces"
         description: "Número mínimo de workspaces visibles."
 
@@ -311,13 +285,12 @@ Column {
             from: 3
             to: 10
             step: 1
-            value: Settings.workspaceCount
-            onMoved: value => Settings.workspaceCount = Math.round(value)
+            current: Settings.workspaceCount
+            onChanged: value => Settings.workspaceCount = Math.round(value)
         }
     }
 
     SettingRow {
-        width: root.width
         title: "Esquinas de pantalla"
         description: "Redondea las cuatro esquinas del monitor."
         Toggle {
@@ -329,7 +302,6 @@ Column {
     }
 
     SettingRow {
-        width: root.width
         title: "Radio de las esquinas"
         description: "Tamaño del recorte en las esquinas de la pantalla."
         visible: Settings.screenCorners
@@ -340,14 +312,13 @@ Column {
             from: 4
             to: 40
             step: 1
-            value: Settings.screenCornerRadius
+            current: Settings.screenCornerRadius
             suffix: " px"
-            onMoved: value => Settings.screenCornerRadius = Math.round(value)
+            onChanged: value => Settings.screenCornerRadius = Math.round(value)
         }
     }
 
     SettingRow {
-        width: root.width
         title: "Isla central"
         description: "El reloj central se convierte en una cápsula interactiva."
 
@@ -360,7 +331,6 @@ Column {
     }
 
     SettingRow {
-        width: root.width
         title: "Separadores"
         description: "Líneas sutiles entre los grupos de la barra."
 

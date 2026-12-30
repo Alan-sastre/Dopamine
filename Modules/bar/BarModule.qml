@@ -6,6 +6,7 @@ import Quickshell.Services.SystemTray
 import "../../Config"
 import "../../Services" as Svc
 import "../../Widgets"
+import "../../Widgets/controls"
 
 // Renderiza un módulo de la barra a partir de su id. El orden y el lado
 // viven en Settings; este componente solo conoce cómo dibujar cada uno.
@@ -22,6 +23,13 @@ Item {
     readonly property bool available: root.moduleId !== "battery"
         || Svc.SystemInfo.hasBattery
     readonly property bool shown: Settings.moduleVisible(root.moduleId)
+
+    readonly property int chipHeight: Math.max(20, Colors.barHeight - 6)
+    // El panel de este módulo está abierto, en la isla o junto a la barra.
+    readonly property bool panelOpen: Svc.UI.islandOpen
+        ? Svc.UI.islandOwner === root.moduleId
+        : Svc.Popover.open && Svc.Popover.kind === root.moduleId
+            && Svc.Popover.screen === root.screen
 
     visible: root.shown && root.available && loader.item !== null
     implicitWidth: loader.item ? loader.item.implicitWidth : 0
@@ -106,6 +114,13 @@ Item {
         }
     }
 
+    Binding {
+        target: loader.item
+        property: "accessibleName"
+        value: root._tooltipText()
+        when: loader.item !== null && loader.item.accessibleName !== undefined
+    }
+
     Loader {
         id: loader
         sourceComponent: root._component()
@@ -154,6 +169,7 @@ Item {
         root.dismissTooltip()
         const point = root.mapToItem(null, root.width / 2, 0)
         Svc.UI.openIsland(kind, point.x)
+        Svc.UI.islandOwner = root.moduleId
     }
 
     function openModulePanel(kind) {
@@ -186,160 +202,173 @@ Item {
         return maxId
     }
 
-    // ── Launcher ────────────────────────────────────────────────
+    // ── Botones de un icono ─────────────────────────────────────
     Component {
         id: launcherComponent
-        Rectangle {
-            id: launchBtn
-            implicitWidth: 28
-            implicitHeight: 24
-            radius: Colors.radiusSm
-            color: launchPointer.containsMouse ? Colors.overlay : "transparent"
-
-            Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-            Text {
-                anchors.centerIn: parent
-                text: "󰀻"
-                font.family: Colors.iconFont
-                font.pixelSize: Colors.iconSize + 1
-                color: launchPointer.containsMouse ? Colors.accent : Colors.textMuted
-
-                Behavior on color { ColorAnimation { duration: Colors.animFast } }
-            }
-
-            MouseArea {
-                id: launchPointer
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Svc.UI.toggleLauncher()
-            }
+        IconChip {
+            icon: "󰀻"
+            active: Svc.UI.launcherOpen
+            onClicked: Svc.UI.toggleLauncher()
         }
+    }
+
+    Component {
+        id: controlComponent
+        IconChip {
+            icon: "󰕮"
+            active: root.panelOpen
+            onClicked: root.openPopover("control")
+        }
+    }
+
+    Component {
+        id: settingsComponent
+        IconChip {
+            icon: "󰒓"
+            active: Svc.UI.settingsOpen
+            onClicked: Svc.UI.toggleSettings()
+        }
+    }
+
+    Component {
+        id: emptyComponent
+        Item { implicitWidth: 0; implicitHeight: 0 }
     }
 
     // ── Workspaces ──────────────────────────────────────────────
     Component {
         id: workspacesComponent
-        Row {
-            id: workspacesRow
-            spacing: Colors.spacingSm
+        Rectangle {
+            id: workspaces
+            readonly property string style: Settings.workspaceStyle
 
-            Repeater {
-                model: root.workspaceModel()
+            implicitWidth: workspacesRow.implicitWidth + (style === "numbers" ? 0 : 10)
+            implicitHeight: root.chipHeight
+            radius: Colors.pill(height)
+            color: Colors.card
 
-                delegate: Rectangle {
-                    id: wsBtn
-                    required property int index
+            Row {
+                id: workspacesRow
+                anchors.centerIn: parent
 
-                    readonly property int wsId: index + 1
-                    readonly property bool isActive: (root.monitor?.activeWorkspace?.id ?? -1) === wsId
-                    readonly property bool hasWindows: {
-                        const ws = root.workspaceById(wsId)
-                        return ws ? ws.toplevels.values.length > 0 : false
-                    }
-                    readonly property bool hovered: wsPointer.containsMouse
-                    readonly property string style: Settings.workspaceStyle
+                Repeater {
+                    model: root.workspaceModel()
 
-                    implicitWidth: style === "numbers"
-                        ? (isActive ? 30 : 22)
-                        : style === "dots"
-                            ? (isActive ? 18 : 10)
-                            : style === "bars"
-                                ? 10
-                                : 20
-                    implicitHeight: 22
-                    radius: style === "numbers" ? Colors.radiusSm : width / 2
-                    color: style === "numbers" && isActive ? Colors.accent
-                        : hovered ? Colors.overlay
-                        : "transparent"
+                    delegate: Rectangle {
+                        id: wsBtn
+                        required property int index
 
-                    Behavior on color { ColorAnimation { duration: Colors.animFast } }
-                    Behavior on implicitWidth { NumberAnimation { duration: Colors.animFast; easing.type: Easing.OutCubic } }
+                        readonly property int wsId: index + 1
+                        readonly property bool isActive: (root.monitor?.activeWorkspace?.id ?? -1) === wsId
+                        readonly property bool hasWindows: {
+                            const ws = root.workspaceById(wsId)
+                            return ws ? ws.toplevels.values.length > 0 : false
+                        }
+                        readonly property bool numbered: workspaces.style === "numbers"
 
-                    Text {
-                        visible: wsBtn.style === "numbers"
-                        anchors.centerIn: parent
-                        text: wsBtn.wsId.toString()
-                        font.family: Colors.fontFamily
-                        font.pixelSize: Colors.fontSizeSm
-                        font.bold: wsBtn.isActive
-                        color: wsBtn.isActive ? Colors.bg
-                            : wsBtn.hasWindows ? Colors.text
-                            : Colors.textMuted
+                        implicitWidth: numbered ? (isActive ? 38 : 24)
+                            : workspaces.style === "dots" ? (isActive ? 30 : 16)
+                            : workspaces.style === "bars" ? 13 : 21
+                        implicitHeight: root.chipHeight
+                        radius: Colors.pill(height)
+                        color: numbered && isActive ? Colors.accent
+                            : wsPointer.containsMouse ? Colors.control : "transparent"
 
                         Behavior on color { ColorAnimation { duration: Colors.animFast } }
-                    }
+                        Behavior on implicitWidth {
+                            NumberAnimation {
+                                duration: Colors.animShape
+                                easing.type: Easing.OutBack
+                                easing.overshoot: Colors.overshoot
+                            }
+                        }
 
-                    // Punto: activo grande, ocupado relleno, vacío tenue.
-                    Rectangle {
-                        visible: wsBtn.style === "dots"
-                        anchors.centerIn: parent
-                        width: wsBtn.isActive ? 8 : 6
-                        height: width
-                        radius: width / 2
-                        color: wsBtn.isActive ? Colors.accent
-                            : wsBtn.hasWindows ? Colors.text
-                            : Colors.textSubtle
-                    }
-
-                    // Barra vertical: activa más alta y con acento.
-                    Rectangle {
-                        visible: wsBtn.style === "bars"
-                        anchors.centerIn: parent
-                        width: 4
-                        height: wsBtn.isActive ? 16 : (wsBtn.hasWindows ? 11 : 6)
-                        radius: 2
-                        color: wsBtn.isActive ? Colors.accent
-                            : wsBtn.hasWindows ? Colors.textMuted
-                            : Colors.textSubtle
-
-                        Behavior on height { NumberAnimation { duration: Colors.animFast } }
-                    }
-
-                    // Anillo: contorno activo, relleno si tiene ventanas.
-                    Rectangle {
-                        visible: wsBtn.style === "rings"
-                        anchors.centerIn: parent
-                        width: 14
-                        height: 14
-                        radius: 7
-                        color: "transparent"
-                        border.width: 2
-                        border.color: wsBtn.isActive ? Colors.accent
-                            : wsBtn.hasWindows ? Colors.textMuted
-                            : Colors.textSubtle
-
-                        Rectangle {
+                        Text {
+                            visible: wsBtn.numbered
                             anchors.centerIn: parent
-                            width: wsBtn.hasWindows ? 6 : 0
-                            height: width
-                            radius: width / 2
-                            color: wsBtn.isActive ? Colors.accent : Colors.textMuted
+                            text: wsBtn.wsId.toString()
+                            font.family: Colors.fontUi
+                            font.pixelSize: Colors.fontSizeXs
+                            font.weight: wsBtn.isActive || wsBtn.hasWindows
+                                ? Font.DemiBold : Font.Normal
+                            color: wsBtn.isActive ? Colors.inkOn(Colors.accent)
+                                : wsBtn.hasWindows ? Colors.textStrong : Colors.textOnCard
+
+                            Behavior on color { ColorAnimation { duration: Colors.animFast } }
                         }
-                    }
 
-                    Rectangle {
-                        anchors {
-                            horizontalCenter: parent.horizontalCenter
-                            bottom: parent.bottom
-                            bottomMargin: 2
+                        // Ocupado y no activo: un punto bajo el número.
+                        Rectangle {
+                            visible: wsBtn.numbered && wsBtn.hasWindows && !wsBtn.isActive
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 1
+                            width: 4
+                            height: 3
+                            radius: 1.5
+                            color: Colors.accentAlt
                         }
-                        width: wsBtn.style === "numbers" && wsBtn.hasWindows && !wsBtn.isActive ? 4 : 0
-                        height: 2
-                        radius: 1
-                        color: Colors.accentAlt
-                        visible: width > 0
 
-                        Behavior on width { NumberAnimation { duration: Colors.animFast } }
-                    }
+                        // Punto: el activo se estira, el ocupado va relleno.
+                        Rectangle {
+                            visible: workspaces.style === "dots"
+                            anchors.centerIn: parent
+                            width: wsBtn.isActive ? 22 : 8
+                            height: 8
+                            radius: Colors.pill(height)
+                            color: wsBtn.isActive ? Colors.accent
+                                : wsBtn.hasWindows ? Colors.textStrong : Qt.lighter(Colors.control, 1.3)
 
-                    MouseArea {
-                        id: wsPointer
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.focusWorkspace(wsBtn.wsId)
+                            Behavior on width {
+                                NumberAnimation {
+                                    duration: Colors.animShape
+                                    easing.type: Easing.OutBack
+                                    easing.overshoot: Colors.overshoot
+                                }
+                            }
+                        }
+
+                        // Barra vertical: activa más alta y con acento.
+                        Rectangle {
+                            visible: workspaces.style === "bars"
+                            anchors.centerIn: parent
+                            width: 5
+                            height: wsBtn.isActive ? 16 : (wsBtn.hasWindows ? 11 : 6)
+                            radius: Colors.pill(width)
+                            color: wsBtn.isActive ? Colors.accent
+                                : wsBtn.hasWindows ? Colors.textStrong : Qt.lighter(Colors.control, 1.3)
+
+                            Behavior on height { NumberAnimation { duration: Colors.animFast } }
+                        }
+
+                        // Anillo: contorno activo, relleno si tiene ventanas.
+                        Rectangle {
+                            visible: workspaces.style === "rings"
+                            anchors.centerIn: parent
+                            width: 14
+                            height: 14
+                            radius: Colors.pill(height)
+                            color: "transparent"
+                            border.width: 2
+                            border.color: wsBtn.isActive ? Colors.accent
+                                : wsBtn.hasWindows ? Colors.textStrong : Qt.lighter(Colors.control, 1.3)
+
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: wsBtn.hasWindows ? 6 : 0
+                                height: width
+                                radius: Colors.pill(height)
+                                color: parent.border.color
+                            }
+                        }
+
+                        MouseArea {
+                            id: wsPointer
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.focusWorkspace(wsBtn.wsId)
+                        }
                     }
                 }
             }
@@ -349,63 +378,22 @@ Item {
     // ── Textos ──────────────────────────────────────────────────
     Component {
         id: clockComponent
-        Text {
+        TimeText {
             text: Svc.Clock.timeShort
-            font.family: Colors.fontFamily
             font.pixelSize: Colors.fontSizeLg
-            font.bold: true
-            color: clockPointer.containsMouse ? Colors.accent : Colors.text
-            verticalAlignment: Text.AlignVCenter
-            Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-            MouseArea {
-                id: clockPointer
-                anchors.fill: parent
-                anchors.margins: -4
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Svc.UI.openIsland("home")
-            }
+            font.weight: Font.Bold
+            restColor: Colors.textStrong
         }
     }
 
     Component {
         id: dateComponent
-        Text {
-            text: Svc.Clock.dateShort
-            font.family: Colors.fontUi
-            font.pixelSize: Colors.fontSizeSm
-            color: datePointer.containsMouse ? Colors.accentAlt : Colors.textMuted
-            verticalAlignment: Text.AlignVCenter
-            Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-            MouseArea {
-                id: datePointer
-                anchors.fill: parent
-                anchors.margins: -4
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Svc.UI.openIsland("home")
-            }
-        }
+        TimeText { text: Svc.Clock.dateShort }
     }
 
     Component {
         id: timeComponent
-        Text {
-            text: Svc.Clock.timeShort
-            font.family: Colors.fontFamily
-            font.pixelSize: Colors.fontSizeSm
-            color: Colors.textMuted
-            verticalAlignment: Text.AlignVCenter
-
-            MouseArea {
-                anchors.fill: parent
-                anchors.margins: -4
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Svc.UI.openIsland("home")
-            }
-        }
+        TimeText { text: Svc.Clock.timeShort }
     }
 
     // ── Indicadores ─────────────────────────────────────────────
@@ -432,6 +420,26 @@ Item {
     }
 
     Component {
+        id: gpuComponent
+        StatChip {
+            icon: "󰢮"
+            value: Svc.Gpu.available ? Math.round(Svc.Gpu.usage) + "%" : "—"
+            ratio: Svc.Gpu.usage / 100
+            onClicked: root.openIslandAnchored("system")
+        }
+    }
+
+    Component {
+        id: vpnComponent
+        StatChip {
+            icon: "󰖂"
+            value: Svc.Vpn.connected ? "VPN" : "—"
+            ratio: Svc.Vpn.connected ? 1 : 0
+            onClicked: root.openModulePanel("vpn")
+        }
+    }
+
+    Component {
         id: batteryComponent
         StatChip {
             icon: Svc.SystemInfo.batteryIcon
@@ -446,92 +454,85 @@ Item {
         VolumeChip {}
     }
 
-    // ── GitHub ──────────────────────────────────────────────────
+    // ── Icono con cifra ─────────────────────────────────────────
     Component {
         id: githubComponent
-        Rectangle {
-            id: githubChip
-            implicitWidth: githubRow.implicitWidth + 14
-            implicitHeight: Colors.barHeight - 8
-            radius: Colors.radiusSm
-            color: githubPointer.containsMouse ? Colors.overlay : "transparent"
-
-            Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-            Row {
-                id: githubRow
-                anchors.centerIn: parent
-                spacing: 5
-
-                Text {
-                    text: "󰊤"
-                    color: Svc.Github.available ? Colors.accent : Colors.textMuted
-                    font.family: Colors.iconFont
-                    font.pixelSize: Colors.iconSize
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-
-                Text {
-                    visible: Svc.Github.available && Svc.Github.total > 0
-                    text: Svc.Github.totalLabel
-                    color: Colors.textMuted
-                    font.family: Colors.fontFamily
-                    font.pixelSize: Colors.fontSizeXs
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
-
-            MouseArea {
-                id: githubPointer
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.openIslandAnchored("github")
-            }
+        IconChip {
+            icon: "󰊤"
+            text: Svc.Github.available && Svc.Github.total > 0 ? Svc.Github.totalLabel : ""
+            highlighted: Svc.Github.available
+            active: root.panelOpen
+            onClicked: root.openIslandAnchored("github")
         }
     }
 
-    // ── Portapapeles ────────────────────────────────────────────
     Component {
         id: clipboardComponent
-        Rectangle {
-            id: clipboardChip
-            implicitWidth: clipboardRow.implicitWidth + 14
-            implicitHeight: Colors.barHeight - 8
-            radius: Colors.radiusSm
-            color: clipboardPointer.containsMouse ? Colors.overlay : "transparent"
+        IconChip {
+            icon: "󰅍"
+            text: Svc.Clipboard.count > 0 ? String(Svc.Clipboard.count) : ""
+            highlighted: Svc.Clipboard.count > 0
+            active: root.panelOpen
+            onClicked: root.openModulePanel("clipboard")
+        }
+    }
 
-            Behavior on color { ColorAnimation { duration: Colors.animFast } }
+    Component {
+        id: notesComponent
+        IconChip {
+            icon: "󰠮"
+            text: Svc.Notes.pendingCount > 0 ? String(Svc.Notes.pendingCount) : ""
+            highlighted: Svc.Notes.pendingCount > 0
+            active: root.panelOpen
+            onClicked: root.openIslandAnchored("notes")
+        }
+    }
 
-            Row {
-                id: clipboardRow
-                anchors.centerIn: parent
-                spacing: 5
+    Component {
+        id: pomodoroComponent
+        IconChip {
+            icon: "󰔛"
+            text: Svc.Pomodoro.running ? Svc.Pomodoro.timeText : ""
+            highlighted: Svc.Pomodoro.running
+            active: root.panelOpen
+            onClicked: root.openIslandAnchored("pomodoro")
+        }
+    }
 
-                Text {
-                    text: "󰅍"
-                    color: Svc.Clipboard.count > 0 ? Colors.accent : Colors.textMuted
-                    font.family: Colors.iconFont
-                    font.pixelSize: Colors.iconSize
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+    Component {
+        id: notificationsComponent
+        BarChip {
+            id: notifChip
+            active: root.panelOpen
+            onClicked: root.openModulePanel("notifications")
 
-                Text {
-                    visible: Svc.Clipboard.count > 0
-                    text: String(Svc.Clipboard.count)
-                    color: Colors.textMuted
-                    font.family: Colors.fontFamily
-                    font.pixelSize: Colors.fontSizeXs
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Svc.Notifications.dnd ? "󰂛" : "󰂚"
+                font.family: Colors.iconFont
+                font.pixelSize: Colors.iconSize
+                color: notifChip.active ? notifChip.ink
+                    : Svc.Notifications.dnd ? Colors.yellow
+                    : Svc.Notifications.count > 0 ? notifChip.ink : notifChip.softInk
             }
 
-            MouseArea {
-                id: clipboardPointer
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.openModulePanel("clipboard")
+            Rectangle {
+                visible: Svc.Notifications.count > 0
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(height, badge.implicitWidth + 9)
+                height: 16
+                radius: Colors.pill(height)
+                color: Colors.red
+
+                Text {
+                    id: badge
+                    anchors.centerIn: parent
+                    text: Svc.Notifications.count > 9 ? "9+" : Svc.Notifications.count
+                    color: Colors.inkOn(Colors.red)
+                    font.family: Colors.fontUi
+                    font.pixelSize: 11
+                    font.weight: Font.Bold
+                }
             }
         }
     }
@@ -539,214 +540,67 @@ Item {
     // ── Media ───────────────────────────────────────────────────
     Component {
         id: mediaComponent
-        Item {
+        BarChip {
             id: mediaChip
-            implicitWidth: mediaRow.implicitWidth + 14
-            implicitHeight: Colors.barHeight - 8
-            readonly property bool hovered: mediaPointer.containsMouse
+            active: root.panelOpen
+            onClicked: root.openModulePanel("media")
 
-            Rectangle {
-                anchors.fill: parent
-                radius: Colors.radiusSm
-                color: mediaChip.hovered ? Colors.overlay : "transparent"
-                Behavior on color { ColorAnimation { duration: Colors.animFast } }
+            MediaArt {
+                visible: Settings.mediaVisual === "cover"
+                width: 18
+                height: 18
+                radius: Colors.shapeInner
+                iconSize: 12
+                anchors.verticalCenter: parent.verticalCenter
             }
 
-            MouseArea {
-                id: mediaPointer
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.openModulePanel("media")
+            SoundWave {
+                visible: Settings.mediaVisual === "wave"
+                width: 20
+                height: 14
+                bars: 4
+                level: Svc.Audio.volume / 100
+                seed: Svc.Media.songSeed
+                active: Svc.Media.playing
+                barColor: mediaChip.active ? mediaChip.ink
+                    : Svc.Media.available ? Colors.accentAlt : mediaChip.softInk
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Text {
+                width: Math.min(implicitWidth, 118)
+                visible: Svc.Media.available && text.length > 0
+                text: Svc.Media.title
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXs
+                color: mediaChip.ink
+                anchors.verticalCenter: parent.verticalCenter
             }
 
             Row {
-                id: mediaRow
-                anchors.centerIn: parent
-                spacing: 5
+                visible: Svc.Media.available
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
 
-                MediaArt {
-                    visible: Settings.mediaVisual === "cover"
-                    width: visible ? 18 : 0
-                    height: 18
-                    radius: 5
-                    iconSize: 11
-                    anchors.verticalCenter: parent.verticalCenter
+                TransportGlyph {
+                    icon: "󰒮"
+                    chip: mediaChip
+                    onClicked: Svc.Media.previous()
                 }
 
-                SoundBars {
-                    visible: Settings.mediaVisual === "wave"
-                    width: visible ? 18 : 0
-                    height: 14
-                    bars: 4
-                    level: Svc.Audio.volume / 100
-                    seed: Svc.Media.songSeed
-                    active: Svc.Media.playing
-                    barColor: Svc.Media.available ? Colors.accent : Colors.textSubtle
-                    anchors.verticalCenter: parent.verticalCenter
+                TransportGlyph {
+                    icon: Svc.Media.playing ? "󰏤" : "󰐊"
+                    chip: mediaChip
+                    onClicked: Svc.Media.toggle()
                 }
 
-                Text {
-                    width: 118
-                    visible: Svc.Media.available && text.length > 0
-                    text: Svc.Media.title
-                    elide: Text.ElideRight
-                    font.family: Colors.fontUi
-                    font.pixelSize: Colors.fontSizeXs
-                    color: Colors.text
+                TransportGlyph {
+                    icon: "󰒭"
+                    chip: mediaChip
+                    onClicked: Svc.Media.next()
                 }
-
-                Item {
-                    width: visible ? 52 : 0
-                    height: Colors.barHeight - 8
-                    visible: Svc.Media.available
-
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 3
-
-                        Text {
-                            z: 2
-                            text: "󰒮"
-                            color: prevMouse.containsMouse ? Colors.accent : Colors.textMuted
-                            font.family: Colors.iconFont
-                            font.pixelSize: 12
-
-                            MouseArea {
-                                id: prevMouse
-                                anchors.fill: parent
-                                anchors.margins: -3
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Svc.Media.previous()
-                            }
-                        }
-
-                        Text {
-                            z: 2
-                            text: Svc.Media.playing ? "󰏤" : "󰐊"
-                            color: playMouse.containsMouse ? Colors.accent : Colors.text
-                            font.family: Colors.iconFont
-                            font.pixelSize: 13
-
-                            MouseArea {
-                                id: playMouse
-                                anchors.fill: parent
-                                anchors.margins: -3
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Svc.Media.toggle()
-                            }
-                        }
-
-                        Text {
-                            z: 2
-                            text: "󰒭"
-                            color: nextMouse.containsMouse ? Colors.accent : Colors.textMuted
-                            font.family: Colors.iconFont
-                            font.pixelSize: 12
-
-                            MouseArea {
-                                id: nextMouse
-                                anchors.fill: parent
-                                anchors.margins: -3
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Svc.Media.next()
-                            }
-                        }
-                    }
-                }
-            }
-
-        }
-    }
-
-    // ── Notificaciones ──────────────────────────────────────────
-    Component {
-        id: notificationsComponent
-        Item {
-            id: notifChip
-            implicitWidth: 34
-            implicitHeight: Colors.barHeight - 8
-            readonly property bool hovered: notifPointer.containsMouse
-
-            Rectangle {
-                anchors.fill: parent
-                radius: Colors.radiusSm
-                color: notifChip.hovered ? Colors.overlay : "transparent"
-                Behavior on color { ColorAnimation { duration: Colors.animFast } }
-            }
-
-            Text {
-                anchors.centerIn: parent
-                text: Svc.Notifications.dnd ? "󰂛" : "󰂚"
-                font.family: Colors.iconFont
-                font.pixelSize: Colors.iconSize
-                color: Svc.Notifications.dnd ? Colors.yellow
-                    : Svc.Notifications.count > 0 ? Colors.text : Colors.textMuted
-
-                Behavior on color { ColorAnimation { duration: Colors.animFast } }
-            }
-
-            Rectangle {
-                visible: Svc.Notifications.count > 0
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.rightMargin: 1
-                anchors.topMargin: 1
-                width: Math.max(12, badge.implicitWidth + 4)
-                height: 12
-                radius: 6
-                color: Colors.red
-
-                Text {
-                    id: badge
-                    anchors.centerIn: parent
-                    text: Svc.Notifications.count > 9 ? "9+" : Svc.Notifications.count
-                    color: Colors.bg
-                    font.family: Colors.fontFamily
-                    font.pixelSize: 8
-                    font.bold: true
-                }
-            }
-
-            MouseArea {
-                id: notifPointer
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.openModulePanel("notifications")
-            }
-        }
-    }
-
-    // ── Centro de control ───────────────────────────────────────
-    Component {
-        id: controlComponent
-        Rectangle {
-            id: controlChip
-            implicitWidth: 30
-            implicitHeight: Colors.barHeight - 8
-            radius: Colors.radiusSm
-            color: controlPointer.containsMouse ? Colors.overlay : "transparent"
-
-            Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-            Text {
-                anchors.centerIn: parent
-                text: "󰕮"
-                color: controlPointer.containsMouse ? Colors.accent : Colors.textMuted
-                font.family: Colors.iconFont
-                font.pixelSize: Colors.iconSize
-            }
-
-            MouseArea {
-                id: controlPointer
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.openPopover("control")
             }
         }
     }
@@ -754,53 +608,58 @@ Item {
     // ── Bandeja del sistema ─────────────────────────────────────
     Component {
         id: trayComponent
-        Item {
+        Rectangle {
             id: trayChip
             readonly property var trayItems: SystemTray.items.values
             visible: trayItems.length > 0
-            implicitWidth: visible ? trayRow.implicitWidth : 0
-            implicitHeight: Colors.barHeight - 8
+            implicitWidth: visible ? trayRow.implicitWidth + 10 : 0
+            implicitHeight: root.chipHeight
+            radius: Colors.pill(height)
+            color: Colors.card
 
             Row {
                 id: trayRow
                 anchors.centerIn: parent
-                spacing: 4
+                spacing: 2
 
                 Repeater {
                     model: trayChip.trayItems
 
-                    delegate: Item {
+                    delegate: Rectangle {
                         required property var modelData
-                        width: 22
-                        height: Colors.barHeight - 8
+                        width: 24
+                        height: root.chipHeight
+                        radius: Colors.pill(height)
+                        color: trayPointer.containsMouse ? Colors.control : "transparent"
 
                         Image {
-                    id: trayIcon
-                    anchors.centerIn: parent
-                    width: 16
-                    height: 16
-                    source: {
-                        const icon = modelData.icon || ""
-                        if (icon === "")
-                            return ""
-                        // Los pixmaps SNI ya son URLs válidas de Qt (image://qspixmap/...).
-                        return icon.startsWith("image://") ? icon : Quickshell.iconPath(icon, "")
-                    }
-                    sourceSize.width: 16
-                    sourceSize.height: 16
-                    fillMode: Image.PreserveAspectFit
-                }
+                            id: trayIcon
+                            anchors.centerIn: parent
+                            width: 16
+                            height: 16
+                            source: {
+                                const icon = modelData.icon || ""
+                                if (icon === "")
+                                    return ""
+                                // Los pixmaps SNI ya son URLs válidas de Qt (image://qspixmap/...).
+                                return icon.startsWith("image://") ? icon : Quickshell.iconPath(icon, "")
+                            }
+                            sourceSize.width: 16
+                            sourceSize.height: 16
+                            fillMode: Image.PreserveAspectFit
+                        }
 
-                Text {
-                    anchors.centerIn: parent
-                    visible: trayIcon.status !== Image.Ready || trayIcon.paintedWidth <= 0
-                    text: "󰍜"
-                    color: Colors.textMuted
-                    font.family: Colors.iconFont
-                    font.pixelSize: 14
-                }
+                        Text {
+                            anchors.centerIn: parent
+                            visible: trayIcon.status !== Image.Ready || trayIcon.paintedWidth <= 0
+                            text: "󰍜"
+                            color: Colors.textOnCard
+                            font.family: Colors.iconFont
+                            font.pixelSize: 14
+                        }
 
                         MouseArea {
+                            id: trayPointer
                             anchors.fill: parent
                             hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -821,289 +680,23 @@ Item {
         }
     }
 
-    // ── Notas ───────────────────────────────────────────────────
-    Component {
-        id: notesComponent
-        Rectangle {
-            id: notesChip
-            implicitWidth: notesRow.implicitWidth + 14
-            implicitHeight: Colors.barHeight - 8
-            radius: Colors.radiusSm
-            color: notesPointer.containsMouse ? Colors.overlay : "transparent"
-
-            Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-            Row {
-                id: notesRow
-                anchors.centerIn: parent
-                spacing: 5
-
-                Text {
-                    text: "󰠮"
-                    color: Svc.Notes.pendingCount > 0 ? Colors.accent : Colors.textMuted
-                    font.family: Colors.iconFont
-                    font.pixelSize: Colors.iconSize
-                }
-
-                Text {
-                    visible: Svc.Notes.pendingCount > 0
-                    text: String(Svc.Notes.pendingCount)
-                    color: Colors.textMuted
-                    font.family: Colors.fontFamily
-                    font.pixelSize: Colors.fontSizeXs
-                }
-            }
-
-            MouseArea {
-                id: notesPointer
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.openIslandAnchored("notes")
-            }
-        }
-    }
-
-    // ── Pomodoro ────────────────────────────────────────────────
-    Component {
-        id: pomodoroComponent
-        Rectangle {
-            id: pomodoroChip
-            implicitWidth: pomodoroRow.implicitWidth + 14
-            implicitHeight: Colors.barHeight - 8
-            radius: Colors.radiusSm
-            color: pomodoroPointer.containsMouse ? Colors.overlay : "transparent"
-
-            Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-            Row {
-                id: pomodoroRow
-                anchors.centerIn: parent
-                spacing: 5
-
-                Text {
-                    text: "󰔛"
-                    color: Svc.Pomodoro.running ? Colors.accent : Colors.textMuted
-                    font.family: Colors.iconFont
-                    font.pixelSize: Colors.iconSize
-                }
-
-                Text {
-                    visible: Svc.Pomodoro.running
-                    text: Svc.Pomodoro.timeText
-                    color: Colors.text
-                    font.family: Colors.fontFamily
-                    font.pixelSize: Colors.fontSizeXs
-                }
-            }
-
-            MouseArea {
-                id: pomodoroPointer
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.openIslandAnchored("pomodoro")
-            }
-        }
-    }
-
-    Component {
-        id: settingsComponent
-        Rectangle {
-            id: settingsBtn
-            implicitWidth: 28
-            implicitHeight: 24
-            radius: Colors.radiusSm
-            color: settingsPointer.containsMouse ? Colors.surface : "transparent"
-
-            Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-            Text {
-                anchors.centerIn: parent
-                text: "󰒓"
-                font.family: Colors.iconFont
-                font.pixelSize: Colors.iconSize
-                color: settingsPointer.containsMouse ? Colors.accent : Colors.textMuted
-
-                Behavior on color { ColorAnimation { duration: Colors.animFast } }
-            }
-
-            MouseArea {
-                id: settingsPointer
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Svc.UI.toggleSettings()
-            }
-        }
-    }
-
-    Component {
-        id: emptyComponent
-        Item { implicitWidth: 0; implicitHeight: 0 }
-    }
-
-    // ── GPU ────────────────────────────────────────────────────
-    Component {
-        id: gpuComponent
-        StatChip {
-            icon: "󰢮"
-            value: Svc.Gpu.available ? Math.round(Svc.Gpu.usage) + "%" : "—"
-            ratio: Svc.Gpu.usage / 100
-            onClicked: root.openIslandAnchored("system")
-        }
-    }
-
-    // ── VPN ────────────────────────────────────────────────────
-    Component {
-        id: vpnComponent
-        StatChip {
-            icon: "󰖂"
-            value: Svc.Vpn.connected ? "VPN" : "—"
-            ratio: Svc.Vpn.connected ? 1 : 0
-            onClicked: root.openModulePanel("vpn")
-        }
-    }
-
-    // ── Chip de indicador ───────────────────────────────────────
-    component StatChip: Item {
+    // Indicador con icono, anillo, barras o pulso, según los ajustes.
+    component StatChip: BarChip {
         id: chip
         property string icon
         property string value
         property real ratio: 0
         property string visual: "default"
-        signal clicked()
 
         readonly property bool ring: Settings.chipStyle === "ring"
         readonly property bool bars: visual === "bars"
         readonly property bool pulse: visual === "pulse"
-        readonly property bool hovered: chipHover.hovered
         readonly property bool showValue: Settings.chipFigure === "always"
-            || (Settings.chipFigure === "hover" && chipHover.hovered)
+            || (Settings.chipFigure === "hover" && chip.hovered)
+        readonly property color mark: chip.active ? chip.ink : Colors.accent
         property int tick: 0
 
-        implicitWidth: bars
-            ? 24 + (showValue ? 32 : 0)
-            : ring
-                ? 24 + (showValue ? 32 : 0)
-                : (Settings.chipFigure === "never" ? 26 : 62)
-        implicitHeight: Colors.barHeight - 8
-
-        HoverHandler { id: chipHover }
-
-        Timer {
-            interval: 170
-            repeat: true
-            running: Colors.animations && chip.bars
-            onTriggered: chip.tick++
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            radius: Colors.radiusSm
-            color: chip.hovered ? Colors.overlay : "transparent"
-            Behavior on color { ColorAnimation { duration: Colors.animFast } }
-        }
-
-        Row {
-            anchors.centerIn: parent
-            spacing: 3
-
-            Item {
-                width: 22
-                height: 22
-
-                Text {
-                    anchors.centerIn: parent
-                    visible: !chip.bars
-                    text: chip.icon
-                    font.family: Colors.iconFont
-                    font.pixelSize: Colors.fontSizeMd
-                    color: Colors.textMuted
-                }
-
-                Shape {
-                    anchors.centerIn: parent
-                    width: 22
-                    height: 22
-                    visible: chip.ring && !chip.bars && !chip.pulse
-
-                    ShapePath {
-                        fillColor: "transparent"
-                        strokeColor: Colors.accent
-                        strokeWidth: 2
-                        capStyle: ShapePath.RoundCap
-                        PathAngleArc {
-                            centerX: 11
-                            centerY: 11
-                            radiusX: 9
-                            radiusY: 9
-                            startAngle: -90
-                            sweepAngle: 360 * Math.max(0, Math.min(1, chip.ratio))
-                        }
-                    }
-                }
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 20
-                    height: 20
-                    radius: 10
-                    color: "transparent"
-                    border.width: 1
-                    border.color: Colors.accent
-                    visible: chip.pulse
-
-                    SequentialAnimation on scale {
-                        running: chip.pulse && Colors.animations
-                        loops: Animation.Infinite
-                        NumberAnimation { from: 0.85; to: 1.35; duration: 850; easing.type: Easing.OutQuad }
-                        NumberAnimation { from: 1.35; to: 0.85; duration: 0 }
-                    }
-
-                    SequentialAnimation on opacity {
-                        running: chip.pulse && Colors.animations
-                        loops: Animation.Infinite
-                        NumberAnimation { from: 0.75; to: 0.1; duration: 850; easing.type: Easing.OutQuad }
-                        NumberAnimation { from: 0.1; to: 0.75; duration: 0 }
-                    }
-                }
-
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 2
-                    visible: chip.bars
-
-                    Repeater {
-                        model: 4
-
-                        delegate: Rectangle {
-                            required property int index
-
-                            width: 3
-                            height: Math.max(2, 18 * chip._barLevel(index))
-                            radius: 1.5
-                            color: Colors.accent
-                            anchors.verticalCenter: parent.verticalCenter
-
-                            Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
-                        }
-                    }
-                }
-            }
-
-            Text {
-                width: 30
-                height: 22
-                visible: chip.showValue
-                text: chip.value
-                font.family: Colors.fontFamily
-                font.pixelSize: Colors.fontSizeSm
-                color: Colors.text
-                horizontalAlignment: Text.AlignLeft
-                verticalAlignment: Text.AlignVCenter
-            }
-        }
+        active: root.panelOpen
 
         function _barLevel(index) {
             const base = Math.max(0.08, Math.min(1, chip.ratio))
@@ -1113,19 +706,134 @@ Item {
             return Math.max(0.08, wave * (0.35 + 0.65 * base))
         }
 
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: chip.clicked()
+        Item {
+            width: 20
+            height: parent.height
+
+            Timer {
+                interval: 170
+                repeat: true
+                running: Colors.animations && chip.bars
+                onTriggered: chip.tick++
+            }
+
+            Text {
+                anchors.centerIn: parent
+                visible: !chip.bars
+                text: chip.icon
+                font.family: Colors.iconFont
+                font.pixelSize: chip.ring ? 11 : Colors.iconSize
+                color: chip.ink
+            }
+
+            Shape {
+                anchors.centerIn: parent
+                width: 20
+                height: 20
+                visible: chip.ring && !chip.bars && !chip.pulse
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: Qt.rgba(chip.mark.r, chip.mark.g, chip.mark.b, 0.25)
+                    strokeWidth: 2.5
+                    PathAngleArc {
+                        centerX: 10
+                        centerY: 10
+                        radiusX: 8.5
+                        radiusY: 8.5
+                        startAngle: -90
+                        sweepAngle: 360
+                    }
+                }
+
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: chip.ratio > 0 ? chip.mark : "transparent"
+                    strokeWidth: 2.5
+                    capStyle: ShapePath.RoundCap
+                    PathAngleArc {
+                        centerX: 10
+                        centerY: 10
+                        radiusX: 8.5
+                        radiusY: 8.5
+                        startAngle: -90
+                        sweepAngle: 360 * Math.max(0, Math.min(1, chip.ratio))
+                    }
+                }
+            }
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 18
+                height: 18
+                radius: 9
+                color: "transparent"
+                border.width: 1
+                border.color: chip.mark
+                visible: chip.pulse
+
+                SequentialAnimation on scale {
+                    running: chip.pulse && Colors.animations
+                    loops: Animation.Infinite
+                    NumberAnimation { from: 0.85; to: 1.25; duration: 850; easing.type: Easing.OutQuad }
+                    NumberAnimation { from: 1.25; to: 0.85; duration: 0 }
+                }
+
+                SequentialAnimation on opacity {
+                    running: chip.pulse && Colors.animations
+                    loops: Animation.Infinite
+                    NumberAnimation { from: 0.75; to: 0.1; duration: 850; easing.type: Easing.OutQuad }
+                    NumberAnimation { from: 0.1; to: 0.75; duration: 0 }
+                }
+            }
+
+            Row {
+                anchors.centerIn: parent
+                spacing: 2
+                visible: chip.bars
+
+                Repeater {
+                    model: 4
+
+                    delegate: Rectangle {
+                        required property int index
+
+                        width: 3
+                        height: Math.max(2, 16 * chip._barLevel(index))
+                        radius: 1.5
+                        color: chip.mark
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+                    }
+                }
+            }
+        }
+
+        Text {
+            // Ancho fijo: la barra no se mueve al cambiar la cifra.
+            width: valueMetrics.advanceWidth
+            visible: chip.showValue
+            anchors.verticalCenter: parent.verticalCenter
+            text: chip.value
+            font: valueMetrics.font
+            color: chip.ink
+
+            TextMetrics {
+                id: valueMetrics
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXs
+                font.features: { "tnum": 1 }
+                text: "100%"
+            }
         }
     }
 
     // ── Control de volumen ──────────────────────────────────────
-    component VolumeChip: Item {
+    component VolumeChip: BarChip {
         id: volumeChip
 
-        readonly property bool hovered: volumeHover.hovered
         readonly property string mode: Settings.volumeMode
         property bool pinned: false
         property bool collapsed: false
@@ -1133,169 +841,8 @@ Item {
             || (mode === "hover" && hovered) || pinned)
         readonly property bool bars: Settings.soundVisual === "bars"
 
-        implicitWidth: volumeRow.implicitWidth + Colors.spacingSm * 2
-        implicitHeight: Colors.barHeight - 8
-
-        Rectangle {
-            anchors.fill: parent
-            radius: Colors.radiusSm
-            color: volumeChip.hovered ? Colors.surface : "transparent"
-
-            Behavior on color { ColorAnimation { duration: Colors.animFast } }
-        }
-
-        Row {
-            id: volumeRow
-            anchors.centerIn: parent
-            spacing: Colors.spacingXs
-
-            Item {
-                width: 22
-                height: Colors.barHeight - 8
-
-                Text {
-                    anchors.centerIn: parent
-                    text: Svc.Audio.icon
-                    font.family: Colors.iconFont
-                    font.pixelSize: Colors.iconSize
-                    color: Svc.Audio.muted ? Colors.textMuted : Colors.text
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Svc.Audio.toggleMute()
-                }
-            }
-
-            Text {
-                width: Settings.chipFigure === "never" ? 0 : 38
-                height: Colors.barHeight - 8
-                text: Svc.Audio.ready
-                    ? (Svc.Audio.muted ? "Mute" : Svc.Audio.volume + "%")
-                    : "—"
-                font.family: Colors.fontFamily
-                font.pixelSize: Colors.fontSizeSm
-                color: Svc.Audio.muted ? Colors.textMuted : Colors.text
-                horizontalAlignment: Text.AlignRight
-                verticalAlignment: Text.AlignVCenter
-                opacity: Settings.chipFigure === "always"
-                    || (Settings.chipFigure === "hover" && volumeChip.hovered)
-                    ? 1 : 0
-                visible: width > 0
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.openModulePanel("volume")
-                }
-            }
-
-            // Zona que se contrae: slider o ecualizador.
-            Item {
-                id: volumeSlider
-                width: volumeChip.expanded ? 84 : 0
-                height: Colors.barHeight - 8
-                clip: true
-
-                Behavior on width { NumberAnimation { duration: Colors.animFast } }
-
-                Item {
-                    anchors.fill: parent
-                    visible: !volumeChip.bars
-
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width
-                        height: 4
-                        radius: 2
-                        color: Colors.surface
-                    }
-
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width * (Svc.Audio.volume / 100)
-                        height: 4
-                        radius: 2
-                        color: Svc.Audio.muted ? Colors.textSubtle : Colors.accent
-
-                        Behavior on width { NumberAnimation { duration: Colors.animFast } }
-                    }
-
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 6
-                        height: 6
-                        radius: 3
-                        x: Math.max(0, Math.min(parent.width - width,
-                            parent.width * (Svc.Audio.volume / 100) - width / 2))
-                        color: Colors.accent
-                        visible: volumeChip.hovered || volumeSliderMouse.containsMouse
-                    }
-
-                    MouseArea {
-                        id: volumeSliderMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-
-                        function setFromX(x) {
-                            const ratio = Math.max(0, Math.min(1, x / width))
-                            Svc.Audio.setVolume(Math.round(ratio * 100))
-                        }
-
-                        onPressed: mouse => setFromX(mouse.x)
-                        onPositionChanged: mouse => {
-                            if (pressed) setFromX(mouse.x)
-                        }
-                    }
-                }
-
-                SoundBars {
-                    anchors.centerIn: parent
-                    visible: volumeChip.bars
-                    width: 74
-                    height: 16
-                    bars: 9
-                    level: Svc.Audio.volume / 100
-                    active: Svc.Media.playing && !Svc.Audio.muted
-                    barColor: Svc.Audio.muted ? Colors.textSubtle : Colors.accent
-
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -4
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.openModulePanel("volume")
-                    }
-                }
-            }
-
-            // En modo contraíble, un clic en este botón fija el slider abierto.
-            Text {
-                text: volumeChip.expanded ? "▾" : "▸"
-                color: chevronMouse.containsMouse ? Colors.accent : Colors.textSubtle
-                font.family: Colors.iconFont
-                font.pixelSize: 11
-                width: 12
-                height: Colors.barHeight - 8
-                verticalAlignment: Text.AlignVCenter
-                horizontalAlignment: Text.AlignHCenter
-
-                MouseArea {
-                    id: chevronMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                    if (volumeChip.mode === "full") volumeChip.collapsed = !volumeChip.collapsed
-                    else volumeChip.pinned = !volumeChip.pinned
-                }
-                }
-            }
-        }
-
-        HoverHandler { id: volumeHover }
+        active: root.panelOpen
+        onClicked: root.openModulePanel("volume")
 
         WheelHandler {
             onWheel: event => {
@@ -1303,56 +850,99 @@ Item {
                 else Svc.Audio.decreaseVolume(5)
             }
         }
-    }
 
-    // ── Ecualizador animado ─────────────────────────────────────
-    component SoundBars: Item {
-        id: sound
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 18
+            text: Svc.Audio.icon
+            font.family: Colors.iconFont
+            font.pixelSize: Colors.iconSize
+            color: Svc.Audio.muted ? volumeChip.softInk : volumeChip.ink
 
-        property int bars: 5
-        property real level: 0.5
-        property bool active: false
-        property color barColor: Colors.accent
-        property int seed: 0
-        property int tick: 0
-
-        readonly property int barWidth: 3
-        Timer {
-            interval: 170
-            repeat: true
-            running: Colors.animations && sound.active
-            onTriggered: sound.tick++
-        }
-
-        Row {
-            anchors.centerIn: parent
-            spacing: 2
-
-            Repeater {
-                model: sound.bars
-
-                delegate: Rectangle {
-                    required property int index
-
-                    width: sound.barWidth
-                    height: Math.max(2, sound.height * sound._level(index))
-                    radius: width / 2
-                    color: sound.barColor
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
-                }
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -3
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Svc.Audio.toggleMute()
             }
         }
 
-        function _level(index) {
-            if (!Colors.animations || !sound.active)
-                return 0.18 + 0.62 * Math.abs(Math.sin(index * 1.1)) * (0.4 + 0.6 * sound.level)
-            const offset = (sound.seed % 89) / 89 * Math.PI * 2
-            const tempo = 1 + (sound.seed % 7) * 0.055
-            const wave = 0.26 + 0.74 * Math.abs(
-                Math.sin(sound.tick * 0.42 * tempo + index * 1.35 + offset))
-            return Math.max(0.12, wave * (0.35 + 0.65 * sound.level))
+        Text {
+            visible: Settings.chipFigure !== "never"
+            anchors.verticalCenter: parent.verticalCenter
+            width: volumeMetrics.advanceWidth
+            text: !Svc.Audio.ready ? "—"
+                : Svc.Audio.muted ? "Mute" : Svc.Audio.volume + "%"
+            font: volumeMetrics.font
+            color: Svc.Audio.muted ? volumeChip.softInk : volumeChip.ink
+            opacity: Settings.chipFigure === "always" || volumeChip.hovered ? 1 : 0
+
+            TextMetrics {
+                id: volumeMetrics
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXs
+                font.features: { "tnum": 1 }
+                text: "100%"
+            }
+        }
+
+        // Zona que se contrae: slider o ecualizador.
+        Item {
+            width: volumeChip.expanded ? 84 : 0
+            height: parent.height
+            clip: true
+            visible: width > 0
+
+            Behavior on width { NumberAnimation { duration: Colors.animFast } }
+
+            ThickSlider {
+                visible: !volumeChip.bars
+                width: 84
+                implicitHeight: 12
+                anchors.verticalCenter: parent.verticalCenter
+                activeFocusOnTab: false
+                accessibleName: "Volumen"
+                fill: volumeChip.active ? volumeChip.ink
+                    : Svc.Audio.muted ? Colors.textMuted : Colors.accent
+                track: volumeChip.active
+                    ? Qt.rgba(volumeChip.ink.r, volumeChip.ink.g, volumeChip.ink.b, 0.28)
+                    : volumeChip.hovered ? Qt.lighter(Colors.control, 1.3) : Colors.control
+                value: Svc.Audio.volume / 100
+                onMoved: value => Svc.Audio.setVolume(Math.round(value * 100))
+            }
+
+            SoundWave {
+                visible: volumeChip.bars
+                anchors.centerIn: parent
+                width: 74
+                height: 16
+                bars: 9
+                level: Svc.Audio.volume / 100
+                active: Svc.Media.playing && !Svc.Audio.muted
+                barColor: volumeChip.active ? volumeChip.ink
+                    : Svc.Audio.muted ? volumeChip.softInk : Colors.accent
+            }
+        }
+
+        // En modo contraíble, un clic en este botón fija el slider abierto.
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 12
+            horizontalAlignment: Text.AlignHCenter
+            text: volumeChip.expanded ? "󰅁" : "󰅂"
+            color: volumeChip.softInk
+            font.family: Colors.iconFont
+            font.pixelSize: 13
+
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -3
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (volumeChip.mode === "full") volumeChip.collapsed = !volumeChip.collapsed
+                    else volumeChip.pinned = !volumeChip.pinned
+                }
+            }
         }
     }
 }

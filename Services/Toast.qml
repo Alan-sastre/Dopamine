@@ -42,6 +42,7 @@ Scope {
             text: message,
             tone: kind,
             icon: root.toneIcon(kind, icon),
+            created: Date.now(),
             until: Date.now() + (duration > 0 ? duration : 2800)
         }
         const list = root.items.slice()

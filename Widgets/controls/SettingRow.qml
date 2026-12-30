@@ -1,9 +1,8 @@
 import QtQuick
-import QtQuick.Layouts
 import "../../Config"
 
 // Fila de ajuste: título + descripción a la izquierda, control a la derecha.
-Item {
+SettingsCard {
     id: root
 
     property string title: ""
@@ -12,56 +11,51 @@ Item {
     // Los hijos declarados dentro de SettingRow se colocan en `slot`.
     default property alias content: slot.data
 
-    implicitWidth:  460
-    implicitHeight: Math.max(54, textColumn.implicitHeight) + 28
+    implicitHeight: Math.max(64, textColumn.implicitHeight + 28)
+    height: implicitHeight
 
-    RowLayout {
-        anchors.fill: parent
-        spacing: 58
+    Column {
+        id: textColumn
+        anchors.left: parent.left
+        anchors.leftMargin: 18
+        anchors.right: slot.left
+        anchors.rightMargin: 24
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 3
 
-        ColumnLayout {
-            id: textColumn
-            Layout.fillWidth: true
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 5
-
-            Text {
-                text:           root.title
-                color:          Colors.text
-                font.family:    Colors.fontUi
-                font.pixelSize: Colors.fontSizeMd
-                font.weight:    Font.Medium
-                Layout.fillWidth: true
-            }
-
-            Text {
-                text:           root.description
-                visible:        text !== ""
-                color:          Colors.textMuted
-                font.family:    Colors.fontUi
-                font.pixelSize: Colors.fontSizeSm
-                wrapMode:       Text.WordWrap
-                lineHeight:     1.25
-                Layout.fillWidth: true
-            }
+        Text {
+            width: parent.width
+            text: root.title
+            color: Colors.textStrong
+            font.family: Colors.fontUi
+            font.pixelSize: Colors.fontSizeMd
+            font.weight: Font.Medium
+            wrapMode: Text.WordWrap
         }
 
-        Item {
-            id: slot
-            Layout.preferredWidth: 300
-            Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
-            implicitHeight: 34
+        Text {
+            width: parent.width
+            visible: text !== ""
+            text: root.description
+            color: Colors.textOnCard
+            font.family: Colors.fontUi
+            font.pixelSize: Colors.fontSizeXs
+            wrapMode: Text.WordWrap
+            lineHeight: 1.15
         }
     }
 
-    Rectangle {
-        anchors {
-            left:   parent.left
-            right:  parent.right
-            bottom: parent.bottom
+    Item {
+        id: slot
+        // Los controles anchos (sliders) ocupan 280; el resto, lo suyo.
+        width: {
+            const control = children.length > 0 ? children[0] : null
+            return control && control.stretchInRow === true ? 280
+                : control ? control.implicitWidth : 0
         }
-        height: 1
-        color:  Colors.border
-        opacity: 0.25
+        height: 34
+        anchors.right: parent.right
+        anchors.rightMargin: 18
+        anchors.verticalCenter: parent.verticalCenter
     }
 }

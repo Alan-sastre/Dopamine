@@ -63,6 +63,15 @@ Scope {
         player.position = Math.max(0, Math.min(1, ratio)) * root.length
     }
 
+    // MPRIS no avisa del avance: se pide cada segundo mientras se ve un panel.
+    Timer {
+        interval: 1000
+        repeat: true
+        triggeredOnStart: true
+        running: root.playing && (UI.islandOpen || Popover.open)
+        onTriggered: if (root.player.positionChanged) root.player.positionChanged()
+    }
+
     Timer {
         interval: 1500
         running: true

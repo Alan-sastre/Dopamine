@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Layouts
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import "../Config"
 import "../Services" as Svc
+import "controls"
 
 // Launcher de aplicaciones — overlay a pantalla completa sobre el monitor
 // enfocado. Se controla desde Svc.UI (barra o IPC).
@@ -309,13 +310,13 @@ PanelWindow {
             break
         case "lock":
             Svc.UI.closeLauncher()
-            root.execProc.command = ["hyprlock"]
-            root.execProc.running = true
+            execProc.command = ["hyprlock"]
+            execProc.running = true
             break
         case "suspend":
             Svc.UI.closeLauncher()
-            root.execProc.command = ["systemctl", "suspend"]
-            root.execProc.running = true
+            execProc.command = ["systemctl", "suspend"]
+            execProc.running = true
             break
         case "mute":
             Svc.Audio.toggleMute()
@@ -363,13 +364,20 @@ PanelWindow {
         Svc.UI.closeLauncher()
     }
 
+    // Posición elegida: primero los resultados especiales, luego las apps.
+    property int cursor: 0
+
+    function moveCursor(delta) {
+        const total = root.specialResults.length + root.filteredApps.length
+        root.cursor = Math.max(0, Math.min(total - 1, root.cursor + delta))
+        const row = root.cursor - root.specialResults.length
+        if (row >= 0) results.positionViewAtIndex(row, ListView.Contain)
+    }
+
     function launchCurrent() {
-        if (root.specialResults.length > 0) {
-            root.runSpecial(root.specialResults[0])
-            return
-        }
-        if (results.currentIndex >= 0 && results.currentIndex < root.filteredApps.length)
-            root.launch(root.filteredApps[results.currentIndex])
+        const row = root.cursor - root.specialResults.length
+        if (row < 0) root.runSpecial(root.specialResults[root.cursor])
+        else if (row < root.filteredApps.length) root.launch(root.filteredApps[row])
     }
 
     // Resetear al abrir.
@@ -377,8 +385,9 @@ PanelWindow {
         if (root.visible) {
             search.text = Svc.UI.launcherPrefill
             Svc.UI.launcherPrefill = ""
-            results.currentIndex = 0
-            Qt.callLater(() => search.forceActiveFocus())
+            root.cursor = 0
+            openAnimation.restart()
+            Qt.callLater(() => search.focusInput())
         }
     }
 
@@ -400,6 +409,17 @@ PanelWindow {
     }
 
     // ── Caja del launcher ────────────────────────────────────────
+    RectangularShadow {
+        anchors.fill: box
+        radius: box.radius
+        blur: 40
+        color: Colors.shadow
+        offset.x: 0
+        offset.y: 10
+        scale: box.scale
+        opacity: box.opacity
+    }
+
     Rectangle {
         id: box
 
@@ -410,372 +430,246 @@ PanelWindow {
         width:  Math.min(Settings.launcherWidth,  parent.width  - 80)
         height: Math.min(Settings.launcherHeight, parent.height - 200)
 
-        radius:       Colors.radiusLg
-        color: Qt.rgba(Colors.bgFloat.r, Colors.bgFloat.g, Colors.bgFloat.b,
+        radius: Colors.shapeSheet
+        color: Qt.rgba(Colors.bgAlt.r, Colors.bgAlt.g, Colors.bgAlt.b,
             Math.max(0.3, Math.min(1, Settings.launcherOpacity * Settings.panelOpacity)))
-        border.color: Colors.border
-        border.width: 1
+        transformOrigin: Item.Top
+
+        ParallelAnimation {
+            id: openAnimation
+            NumberAnimation {
+                target: box; property: "opacity"
+                from: 0; to: 1; duration: Colors.animFast
+            }
+            NumberAnimation {
+                target: box; property: "scale"
+                from: 0.94; to: 1; duration: Colors.animShape
+                easing.type: Easing.OutBack; easing.overshoot: Colors.overshoot
+            }
+        }
 
         // Absorber clicks dentro de la caja.
         MouseArea { anchors.fill: parent }
 
-        ColumnLayout {
-            anchors.fill:    parent
-            anchors.margins: Colors.spacingLg
-            spacing:         Colors.spacingSm
-
-            // Campo de búsqueda
-            Rectangle {
-                Layout.fillWidth:   true
-                Layout.preferredHeight: 46
-                radius: Colors.radius
-                color:  Colors.surface
-                border.width: search.activeFocus ? 1 : 0
-                border.color: Colors.borderFocus
-
-                RowLayout {
-                    anchors.fill:        parent
-                    anchors.leftMargin:  Colors.spacingMd
-                    anchors.rightMargin: Colors.spacingSm
-                    spacing:             Colors.spacingSm
-
-                    Text {
-                        text:           "󰍉"
-                        color:          Colors.textMuted
-                        font.family:    Colors.iconFont
-                        font.pixelSize: Colors.iconSize + 1
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-
-                    TextInput {
-                        id: search
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 30
-                        Layout.alignment: Qt.AlignVCenter
-
-                        verticalAlignment: TextInput.AlignVCenter
-                        color:             Colors.text
-                        font.family:       Colors.fontUi
-                        font.pixelSize:    Colors.fontSizeXl
-                        selectByMouse:     true
-                        selectionColor:    Colors.accent
-                        selectedTextColor: Colors.bg
-
-                        onTextChanged: {
-                            results.currentIndex = 0
-                            results.positionViewAtBeginning()
-                        }
-
-                        Keys.onEscapePressed: Svc.UI.closeLauncher()
-                        Keys.onDownPressed:   results.incrementCurrentIndex()
-                        Keys.onUpPressed:     results.decrementCurrentIndex()
-                        Keys.onReturnPressed: root.launchCurrent()
-                        Keys.onEnterPressed:  root.launchCurrent()
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text:    "Buscar aplicaciones…"
-                            visible: search.text === ""
-                            color:   Colors.textMuted
-                            font:    search.font
-                        }
-                    }
-
-                    // Limpiar búsqueda
-                    Rectangle {
-                        Layout.preferredWidth:  22
-                        Layout.preferredHeight: 22
-                        Layout.alignment: Qt.AlignVCenter
-                        radius: 11
-                        visible: search.text !== ""
-                        color: clearMouse.containsMouse ? Colors.overlay : "transparent"
-
-                        Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text:           "󰅖"
-                            color:          clearMouse.containsMouse ? Colors.text : Colors.textMuted
-                            font.family:    Colors.iconFont
-                            font.pixelSize: 12
-                        }
-
-                        MouseArea {
-                            id: clearMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                search.text = ""
-                                search.forceActiveFocus()
-                            }
-                        }
-                    }
-                }
+        TextBox {
+            id: search
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: 16
+            implicitHeight: 52
+            font.pixelSize: Colors.fontSizeXl
+            icon: "󰍉"
+            placeholder: "Buscar aplicaciones…"
+            onTextChanged: {
+                root.cursor = 0
+                results.positionViewAtBeginning()
             }
+            onAccepted: root.launchCurrent()
+            onEscaped: Svc.UI.closeLauncher()
+            onStepped: delta => root.moveCursor(delta)
+        }
 
-            // Calculadora y comandos rápidos
-            Column {
-                Layout.fillWidth: true
-                spacing: 4
-                visible: root.specialResults.length > 0
+        // Calculadora y comandos rápidos
+        Column {
+            id: specials
+            anchors.top: search.bottom
+            anchors.topMargin: 10
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            spacing: 3
+            visible: root.specialResults.length > 0
 
-                Repeater {
-                    model: root.specialResults
+            Repeater {
+                model: root.specialResults
 
-                    delegate: Rectangle {
-                        required property var modelData
-                        width: parent.width
-                        height: 44
-                        radius: Colors.radiusSm
-                        color: specialMouse.containsMouse ? Colors.overlay : Colors.surface
-                        border.width: modelData.type === "calc" ? 1 : 0
-                        border.color: Colors.accent
+                delegate: GroupRow {
+                    id: special
+                    required property var modelData
+                    required property int index
 
-                        Row {
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
-                            spacing: 10
-
-                            Text {
-                                text: modelData.icon
-                                color: modelData.type === "calc" ? Colors.accent : Colors.textMuted
-                                font.family: Colors.iconFont
-                                font.pixelSize: 16
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                            Column {
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 1
-
-                                Text {
-                                    text: modelData.title
-                                    color: Colors.text
-                                    font.family: modelData.type === "calc" ? Colors.fontFamily : Colors.fontUi
-                                    font.pixelSize: Colors.fontSizeMd
-                                    font.weight: modelData.type === "calc" ? Font.Bold : Font.Medium
-                                }
-
-                                Text {
-                                    text: modelData.subtitle
-                                    color: Colors.textMuted
-                                    font.family: Colors.fontUi
-                                    font.pixelSize: Colors.fontSizeXs
-                                }
-                            }
-
-                            Item { width: parent.width - 320; height: 1 }
-
-                            Text {
-                                text: "↵"
-                                color: Colors.textSubtle
-                                font.family: Colors.fontUi
-                                font.pixelSize: Colors.fontSizeXs
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                        }
-
-                        MouseArea {
-                            id: specialMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.runSpecial(modelData)
-                        }
-                    }
-                }
-            }
-
-            // Lista de resultados + estado vacío
-            Item {
-                Layout.fillWidth:  true
-                Layout.fillHeight: true
-
-                ListView {
-                    id: results
-                    anchors.fill: parent
-                    clip:   true
-                    spacing: 2
-                    model:  root.filteredApps
-                    boundsBehavior: Flickable.StopAtBounds
-
-                    onCountChanged: {
-                        if (results.currentIndex >= count)
-                            results.currentIndex = Math.max(0, count - 1)
-                    }
-
-                    onCurrentIndexChanged: {
-                        if (results.currentIndex >= 0 && results.currentIndex < results.count)
-                            results.positionViewAtIndex(results.currentIndex, ListView.Contain)
-                    }
-
-                    delegate: Rectangle {
-                        required property var modelData
-                        required property int index
-
-                        width:  results.width
-                        height: 48
-                        radius: Colors.radiusSm
-                        color: index === results.currentIndex
-                            ? Colors.overlay
-                            : itemMouse.containsMouse ? Colors.surface : "transparent"
-
-                        Behavior on color { ColorAnimation { duration: Colors.animFast } }
-
-                        // Franja del elemento seleccionado.
-                        Rectangle {
-                            anchors {
-                                left:           parent.left
-                                verticalCenter: parent.verticalCenter
-                            }
-                            width:  3
-                            height: parent.height - 14
-                            radius: 1.5
-                            color:  Colors.accent
-                            visible: index === results.currentIndex
-                        }
-
-                        RowLayout {
-                            anchors.fill:        parent
-                            anchors.leftMargin:  10
-                            anchors.rightMargin: 10
-                            spacing:             Colors.spacingMd
-
-                            IconImage {
-                                Layout.preferredWidth:  26
-                                Layout.preferredHeight: 26
-                                Layout.alignment: Qt.AlignVCenter
-                                source: Quickshell.iconPath(modelData.icon, "application-x-executable")
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                spacing: 1
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text:           modelData.name
-                                    color:          Colors.text
-                                    font.family:    Colors.fontUi
-                                    font.pixelSize: Colors.fontSizeMd
-                                    elide:          Text.ElideRight
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    visible:        Settings.launcherDescriptions && text !== ""
-                                    text: {
-                                        const description = modelData.genericName || modelData.comment || ""
-                                        return description
-                                    }
-                                    color:          Colors.textMuted
-                                    font.family:    Colors.fontUi
-                                    font.pixelSize: Colors.fontSizeXs
-                                    elide:          Text.ElideRight
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: itemMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onEntered: results.currentIndex = index
-                            onClicked: root.launch(modelData)
-                        }
-                    }
-                }
-
-                // Sin resultados
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 6
-                    visible: root.filteredApps.length === 0 && root.specialResults.length === 0
+                    implicitHeight: 50
+                    first: index === 0
+                    last: index === root.specialResults.length - 1
+                    selected: index === root.cursor
+                    accessibleName: modelData.title
+                    onClicked: root.runSpecial(modelData)
 
                     Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text:           "󰍉"
-                        color:          Colors.textSubtle
-                        font.family:    Colors.iconFont
-                        font.pixelSize: 32
+                        id: glyph
+                        width: 34
+                        horizontalAlignment: Text.AlignHCenter
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: special.modelData.icon
+                        color: special.selected ? special.ink : Colors.accent
+                        font.family: Colors.iconFont
+                        font.pixelSize: 20
                     }
 
                     Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text:           "Sin resultados"
-                        color:          Colors.text
-                        font.family:    Colors.fontUi
-                        font.pixelSize: Colors.fontSizeMd
-                        font.weight:    Font.Medium
+                        anchors.left: glyph.right
+                        anchors.leftMargin: 12
+                        anchors.right: hint.left
+                        anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: special.modelData.title
+                        color: special.ink
+                        font.family: Colors.fontUi
+                        font.pixelSize: special.modelData.type === "calc"
+                            ? Colors.fontSizeXl : Colors.fontSizeMd
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
                     }
 
                     Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text:           "Prueba con otro término"
-                        color:          Colors.textMuted
-                        font.family:    Colors.fontUi
+                        id: hint
+                        anchors.right: parent.right
+                        anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: special.modelData.subtitle
+                        color: special.softInk
+                        font.family: Colors.fontUi
                         font.pixelSize: Colors.fontSizeXs
                     }
                 }
             }
+        }
 
-            // Pie: ayudas de teclado + ajustes
-            RowLayout {
-                Layout.fillWidth:    true
-                Layout.preferredHeight: 26
-                spacing: Colors.spacingSm
+        ListView {
+            id: results
+            anchors.top: specials.visible ? specials.bottom : search.bottom
+            anchors.topMargin: 10
+            anchors.bottom: footer.top
+            anchors.bottomMargin: 10
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            clip: true
+            spacing: 2
+            model: root.filteredApps
+            boundsBehavior: Flickable.StopAtBounds
 
-                Text {
-                    Layout.fillWidth: true
-                    text: results.count + (results.count === 1 ? " aplicación" : " aplicaciones")
-                          + "  ·  ↵ abrir  ·  ↑↓ navegar  ·  esc cerrar"
-                    color:          Colors.textMuted
-                    font.family:    Colors.fontUi
-                    font.pixelSize: Colors.fontSizeXs
-                    elide:          Text.ElideRight
+            delegate: Rectangle {
+                id: entry
+                required property var modelData
+                required property int index
+
+                readonly property int position: root.specialResults.length + index
+                readonly property bool selected: position === root.cursor
+                readonly property color ink: selected
+                    ? Colors.inkOn(Colors.accent) : Colors.textStrong
+
+                width: results.width
+                height: 54
+                radius: selected ? Colors.shapeActive : Colors.shapeCard
+                color: selected ? Colors.accent : "transparent"
+
+                Accessible.role: Accessible.ListItem
+                Accessible.name: modelData.name
+                Accessible.selected: selected
+                Accessible.onPressAction: root.launch(modelData)
+
+                Behavior on color { ColorAnimation { duration: Colors.animFast } }
+                Behavior on radius {
+                    NumberAnimation {
+                        duration: Colors.animShape
+                        easing.type: Easing.OutBack
+                        easing.overshoot: Colors.overshoot
+                    }
                 }
 
-                Rectangle {
-                    Layout.preferredWidth:  92
-                    Layout.preferredHeight: 26
-                    radius: Colors.radiusSm
-                    color:  settingsMouse.containsMouse ? Colors.overlay : Colors.surface
+                IconImage {
+                    id: appIcon
+                    x: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitSize: 34
+                    source: Quickshell.iconPath(entry.modelData.icon, "application-x-executable")
+                }
 
-                    Behavior on color { ColorAnimation { duration: Colors.animFast } }
+                Column {
+                    anchors.left: appIcon.right
+                    anchors.leftMargin: 12
+                    anchors.right: parent.right
+                    anchors.rightMargin: 16
+                    anchors.verticalCenter: parent.verticalCenter
 
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 6
-
-                        Text {
-                            text:           "󰒓"
-                            color:          settingsMouse.containsMouse ? Colors.accent : Colors.textMuted
-                            font.family:    Colors.iconFont
-                            font.pixelSize: 12
-                        }
-
-                        Text {
-                            text:           "Ajustes"
-                            color:          settingsMouse.containsMouse ? Colors.text : Colors.textMuted
-                            font.family:    Colors.fontUi
-                            font.pixelSize: Colors.fontSizeXs
-                        }
+                    Text {
+                        width: parent.width
+                        text: entry.modelData.name
+                        color: entry.ink
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeMd
+                        font.weight: Font.Medium
+                        elide: Text.ElideRight
                     }
 
-                    MouseArea {
-                        id: settingsMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            Svc.UI.settingsPage = "appearance"
-                            Svc.UI.showSettings()
-                        }
+                    Text {
+                        width: parent.width
+                        visible: Settings.launcherDescriptions && text !== ""
+                        text: entry.modelData.genericName || entry.modelData.comment || ""
+                        color: entry.selected ? entry.ink : Colors.textOnCard
+                        font.family: Colors.fontUi
+                        font.pixelSize: Colors.fontSizeXs
+                        elide: Text.ElideRight
                     }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    // Solo si el ratón se mueve: al desplazar la lista con el
+                    // teclado no debe robar la selección.
+                    onPositionChanged: root.cursor = entry.position
+                    onClicked: root.launch(entry.modelData)
+                }
+            }
+        }
+
+        EmptyState {
+            anchors.centerIn: results
+            width: results.width
+            visible: root.filteredApps.length === 0 && root.specialResults.length === 0
+            icon: "󰍉"
+            title: "Sin resultados"
+            hint: "Prueba con otro término."
+        }
+
+        // Pie: ayudas de teclado + ajustes
+        Item {
+            id: footer
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 16
+            height: 34
+
+            Text {
+                anchors.left: parent.left
+                anchors.leftMargin: 4
+                anchors.right: settingsButton.left
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                text: results.count + (results.count === 1 ? " aplicación" : " aplicaciones")
+                    + "  ·  ↵ abrir  ·  ↑↓ navegar  ·  esc cerrar"
+                color: Colors.textOnCard
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXs
+                elide: Text.ElideRight
+            }
+
+            ExpressiveButton {
+                id: settingsButton
+                anchors.right: parent.right
+                implicitHeight: 34
+                icon: "󰒓"
+                text: "Ajustes"
+                onClicked: {
+                    Svc.UI.settingsPage = "appearance"
+                    Svc.UI.showSettings()
                 }
             }
         }

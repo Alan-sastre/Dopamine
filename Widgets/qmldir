@@ -15,3 +15,8 @@ Osd 1.0 Osd.qml
 NotificationList 1.0 NotificationList.qml
 TooltipPopup 1.0 TooltipPopup.qml
 ToastPopup 1.0 ToastPopup.qml
+NotificationAvatar 1.0 NotificationAvatar.qml
+NotificationStack 1.0 NotificationStack.qml
+NotificationsPanel 1.0 NotificationsPanel.qml
+ControlCenter 1.0 ControlCenter.qml
+ToastStack 1.0 ToastStack.qml

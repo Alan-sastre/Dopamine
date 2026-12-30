@@ -21,6 +21,7 @@ Scope {
     property var history: []
     property var mutedApps: []
     property bool stateReady: false
+    property real _lastPrune: Date.now()
 
     readonly property var items: server.trackedNotifications
         ? server.trackedNotifications.values : []
@@ -29,6 +30,35 @@ Scope {
     readonly property bool available: true
 
     property var _queue: []
+
+    // Los avisos no caducan mientras el puntero está encima.
+    property bool popupsPaused: false
+    property real popupClock: Date.now()
+    property real now: Date.now()
+
+    function recordId(notification) {
+        return Quickshell.instanceId + ":" + notification.id
+    }
+
+    function timeOf(notification) {
+        if (!notification)
+            return 0
+        const id = root.recordId(notification)
+        const entry = root.history.find(item => item.id === id)
+        return entry ? Number(entry.time) : 0
+    }
+
+    function relativeTime(value) {
+        const time = Number(value || 0)
+        if (time <= 0)
+            return ""
+        const minutes = Math.floor((root.now - time) / 60000)
+        if (minutes < 1) return "ahora"
+        if (minutes < 60) return minutes + " min"
+        if (minutes < 1440) return Math.floor(minutes / 60) + " h"
+        if (minutes < 2880) return "ayer"
+        return Qt.formatDateTime(new Date(time), "dd/MM")
+    }
 
     function applyState(raw) {
         let data = ({})
@@ -155,6 +185,14 @@ Scope {
 
     function prunePopups() {
         const now = Date.now()
+        if (root.popupsPaused) {
+            for (const entry of root.popupEntries)
+                entry.until += now - root._lastPrune
+            root._lastPrune = now
+            return
+        }
+        root._lastPrune = now
+        root.popupClock = now
         const kept = root.popupEntries.filter(entry => entry.notification
             && entry.until > now)
         if (kept.length !== root.popupEntries.length)
@@ -180,7 +218,7 @@ Scope {
         // El servidor reinicia los id en cada arranque: se combinan con la
         // instancia para no pisar entradas de sesiones anteriores.
         const record = {
-            "id": Quickshell.instanceId + ":" + notification.id,
+            "id": root.recordId(notification),
             "appName": root.appLabel(notification.appName),
             "appIcon": String(notification.appIcon || ""),
             "summary": String(notification.summary || "").slice(0, 240),
@@ -232,13 +270,20 @@ Scope {
             // Al recargar la shell se reemiten las notificaciones conservadas.
             if (notification.lastGeneration)
                 return
+            root.now = Date.now()
             root.recordNotification(notification)
             if (root.dnd || root.isMuted(root.appLabel(notification.appName)))
                 return
             const timeout = notification.expireTimeout > 0
                 ? notification.expireTimeout : 6000
             const entries = root.popupEntries.slice()
-            entries.unshift({ notification: notification, until: Date.now() + timeout })
+            root.popupClock = Date.now()
+            entries.unshift({
+                notification: notification,
+                created: root.popupClock,
+                duration: timeout,
+                until: root.popupClock + timeout
+            })
             root.popupEntries = entries.slice(0, 3)
         }
     }
@@ -246,8 +291,20 @@ Scope {
     Timer {
         interval: 400
         repeat: true
-        running: true
+        running: root.popupEntries.length > 0
+        onRunningChanged: {
+            root._lastPrune = Date.now()
+            if (!running)
+                root.popupsPaused = false
+        }
         onTriggered: root.prunePopups()
+    }
+
+    Timer {
+        interval: 30000
+        repeat: true
+        running: root.count > 0 || root.historyCount > 0
+        onTriggered: root.now = Date.now()
     }
 
     IpcHandler {

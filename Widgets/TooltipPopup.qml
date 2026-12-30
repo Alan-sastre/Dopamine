@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -19,7 +18,7 @@ PanelWindow {
     }
 
     readonly property real tipWidth: Math.min(280,
-        Math.max(86, tipText.implicitWidth + 24))
+        Math.max(86, tipText.implicitWidth + 28))
     readonly property real screenWidth: screen ? screen.width : (Svc.Tooltip.targetScreen
         ? Svc.Tooltip.targetScreen.width : 0)
     readonly property real desiredLeft: Math.max(8,
@@ -49,22 +48,11 @@ PanelWindow {
         left: root.desiredLeft
     }
 
-    RectangularShadow {
-        anchors.fill: panel
-        radius: panel.radius
-        blur: 20
-        color: Qt.rgba(0, 0, 0, 0.45)
-        offset.y: 5
-        z: -1
-    }
-
     Rectangle {
         id: panel
         anchors.fill: parent
-        radius: Math.max(8, Colors.radiusSm)
-        color: Colors.menuSurface
-        border.width: 1
-        border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.65)
+        radius: Colors.pill(height)
+        color: Colors.sheet
 
         Text {
             id: tipText
@@ -76,7 +64,7 @@ PanelWindow {
             font.weight: Font.Medium
             elide: Text.ElideRight
             maximumLineCount: 1
-            width: Math.min(implicitWidth, 256)
+            width: Math.min(implicitWidth, 252)
         }
     }
 }

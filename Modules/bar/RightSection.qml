@@ -14,7 +14,7 @@ Item {
     Row {
         id: moduleRow
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Colors.spacingSm
+        spacing: Colors.spacingXs
 
         Repeater {
             model: Settings.modulesFor("right")

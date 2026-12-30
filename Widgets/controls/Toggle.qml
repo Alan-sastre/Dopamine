@@ -3,38 +3,63 @@ import "../../Config"
 
 // Interruptor animado. El estado se controla desde fuera mediante `checked`;
 // al pulsar solo se emite la señal para no romper los bindings.
-Item {
+Rectangle {
     id: root
 
     property bool checked: false
+    property string accessibleName: ""
     signal toggled(bool value)
 
-    implicitWidth:  46
-    implicitHeight: 26
+    implicitWidth: 50
+    implicitHeight: 30
+    width: implicitWidth
+    height: implicitHeight
+    radius: Colors.pill(height)
+    color: root.checked ? Colors.accent
+        : pointer.containsMouse ? Qt.lighter(Colors.control, 1.12) : Colors.control
+
+    activeFocusOnTab: true
+    Accessible.role: Accessible.CheckBox
+    Accessible.name: root.accessibleName
+    Accessible.checked: root.checked
+    Accessible.onPressAction: root.toggled(!root.checked)
+    Keys.onSpacePressed: root.toggled(!root.checked)
+    Keys.onReturnPressed: root.toggled(!root.checked)
+
+    Behavior on color { ColorAnimation { duration: Colors.animFast } }
+
+    FocusRing { control: root }
 
     Rectangle {
-        id: track
-        anchors.fill: parent
-        radius: height / 2
-        color: root.checked ? Colors.accent : Colors.surface
-        border.width: 1
-        border.color: root.checked ? Colors.accent
-            : pointer.containsMouse ? Colors.textMuted : Colors.border
+        id: knob
+        readonly property int size: root.checked ? 22 : 16
 
-        Behavior on color { ColorAnimation { duration: Colors.animFast } }
-        Behavior on border.color { ColorAnimation { duration: Colors.animFast } }
+        width: pointer.pressed ? size + 4 : size
+        height: size
+        radius: Colors.pill(height)
+        anchors.verticalCenter: parent.verticalCenter
+        x: root.checked ? root.width - width - 4 : (root.height - size) / 2
+        color: root.checked ? Colors.inkOn(Colors.accent) : Colors.textOnControl
 
-        Rectangle {
-            id: knob
-            width:  20
-            height: 20
-            radius: 10
-            y: 3
-            x: root.checked ? track.width - width - 3 : 3
-            color: root.checked ? Colors.bg : Colors.textMuted
+        Behavior on x {
+            NumberAnimation {
+                duration: Colors.animShape
+                easing.type: Easing.OutBack
+                easing.overshoot: Colors.overshoot
+            }
+        }
+        Behavior on width { NumberAnimation { duration: Colors.animFast } }
+        Behavior on height { NumberAnimation { duration: Colors.animFast } }
 
-            Behavior on x { NumberAnimation { duration: Colors.animNormal; easing.type: Easing.OutCubic } }
-            Behavior on color { ColorAnimation { duration: Colors.animFast } }
+        Text {
+            anchors.centerIn: parent
+            opacity: root.checked ? 1 : 0
+            text: "󰄬"
+            color: Colors.accent
+            font.family: Colors.iconFont
+            font.pixelSize: 13
+
+            Behavior on opacity { NumberAnimation { duration: Colors.animFast } }
         }
     }
 

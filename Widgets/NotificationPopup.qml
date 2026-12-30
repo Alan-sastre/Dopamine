@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -24,8 +23,8 @@ PanelWindow {
 
     screen: root.focusedScreen
     visible: Svc.Notifications.popupEntries.length > 0
-    implicitWidth: 348
-    implicitHeight: stack.implicitHeight + 24
+    implicitWidth: stack.width + 40
+    implicitHeight: stack.implicitHeight + 40
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
@@ -37,49 +36,16 @@ PanelWindow {
         right: true
     }
     margins {
-        top: root.barTotal + 10
-        right: 12
+        top: Settings.barPosition === "bottom" ? 0 : Math.max(0, root.barTotal - 4)
+        right: 0
     }
 
-    RectangularShadow {
-        anchors.fill: panel
-        radius: panel.radius
-        blur: 30
-        color: Qt.rgba(0, 0, 0, 0.5)
-        offset.y: 8
-        z: -1
-    }
+    // El margen de la sombra no captura clics.
+    mask: Region { item: stack }
 
-    Rectangle {
-        id: panel
-        anchors.fill: parent
-        anchors.margins: 6
-        radius: Math.max(14, Colors.radiusLg)
-        color: Colors.menuSurface
-        border.width: 1
-        border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.55)
-        clip: true
-
-        Column {
-            id: stack
-            width: parent.width - 24
-            x: 12
-            y: 12
-            spacing: 8
-
-            Repeater {
-                model: Svc.Notifications.popupEntries
-
-                delegate: NotificationCard {
-                    required property var modelData
-
-                    notification: modelData.notification
-                    compact: false
-                    interactive: true
-                    onDismissRequested: Svc.Notifications.removePopup(modelData.notification.id)
-                    onActivated: Svc.Notifications.removePopup(modelData.notification.id)
-                }
-            }
-        }
+    NotificationStack {
+        id: stack
+        x: 24
+        y: 14
     }
 }

@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import "../Config"
 import "../Services" as Svc
+import "controls"
 
 // Aviso breve de volumen o brillo. Vive en una capa sin foco para no
 // interrumpir la ventana activa y solo captura la zona de la tarjeta.
@@ -22,8 +23,7 @@ PanelWindow {
     readonly property int barTotal: Colors.barHeight
         + (Settings.barStyle !== "integrated" ? Settings.effectiveBarMarginY * 2 : 0)
 
-    readonly property bool isBrightness: Svc.Osd.kind === "brightness"
-    readonly property color tone: Svc.Osd.muted ? Colors.yellow : Colors.accent
+    readonly property color tone: Svc.Osd.muted ? Colors.textMuted : Colors.accent
 
     screen: root.focusedScreen
     visible: Svc.Osd.visible
@@ -56,7 +56,7 @@ PanelWindow {
         if (root.visible) {
             if (Colors.animations) {
                 panel.opacity = 0
-                panel.y = 2
+                panel.y = -8
                 openAnim.restart()
             } else {
                 panel.opacity = 1
@@ -69,7 +69,7 @@ PanelWindow {
         anchors.fill: panel
         radius: panel.radius
         blur: 28
-        color: Qt.rgba(0, 0, 0, 0.45)
+        color: Colors.shadow
         offset.x: 0
         offset.y: 8
         z: -1
@@ -78,13 +78,11 @@ PanelWindow {
     Rectangle {
         id: panel
         width: Math.min(320, root.width - 24)
-        height: 76
+        height: 62
         anchors.horizontalCenter: parent.horizontalCenter
         y: 6
-        radius: Math.max(16, Colors.radiusLg)
-        color: Colors.menuSurface
-        border.width: 1
-        border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.6)
+        radius: Colors.shapeCard + 3
+        color: Colors.sheet
         opacity: 0
 
         ParallelAnimation {
@@ -100,93 +98,24 @@ PanelWindow {
             NumberAnimation {
                 target: panel
                 property: "y"
-                from: 2
+                from: -8
                 to: 6
-                duration: Colors.animations ? 180 : 0
-                easing.type: Easing.OutCubic
+                duration: Colors.animShape
+                easing.type: Easing.OutBack
+                easing.overshoot: Colors.overshoot
             }
         }
 
-        Row {
+        ThickSlider {
             anchors.fill: parent
-            anchors.leftMargin: 14
-            anchors.rightMargin: 16
-            anchors.topMargin: 12
-            anchors.bottomMargin: 12
-            spacing: 12
-
-            Rectangle {
-                width: 40
-                height: 40
-                radius: 12
-                anchors.verticalCenter: parent.verticalCenter
-                color: Qt.rgba(root.tone.r, root.tone.g, root.tone.b, 0.16)
-
-                Text {
-                    anchors.centerIn: parent
-                    text: Svc.Osd.icon
-                    color: root.tone
-                    font.family: Colors.iconFont
-                    font.pixelSize: 21
-                }
-            }
-
-            Column {
-                width: parent.width - 52
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 5
-
-                Item {
-                    width: parent.width
-                    height: 22
-
-                    Text {
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: Svc.Osd.label
-                        color: Colors.textMuted
-                        font.family: Colors.fontUi
-                        font.pixelSize: Colors.fontSizeSm
-                        font.weight: Font.Medium
-                    }
-
-                    Text {
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.isBrightness
-                            ? Math.round(Svc.Osd.value * 100) + "%"
-                            : Svc.Osd.muted
-                                ? "Silenciado"
-                                : Math.round(Svc.Osd.value * 100) + "%"
-                        color: Svc.Osd.muted ? Colors.yellow : Colors.text
-                        font.family: Colors.fontFamily
-                        font.pixelSize: Colors.fontSizeMd
-                        font.bold: true
-                        font.features: { "tnum": 1 }
-                    }
-                }
-
-                Rectangle {
-                    width: parent.width
-                    height: 6
-                    radius: 3
-                    color: Colors.overlay
-
-                    Rectangle {
-                        width: parent.width * Math.max(0, Math.min(1, Svc.Osd.value))
-                        height: parent.height
-                        radius: 3
-                        color: root.tone
-
-                        Behavior on width {
-                            NumberAnimation {
-                                duration: Colors.animations ? 140 : 0
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-                    }
-                }
-            }
+            anchors.margins: 9
+            interactive: false
+            icon: Svc.Osd.icon
+            fill: root.tone
+            value: Svc.Osd.value
+            valueText: Svc.Osd.muted ? "Silenciado"
+                : Math.round(Svc.Osd.value * 100) + "%"
+            accessibleName: Svc.Osd.label
         }
     }
 }

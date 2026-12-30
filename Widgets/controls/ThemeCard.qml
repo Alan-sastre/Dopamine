@@ -14,20 +14,34 @@ Rectangle {
 
     implicitWidth:  180
     implicitHeight: 90
-    radius: Colors.radius
+    radius: selected ? Colors.shapeActive : Colors.shapeCard
     color: palette.bg !== undefined ? palette.bg : Colors.bg
-    border.width: selected ? 2 : 1
-    border.color: selected ? Colors.accent
-        : hovered ? Colors.textMuted : Colors.border
+    scale: pointer.pressed ? 0.97 : hovered ? 1.02 : 1
 
-    Behavior on border.color { ColorAnimation { duration: Colors.animFast } }
+    activeFocusOnTab: true
+    Accessible.role: Accessible.RadioButton
+    Accessible.name: theme ? theme.name : ""
+    Accessible.checked: selected
+    Keys.onSpacePressed: root.clicked()
+    Keys.onReturnPressed: root.clicked()
+
+    Behavior on radius {
+        NumberAnimation {
+            duration: Colors.animShape
+            easing.type: Easing.OutBack
+            easing.overshoot: Colors.overshoot
+        }
+    }
+    Behavior on scale { NumberAnimation { duration: Colors.animFast } }
+
+    FocusRing { control: root }
 
     Column {
         anchors {
             fill: parent
-            margins: 10
+            margins: 14
         }
-        spacing: 6
+        spacing: 7
 
         Row {
             spacing: 4
@@ -42,9 +56,9 @@ Rectangle {
 
                 delegate: Rectangle {
                     required property var modelData
-                    width: 18
-                    height: 6
-                    radius: 3
+                    width: 16
+                    height: 16
+                    radius: Colors.pill(height)
                     color: modelData
                 }
             }
@@ -59,35 +73,26 @@ Rectangle {
             font.weight: Font.Medium
             elide: Text.ElideRight
         }
-
-        Text {
-            width: parent.width
-            text: root.theme ? root.theme.id : ""
-            color: root.palette.textMuted !== undefined ? root.palette.textMuted : Colors.textMuted
-            font.family: Colors.fontFamily
-            font.pixelSize: Colors.fontSizeXs
-            elide: Text.ElideRight
-        }
     }
 
     Rectangle {
         visible: root.selected
-        width: 18
-        height: 18
-        radius: 9
+        width: 24
+        height: 24
+        radius: Colors.pill(height)
         anchors {
             top: parent.top
             right: parent.right
-            margins: 8
+            margins: 10
         }
         color: Colors.accent
 
         Text {
             anchors.centerIn: parent
             text: "󰄬"
-            color: Colors.bg
+            color: Colors.inkOn(Colors.accent)
             font.family: Colors.iconFont
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
     }
 

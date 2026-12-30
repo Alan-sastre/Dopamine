@@ -5,3 +5,7 @@ BarModule       1.0 BarModule.qml
 LeftSection     1.0 LeftSection.qml
 CenterSection   1.0 CenterSection.qml
 RightSection    1.0 RightSection.qml
+BarChip 1.0 BarChip.qml
+IconChip 1.0 IconChip.qml
+TimeText 1.0 TimeText.qml
+TransportGlyph 1.0 TransportGlyph.qml

@@ -7,7 +7,7 @@ Column {
     id: root
 
     width: parent ? parent.width : 0
-    spacing: 22
+    spacing: 3
 
     SectionTitle { text: "Vista previa" }
 
@@ -19,13 +19,14 @@ Column {
         id: themeGrid
         width: root.width
         columns: 3
-        spacing: 10
+        spacing: 8
 
         Repeater {
             model: Themes.list
 
             delegate: ThemeCard {
                 width: (themeGrid.width - themeGrid.spacing * 2) / 3
+                height: 74
                 theme: modelData
                 selected: Settings.theme === modelData.id
                 onClicked: Settings.theme = modelData.id
@@ -36,7 +37,6 @@ Column {
     SectionTitle { text: "Fondo de pantalla" }
 
     SettingRow {
-        width: root.width
         title: "Sincronizar con el wallpaper"
         description: "Extrae la paleta del fondo activo y la aplica a toda la shell."
 
@@ -51,128 +51,109 @@ Column {
         }
     }
 
-    Row {
-        width: root.width
-        spacing: 10
+    SettingRow {
+        title: "Paleta detectada"
+        description: Wallpaper.ready
+            ? Wallpaper.path.split("/").pop() + " · " + Wallpaper.source
+            : "Sin wallpaper detectado (awww, swww o hyprpaper)."
 
-        ActionButton {
-            text: "Extraer ahora"
-            icon: "󰑐"
-            onClicked: Wallpaper.refresh()
-        }
-
-        Rectangle {
-            width: 28
-            height: 28
-            radius: 14
-            color: Wallpaper.ready ? Wallpaper.accent : Colors.surface
-            border.width: 1
-            border.color: Colors.border
-        }
-
-        Rectangle {
-            width: 28
-            height: 28
-            radius: 14
-            color: Wallpaper.ready ? Wallpaper.bg : Colors.bg
-            border.width: 1
-            border.color: Colors.border
-        }
-
-        Text {
-            width: parent.width - 100
+        Row {
+            anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: Wallpaper.ready
-                ? (Wallpaper.path.split("/").pop() + " · " + Wallpaper.source)
-                : "Sin wallpaper detectado (awww, swww o hyprpaper)"
-            color: Colors.textMuted
-            font.family: Colors.fontFamily
-            font.pixelSize: Colors.fontSizeXs
-            elide: Text.ElideMiddle
+            spacing: 6
+
+            Repeater {
+                model: Wallpaper.ready
+                    ? [Wallpaper.bg, Wallpaper.surface, Wallpaper.accent, Wallpaper.accentAlt] : []
+
+                delegate: Rectangle {
+                    required property color modelData
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 24
+                    height: 24
+                    radius: Colors.pill(height)
+                    color: modelData
+                }
+            }
+
+            ExpressiveButton {
+                onCard: true
+                icon: "󰑐"
+                text: "Extraer ahora"
+                onClicked: Wallpaper.refresh()
+            }
         }
     }
 
-    Rectangle {
-        width: root.width
-        height: 132
-        radius: Colors.radius
-        color: Colors.overlay
-        border.width: 1
-        border.color: Colors.border
+    SettingsCard {
+        height: folders.height + 32
 
         Column {
-            anchors {
-                fill: parent
-                margins: 10
-            }
-            spacing: 6
+            id: folders
+            x: 18
+            y: 16
+            width: parent.width - 36
+            spacing: 10
 
-            Row {
+            SectionHeader {
                 width: parent.width
+                title: "Carpetas de fondos"
+                count: Wallpaper.images.length
 
-                Text {
-                    text: "Carpetas de fondos"
-                    color: Colors.text
-                    font.family: Colors.fontUi
-                    font.pixelSize: Colors.fontSizeSm
-                    font.weight: Font.Medium
-                }
-
-                Item { width: parent.width - 260; height: 1 }
-
-                Text {
-                    text: Wallpaper.images.length + " imágenes"
-                    color: Colors.textSubtle
-                    font.family: Colors.fontUi
-                    font.pixelSize: Colors.fontSizeXs
-                }
-            }
-
-            TextEdit {
-                id: dirsEdit
-                width: parent.width
-                height: 50
-                text: Settings.wallpaperDirs
-                color: Colors.text
-                selectionColor: Colors.accent
-                selectedTextColor: Colors.bg
-                font.family: Colors.fontFamily
-                font.pixelSize: Colors.fontSizeXs
-                wrapMode: TextEdit.WrapAnywhere
-                selectByMouse: true
-                clip: true
-
-                onTextChanged: {
-                    if (text !== Settings.wallpaperDirs)
-                        saveDirs.restart()
-                }
-            }
-
-            Row {
-                width: parent.width
-                spacing: 6
-
-                ActionButton {
-                    text: "Elegir carpeta"
+                ExpressiveButton {
+                    implicitHeight: 34
+                    onCard: true
                     icon: "󰉋"
+                    text: "Elegir carpeta"
                     onClicked: folderPicker.running = true
                 }
 
-                ActionButton {
-                    text: "Recargar"
+                ExpressiveButton {
+                    implicitHeight: 34
+                    onCard: true
                     icon: "󰑐"
+                    accessibleName: "Recargar fondos"
+                    busy: Wallpaper.scanning
                     onClicked: Wallpaper.scan()
                 }
+            }
 
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 220
-                    text: "Una ruta por línea. Se expande ~ y se separan con ;"
-                    color: Colors.textSubtle
-                    font.family: Colors.fontUi
-                    font.pixelSize: 9
-                    elide: Text.ElideRight
+            Rectangle {
+                width: parent.width
+                height: Math.max(64, dirsEdit.implicitHeight + 24)
+                radius: Colors.shapeActive
+                color: Colors.bgAlt
+                border.width: dirsEdit.activeFocus ? 2 : 0
+                border.color: Colors.accent
+
+                TextEdit {
+                    id: dirsEdit
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    text: Settings.wallpaperDirs
+                    color: Colors.textStrong
+                    selectionColor: Colors.accent
+                    selectedTextColor: Colors.inkOn(Colors.accent)
+                    font.family: Colors.fontFamily
+                    font.pixelSize: Colors.fontSizeXs
+                    wrapMode: TextEdit.WrapAnywhere
+                    selectByMouse: true
+                    clip: true
+
+                    onTextChanged: {
+                        if (text !== Settings.wallpaperDirs)
+                            saveDirs.restart()
+                    }
                 }
+            }
+
+            Text {
+                width: parent.width
+                text: "Una ruta por línea o separadas con ;. Se admite ~ como carpeta personal."
+                color: Colors.textOnCard
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXs
+                wrapMode: Text.WordWrap
             }
         }
     }
@@ -207,51 +188,69 @@ Column {
 
     SectionTitle { text: "Color de acento" }
 
-    Row {
-        spacing: 8
+    SettingsCard {
+        height: 68
 
-        Rectangle {
-            width:  56
-            height: 28
-            radius: 14
-            color:  Settings.accent === "" ? Colors.accent : Colors.surface
-            border.width: 1
-            border.color: Settings.accent === "" ? Colors.accent : Colors.border
+        Row {
+            x: 18
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
 
-            Text {
-                anchors.centerIn: parent
+            ExpressiveButton {
+                onCard: true
                 text: "Auto"
-                color: Settings.accent === "" ? Colors.bg : Colors.textMuted
-                font.family: Colors.fontUi
-                font.pixelSize: Colors.fontSizeXs
-                font.weight: Font.Medium
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
+                checked: Settings.accent === ""
                 onClicked: Settings.accent = ""
             }
-        }
 
-        Repeater {
-            model: Themes.accentPresets
+            Repeater {
+                model: Themes.accentPresets
 
-            delegate: Rectangle {
-                required property var modelData
+                delegate: Rectangle {
+                    id: swatch
+                    required property var modelData
+                    readonly property bool active: Settings.accent === modelData.value
 
-                width:  28
-                height: 28
-                radius: 14
-                color:  modelData.value
-                border.width: Settings.accent === modelData.value ? 2 : 0
-                border.color: Colors.text
+                    width: 36
+                    height: 36
+                    radius: active ? Colors.shapePressed : Colors.pill(height)
+                    color: modelData.value
+                    scale: swatchMouse.containsMouse && !active ? 1.1 : 1
 
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Settings.accent = modelData.value
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.name: "Acento " + (modelData.name ?? modelData.value)
+                    Accessible.checked: active
+                    Keys.onSpacePressed: Settings.accent = modelData.value
+                    Keys.onReturnPressed: Settings.accent = modelData.value
+
+                    Behavior on scale { NumberAnimation { duration: Colors.animFast } }
+                    Behavior on radius {
+                        NumberAnimation {
+                            duration: Colors.animShape
+                            easing.type: Easing.OutBack
+                            easing.overshoot: Colors.overshoot
+                        }
+                    }
+
+                    FocusRing { control: swatch }
+
+                    Text {
+                        anchors.centerIn: parent
+                        visible: swatch.active
+                        text: "󰄬"
+                        color: Colors.inkOn(swatch.color)
+                        font.family: Colors.iconFont
+                        font.pixelSize: 17
+                    }
+
+                    MouseArea {
+                        id: swatchMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Settings.accent = swatch.modelData.value
+                    }
                 }
             }
         }
@@ -260,7 +259,6 @@ Column {
     SectionTitle { text: "Tipografía" }
 
     SettingRow {
-        width: root.width
         title: "Fuente de interfaz"
         description: "Fecha, ajustes y textos del launcher."
 
@@ -278,7 +276,6 @@ Column {
     }
 
     SettingRow {
-        width: root.width
         title: "Fuente monoespaciada"
         description: "Hora, porcentajes y elementos técnicos."
 
@@ -296,7 +293,6 @@ Column {
     }
 
     SettingRow {
-        width: root.width
         title: "Escala del texto"
         description: "Aumenta o reduce todos los tamaños de fuente."
 
@@ -308,13 +304,12 @@ Column {
             step: 0.05
             decimals: 2
             suffix: "×"
-            value: Settings.fontScale
-            onMoved: value => Settings.fontScale = value
+            current: Settings.fontScale
+            onChanged: value => Settings.fontScale = value
         }
     }
 
     SettingRow {
-        width: root.width
         title: "Idioma"
         description: "Formato de fecha y textos de la interfaz."
 
@@ -333,7 +328,6 @@ Column {
     SectionTitle { text: "Hora" }
 
     SettingRow {
-        width: root.width
         title: "Formato del reloj"
         description: "Hora de 24 horas o formato de 12 horas con AM/PM."
 
@@ -352,7 +346,6 @@ Column {
     SectionTitle { text: "Movimiento" }
 
     SettingRow {
-        width: root.width
         title: "Animaciones"
         description: "Apertura de paneles, cambios de tamaño y transiciones de los widgets."
 
@@ -367,7 +360,6 @@ Column {
     SectionTitle { text: "Menús" }
 
     SettingRow {
-        width: root.width
         title: "Opacidad de la isla y paneles"
         description: "Transparencia de la isla central y los paneles junto a la barra."
 
@@ -378,13 +370,12 @@ Column {
             to: 1
             step: 0.05
             decimals: 2
-            value: Settings.menuOpacity
-            onMoved: value => Settings.menuOpacity = value
+            current: Settings.menuOpacity
+            onChanged: value => Settings.menuOpacity = value
         }
     }
 
     SettingRow {
-        width: root.width
         title: "Opacidad de ajustes y launcher"
         description: "Transparencia de las ventanas grandes de personalización."
 
@@ -395,8 +386,8 @@ Column {
             to: 1
             step: 0.05
             decimals: 2
-            value: Settings.panelOpacity
-            onMoved: value => Settings.panelOpacity = value
+            current: Settings.panelOpacity
+            onChanged: value => Settings.panelOpacity = value
         }
     }
 }

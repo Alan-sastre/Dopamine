@@ -1,10 +1,10 @@
 import QtQuick
-import Quickshell
 import "../Config"
+import "../Services" as Svc
+import "controls"
 
 // Tarjeta de notificación compartida por el popover, la isla y los avisos.
-// El icono de la app se resuelve con el tema de iconos y, si no existe,
-// cae a una inicial con el color de acento.
+// Dentro de un grupo no repite la app y solo redondea los extremos.
 Rectangle {
     id: root
 
@@ -14,6 +14,10 @@ Rectangle {
     property int actionLimit: compact ? 2 : 3
     property bool interactive: false
     property bool grouped: false
+    property real topRadius: Colors.shapeCard
+    property real bottomRadius: Colors.shapeCard
+    // Tiempo restante de un aviso, de 1 a 0. Negativo lo oculta.
+    property real remaining: -1
     // Los avisos temporales no reciben foco de teclado: ahí no se responde.
     property bool allowReply: !interactive
 
@@ -21,28 +25,10 @@ Rectangle {
     signal activated()
 
     readonly property var n: root.notification
-    readonly property bool showHeader: !root.grouped
-    readonly property int urgency: root.n ? root.n.urgency : 1
-    readonly property color urgencyColor: urgency >= 2 ? Colors.red
-        : urgency <= 0 ? Colors.textSubtle : Colors.accent
-    readonly property string appName: root.n ? (root.n.appName || "Notificación") : ""
-    readonly property string appIconName: root.n ? String(root.n.appIcon || "").trim() : ""
-    readonly property string resolvedIcon: root.resolveIcon()
-    readonly property string fallbackGlyph: root.resolveFallbackGlyph()
-    readonly property int iconSize: compact ? 28 : 32
-    readonly property int pad: compact ? 9 : 11
-
-    function resolveIcon() {
-        const raw = root.appIconName
-        if (raw.length === 0)
-            return ""
-        if (raw.startsWith("image://") || raw.startsWith("file://")
-                || raw.startsWith("/"))
-            return raw
-        if (Quickshell.hasThemeIcon(raw))
-            return Quickshell.iconPath(raw)
-        return ""
-    }
+    readonly property int pad: 14
+    readonly property int swipeLimit: 80
+    readonly property string timeText: Svc.Notifications.relativeTime(
+        Svc.Notifications.timeOf(root.n))
 
     function sendReply() {
         if (!root.n || !root.n.hasInlineReply)
@@ -54,36 +40,26 @@ Rectangle {
         replyInput.text = ""
     }
 
-    function resolveFallbackGlyph() {
-        const haystack = (root.appName + " " + root.appIconName).toLowerCase()
-        if (haystack.includes("reboot") || haystack.includes("restart")
-                || haystack.includes("reinici"))
-            return "󰜉"
-        if (haystack.includes("update") || haystack.includes("actualiz")
-                || haystack.includes("cachyos"))
-            return "󰚰"
-        if (haystack.includes("fish") || haystack.includes("terminal")
-                || haystack.includes("ghostty") || haystack.includes("kitty")
-                || haystack.includes("alacritty") || haystack.includes("shell")
-                || haystack.includes("bash") || haystack.includes("zsh"))
-            return "󰆍"
-        return "󰂚"
-    }
-
     width: parent ? parent.width : 0
-    implicitHeight: content.implicitHeight + pad * 2
+    implicitHeight: content.implicitHeight + pad * 2 - (root.grouped ? 4 : 0)
     height: implicitHeight
 
-    radius: compact ? Colors.radiusSm : Colors.radius
-    color: hover.hovered || root.interactive ? Colors.surface : Colors.overlay
-    border.width: 1
-    border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.35)
-    clip: true
+    topLeftRadius: root.topRadius
+    topRightRadius: root.topRadius
+    bottomLeftRadius: root.bottomRadius
+    bottomRightRadius: root.bottomRadius
+    color: root.interactive ? Colors.sheet
+        : hover.hovered ? Qt.lighter(Colors.card, 1.08) : Colors.card
+    opacity: 1 - Math.min(0.6, Math.abs(root.x) / 260)
 
     Behavior on color { ColorAnimation { duration: Colors.animFast } }
     Behavior on x {
         enabled: !swipe.active
-        NumberAnimation { duration: Colors.animFast; easing.type: Easing.OutCubic }
+        NumberAnimation {
+            duration: Colors.animShape
+            easing.type: Easing.OutBack
+            easing.overshoot: Colors.overshoot
+        }
     }
 
     HoverHandler { id: hover }
@@ -92,249 +68,214 @@ Rectangle {
         id: swipe
         target: root
         xAxis.enabled: true
-        xAxis.minimum: -120
+        xAxis.minimum: -160
         xAxis.maximum: 160
         yAxis.enabled: false
         cursorShape: Qt.SizeHorCursor
         onActiveChanged: {
             if (swipe.active)
                 return
-            if (root.x > 80)
+            if (Math.abs(root.x) > root.swipeLimit)
                 root.dismissRequested()
             root.x = 0
         }
     }
 
-    // Barra de urgencia.
-    Rectangle {
-        anchors {
-            left: parent.left
-            top: parent.top
-            bottom: parent.bottom
-        }
-        width: 3
-        color: root.urgencyColor
-        opacity: 0.85
-    }
-
-    Row {
-        id: content
-        x: root.pad + 6
-        y: root.pad
-        width: parent.width - root.pad * 2 - 6 - 18
-        spacing: root.showHeader ? 9 : 0
-
-        Rectangle {
-            visible: root.showHeader
-            width: root.compact ? 28 : 32
-            height: width
-            radius: 9
-            color: Qt.rgba(root.urgencyColor.r, root.urgencyColor.g,
-                root.urgencyColor.b, 0.16)
-
-            Image {
-                id: appIcon
-                anchors.fill: parent
-                anchors.margins: 5
-                source: root.resolvedIcon
-                visible: source !== "" && status === Image.Ready
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-            }
-
-            Text {
-                anchors.centerIn: parent
-                visible: !appIcon.visible
-                text: root.fallbackGlyph
-                color: root.urgencyColor
-                font.family: Colors.iconFont
-                font.pixelSize: root.compact ? 15 : 17
-            }
-        }
-
-        Column {
-            width: parent.width - (root.showHeader ? (root.compact ? 37 : 41) : 0)
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
-
-            Text {
-                width: parent.width
-                visible: root.showHeader
-                text: root.appName
-                color: Colors.textMuted
-                font.family: Colors.fontUi
-                font.pixelSize: Colors.fontSizeXs
-                elide: Text.ElideRight
-            }
-
-            Text {
-                width: parent.width
-                visible: text.length > 0
-                text: root.n ? (root.n.summary || "") : ""
-                color: Colors.text
-                font.family: Colors.fontUi
-                font.pixelSize: Colors.fontSizeSm
-                font.weight: Font.Medium
-                elide: Text.ElideRight
-            }
-
-            Text {
-                width: parent.width
-                visible: text.length > 0
-                text: root.n ? (root.n.body || "") : ""
-                color: Colors.textMuted
-                font.family: Colors.fontUi
-                font.pixelSize: Colors.fontSizeXs
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-                maximumLineCount: root.bodyLines
-                elide: Text.ElideRight
-            }
-
-            Row {
-                width: parent.width
-                spacing: 6
-                visible: root.n && root.n.actions && root.n.actions.length > 0
-
-                Repeater {
-                    model: root.n && root.n.actions
-                        ? root.n.actions.slice(0, root.actionLimit) : []
-
-                    delegate: Rectangle {
-                        required property var modelData
-
-                        height: 21
-                        width: actionLabel.implicitWidth + 16
-                        radius: 6
-                        color: actionMouse.containsMouse
-                            ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.18)
-                            : Colors.overlay
-                        border.width: 1
-                        border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.5)
-
-                        Text {
-                            id: actionLabel
-                            anchors.centerIn: parent
-                            text: modelData.text || "Abrir"
-                            color: actionMouse.containsMouse ? Colors.accent : Colors.text
-                            font.family: Colors.fontUi
-                            font.pixelSize: Colors.fontSizeXs
-                        }
-
-                        MouseArea {
-                            id: actionMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: modelData.invoke()
-                        }
-                    }
-                }
-            }
-
-            Rectangle {
-                width: parent.width
-                height: 28
-                radius: 6
-                visible: root.allowReply && root.n !== null
-                    && root.n.hasInlineReply === true
-                color: Colors.overlay
-                border.width: 1
-                border.color: replyInput.activeFocus ? Colors.accent
-                    : Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.5)
-
-                Row {
-                    anchors.fill: parent
-                    anchors.leftMargin: 8
-                    anchors.rightMargin: 4
-                    spacing: 4
-
-                    Item {
-                        width: parent.width - 28
-                        height: parent.height
-
-                        TextInput {
-                            id: replyInput
-                            anchors.fill: parent
-                            color: Colors.text
-                            selectionColor: Colors.accent
-                            selectedTextColor: Colors.bg
-                            font.family: Colors.fontUi
-                            font.pixelSize: Colors.fontSizeXs
-                            verticalAlignment: TextInput.AlignVCenter
-                            selectByMouse: true
-                            clip: true
-                            onAccepted: root.sendReply()
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: replyInput.text.length === 0
-                            text: root.n && root.n.inlineReplyPlaceholder
-                                ? root.n.inlineReplyPlaceholder : "Responder…"
-                            color: Colors.textSubtle
-                            font.family: Colors.fontUi
-                            font.pixelSize: Colors.fontSizeXs
-                            elide: Text.ElideRight
-                            width: parent.width
-                        }
-                    }
-
-                    Rectangle {
-                        width: 24
-                        height: 22
-                        anchors.verticalCenter: parent.verticalCenter
-                        radius: 5
-                        color: replySendMouse.containsMouse && replyInput.text.trim().length > 0
-                            ? Colors.accent
-                            : Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.14)
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰅂"
-                            color: replySendMouse.containsMouse && replyInput.text.trim().length > 0
-                                ? Colors.bg : Colors.accent
-                            font.family: Colors.iconFont
-                            font.pixelSize: 12
-                        }
-
-                        MouseArea {
-                            id: replySendMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.sendReply()
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    Text {
-        anchors.right: parent.right
-        anchors.rightMargin: 9
-        anchors.top: parent.top
-        anchors.topMargin: 7
-        text: "󰅖"
-        color: closeMouse.containsMouse ? Colors.red : Colors.textSubtle
-        font.family: Colors.iconFont
-        font.pixelSize: 11
-
-        MouseArea {
-            id: closeMouse
-            anchors.fill: parent
-            anchors.margins: -5
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.dismissRequested()
-        }
-    }
-
     MouseArea {
         anchors.fill: parent
-        z: -1
         cursorShape: root.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: root.activated()
+    }
+
+    NotificationAvatar {
+        id: avatar
+        visible: !root.grouped
+        x: root.pad
+        y: root.pad
+        implicitWidth: 40
+        implicitHeight: 40
+        appName: root.n ? root.n.appName || "" : ""
+        appIcon: root.n ? root.n.appIcon || "" : ""
+        image: root.n ? root.n.image || "" : ""
+        urgency: root.n ? root.n.urgency : 1
+    }
+
+    Column {
+        id: content
+        x: root.grouped ? root.pad + 2 : avatar.x + avatar.width + 12
+        y: root.pad - (root.grouped ? 2 : 0)
+        width: parent.width - x - root.pad
+        spacing: 3
+
+        Item {
+            width: parent.width
+            height: Math.max(summaryText.implicitHeight, 22)
+
+            Text {
+                id: summaryText
+                anchors.left: parent.left
+                anchors.right: timeLabel.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.n ? (root.n.summary || root.n.appName || "Notificación") : ""
+                color: Colors.textStrong
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeSm
+                font.weight: Font.DemiBold
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+            }
+
+            Text {
+                id: timeLabel
+                anchors.right: closeButton.left
+                anchors.rightMargin: text.length > 0 ? 6 : 0
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.timeText
+                color: Colors.textOnCard
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXs
+            }
+
+            ExpressiveButton {
+                id: closeButton
+                anchors.right: parent.right
+                anchors.rightMargin: -4
+                anchors.verticalCenter: parent.verticalCenter
+                implicitHeight: 24
+                icon: "󰅖"
+                iconPixelSize: 11
+                color: hoveredFill
+                accessibleName: "Descartar notificación"
+                onClicked: root.dismissRequested()
+
+                readonly property color hoveredFill: closeHover.hovered
+                    ? Colors.control : "transparent"
+                HoverHandler { id: closeHover }
+            }
+        }
+
+        Text {
+            width: parent.width
+            visible: text.length > 0
+            text: root.n ? (root.n.body || "") : ""
+            color: Colors.textOnCard
+            font.family: Colors.fontUi
+            font.pixelSize: Colors.fontSizeXs
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            maximumLineCount: root.bodyLines
+            lineHeight: 1.12
+            elide: Text.ElideRight
+        }
+
+        Item {
+            width: 1
+            height: 4
+            visible: actionFlow.visible || replyBox.visible
+        }
+
+        Flow {
+            id: actionFlow
+            width: parent.width
+            spacing: 6
+            visible: root.n !== null && (root.n.actions || []).length > 0
+
+            Repeater {
+                model: root.n && root.n.actions
+                    ? root.n.actions.slice(0, root.actionLimit) : []
+
+                delegate: ExpressiveButton {
+                    required property var modelData
+                    required property int index
+
+                    implicitHeight: 30
+                    tone: index === 0 ? "accent" : "neutral"
+                    onCard: true
+                    text: modelData.text || "Abrir"
+                    onClicked: modelData.invoke()
+                }
+            }
+        }
+
+        Item {
+            width: 1
+            height: 3
+            visible: actionFlow.visible && replyBox.visible
+        }
+
+        Rectangle {
+            id: replyBox
+            width: parent.width
+            height: 38
+            radius: Colors.pill(height)
+            visible: root.allowReply && root.n !== null
+                && root.n.hasInlineReply === true
+            color: Colors.sheet
+            border.width: replyInput.activeFocus ? 2 : 0
+            border.color: Colors.accent
+
+            TextInput {
+                id: replyInput
+                anchors.left: parent.left
+                anchors.leftMargin: 15
+                anchors.right: sendButton.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                color: Colors.textStrong
+                selectionColor: Colors.accent
+                selectedTextColor: Colors.inkOn(Colors.accent)
+                font.family: Colors.fontUi
+                font.pixelSize: Colors.fontSizeXs
+                selectByMouse: true
+                clip: true
+                activeFocusOnTab: true
+                onAccepted: root.sendReply()
+
+                Text {
+                    anchors.fill: parent
+                    visible: replyInput.text.length === 0
+                    text: root.n && root.n.inlineReplyPlaceholder
+                        ? root.n.inlineReplyPlaceholder : "Responder…"
+                    color: Colors.textOnCard
+                    font: replyInput.font
+                    elide: Text.ElideRight
+                }
+            }
+
+            ExpressiveButton {
+                id: sendButton
+                anchors.right: parent.right
+                anchors.rightMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                implicitHeight: 30
+                icon: "󰒊"
+                iconPixelSize: 13
+                tone: "accent"
+                enabled: replyInput.text.trim().length > 0
+                accessibleName: "Enviar respuesta"
+                onClicked: root.sendReply()
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: 8
+            visible: root.remaining >= 0
+
+            Rectangle {
+                anchors.bottom: parent.bottom
+                width: parent.width * Math.max(0, Math.min(1, root.remaining))
+                height: 3
+                radius: 1.5
+                color: root.n && root.n.urgency >= 2 ? Colors.red : Colors.accent
+
+                // Igual que el intervalo del servicio, para un avance continuo.
+                Behavior on width {
+                    enabled: Colors.animations
+                    NumberAnimation { duration: 400 }
+                }
+            }
+        }
     }
 }
