@@ -9,6 +9,7 @@ Row {
     property int from: 0
     property int to: 100
     property string suffix: ""
+    property string text: value + suffix
     property string accessibleName: ""
     signal moved(int value)
 
@@ -28,7 +29,7 @@ Row {
         width: Math.round(56 * Math.max(1, Settings.fontScale))
         anchors.verticalCenter: parent.verticalCenter
         horizontalAlignment: Text.AlignHCenter
-        text: root.value + root.suffix
+        text: root.text
         color: Colors.textStrong
         font.family: Colors.fontUi
         font.pixelSize: Colors.fontSizeXs

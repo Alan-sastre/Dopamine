@@ -37,6 +37,11 @@ PanelWindow {
     // ventanas no deben invadir la zona de la barra al ocultarse.
     exclusiveZone: Settings.barReserveSpace ? fullHeight : 0
 
+    IdleInhibitor {
+        window: bar
+        enabled: Svc.Idle.awake
+    }
+
     HoverHandler {
         id: barHover
         onHoveredChanged: {

@@ -17,6 +17,8 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - System indicators: CPU, RAM and battery (UPower)
 - Application launcher with **fuzzy search**, keyboard navigation and empty state
 - Launcher sections for **files** (needs `fd`), **clipboard history** and **emojis** (uses the GTK 4 list): Tab, or `/`, `;` and `:`
+- **Night light** (needs `hyprsunset`) with adjustable warmth and optional schedule
+- Optional **screen off when idle** (off by default) and a **keep awake** switch
 - Three bar styles: **integrated**, **floating** and **capsule**, at the top or bottom, plus **autohide**, optional reserved space, full/bare surface and a soft drop shadow
 - Full bar geometry control: outer horizontal/vertical margin, inner padding, height, opacity, border width and corner radius
 - Anchored popovers for media, volume, notifications and battery, with a toggle to use the centre island instead
@@ -41,7 +43,7 @@ Dopamine is a personal beta. The following work is deliberately left for later; 
 - **Packaging and installation:** PKGBUILD and AUR package, support for a system install path, no hardcoded `/home/alan/Documentos/Dopamine`, dependency detection, installer/uninstaller and autostart for both `hyprland.lua` and a standard `hyprland.conf`.
 - **Reliable state:** Pomodoro that survives restarts and suspend, editable notes with due dates and reminders, settings backup/import and per-section reset, and per-monitor layouts.
 - **Notifications:** a native Quickshell notification server or full SwayNC history, actions and per-app rules.
-- **Control center:** network and Bluetooth device lists, connect/disconnect, VPN, brightness, night light and confirmation before suspending.
+- **Control center:** network and Bluetooth device lists, connect/disconnect, VPN, brightness and confirmation before suspending.
 - **Tray and launcher:** tray icons in the bar with attention state and icon fallback; file/window/web search, history and frequency ranking in the launcher.
 - **Clipboard and Pomodoro:** clipboard images, favourites and search; Pomodoro statistics, sounds, task linking, automatic DND and notification actions.
 - **Accessibility and i18n:** Qt translations and a complete English UI, keyboard navigation with visible focus rings, screen-reader labels and high-contrast mode.
@@ -102,6 +104,8 @@ Settings are saved automatically to:
 # Launcher
 qs -p ~/Documentos/Dopamine ipc call launcher toggle
 qs -p ~/Documentos/Dopamine ipc call launcher section emojis  # files, clipboard, emojis
+qs -p ~/Documentos/Dopamine ipc call nightlight toggle  # on, off, status, temperature 4000
+qs -p ~/Documentos/Dopamine ipc call awake toggle  # on, off, status
 qs -p ~/Documentos/Dopamine ipc call overview toggle
 
 # Screenshots: selector, whole screen
@@ -168,6 +172,8 @@ dopamine/
   │   ├── Capture.qml            # Screenshots: stages, saving and result card
   │   ├── Files.qml              # File name search
   │   ├── Emojis.qml             # Emojis and recently used ones
+  │   ├── NightLight.qml         # Night light through hyprsunset
+  │   ├── Idle.qml               # Screen off when idle and keep awake
   │   ├── Launcher.qml           # Compatibility proxy for the launcher
   │   └── qmldir
   ├── Widgets/
@@ -373,6 +379,8 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 - Indicadores de sistema: CPU, RAM y batería (UPower)
 - Launcher de aplicaciones con **búsqueda difusa**, navegación por teclado y estado vacío
 - Secciones del launcher para **archivos** (necesita `fd`), **historial del portapapeles** y **emojis** (usa la lista de GTK 4): Tab, o `/`, `;` y `:`
+- **Luz nocturna** (necesita `hyprsunset`) con calidez regulable y horario opcional
+- **Apagado de pantalla sin uso** opcional (desactivado de fábrica) e interruptor de **mantener despierto**
 - Tres estilos de barra: **integrada**, **flotante** y **cápsula**, arriba o abajo, más **autoocultar**, espacio reservado opcional, superficie completa/desnuda y sombra suave
 - Control total de la geometría: margen exterior horizontal/vertical, padding interior, altura, opacidad, grosor del borde y radio de esquinas
 - **Estilos de workspaces**: números, puntos, barras o anillos, con detección del activo por monitor
@@ -393,7 +401,7 @@ Dopamine sigue siendo una beta personal. Esto queda apuntado para después; toda
 - **Empaquetado e instalación:** PKGBUILD y paquete AUR, ruta de instalación del sistema, sin rutas fijas a `/home/alan/Documentos/Dopamine`, detección de dependencias, instalador/desinstalador y autostart tanto para `hyprland.lua` como para un `hyprland.conf` estándar.
 - **Estado fiable:** Pomodoro que sobreviva a reinicios y suspensión, notas editables con fechas y recordatorios, copia/importación de ajustes y reinicio por secciones, y layouts por monitor.
 - **Notificaciones:** servidor nativo de Quickshell o historial, acciones y reglas por aplicación de SwayNC.
-- **Centro de control:** listas de redes y dispositivos Bluetooth, conectar/desconectar, VPN, brillo, luz nocturna y confirmación antes de suspender.
+- **Centro de control:** listas de redes y dispositivos Bluetooth, conectar/desconectar, VPN, brillo y confirmación antes de suspender.
 - **Bandeja y launcher:** iconos de bandeja en la barra con estado de atención y fallback de iconos; búsqueda de archivos/ventanas/web, historial y frecuencia en el launcher.
 - **Portapapeles y Pomodoro:** imágenes, favoritos y búsqueda en el portapapeles; estadísticas, sonidos, vínculo con tareas, DND automático y acciones en el Pomodoro.
 - **Accesibilidad e i18n:** traducciones Qt e interfaz completa en inglés, navegación por teclado con foco visible, etiquetas para lectores de pantalla y modo de alto contraste.
@@ -454,6 +462,8 @@ Los ajustes se guardan automáticamente en:
 # Launcher
 qs -p ~/Documentos/Dopamine ipc call launcher toggle
 qs -p ~/Documentos/Dopamine ipc call launcher section emojis  # files, clipboard, emojis
+qs -p ~/Documentos/Dopamine ipc call nightlight toggle  # on, off, status, temperature 4000
+qs -p ~/Documentos/Dopamine ipc call awake toggle  # on, off, status
 qs -p ~/Documentos/Dopamine ipc call overview toggle
 
 # Capturas: selector, pantalla entera
@@ -520,6 +530,8 @@ dopamine/
   │   ├── Capture.qml            # Capturas de pantalla: pasos, guardado y tarjeta
   │   ├── Files.qml              # Búsqueda de archivos por nombre
   │   ├── Emojis.qml             # Emojis y últimos usados
+  │   ├── NightLight.qml         # Luz nocturna con hyprsunset
+  │   ├── Idle.qml               # Apagado de pantalla y mantener despierto
   │   ├── Launcher.qml           # Proxy de compatibilidad del launcher
   │   └── qmldir
   ├── Widgets/

@@ -16,6 +16,27 @@ Item {
         width: root.width
         spacing: 3
 
+        SectionTitle { text: "Pantalla" }
+
+        SettingRow {
+            title: "Apagar la pantalla sin uso"
+            description: "Minutos sin tocar teclado ni ratón. No bloquea ni suspende el equipo."
+
+            Segmented {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                options: [
+                    { value: "0", label: "Nunca" },
+                    { value: "5", label: "5" },
+                    { value: "10", label: "10" },
+                    { value: "15", label: "15" },
+                    { value: "30", label: "30" }
+                ]
+                current: String(Settings.screenOffMinutes)
+                onSelected: value => Settings.screenOffMinutes = Number(value)
+            }
+        }
+
         SectionTitle { text: "Archivo de configuración" }
 
         Rectangle {

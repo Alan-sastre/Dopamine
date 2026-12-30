@@ -10,7 +10,7 @@ import "controls"
 Column {
     id: root
 
-    // Lista desplegada bajo los interruptores: "", "wifi" o "bluetooth".
+    // Detalle desplegado bajo los interruptores: "", "wifi", "bluetooth" o "night".
     property string expanded: ""
     property string pendingWifi: ""
     property string wifiPassword: ""
@@ -27,6 +27,7 @@ Column {
         Svc.SystemControls.refresh()
         Svc.SystemControls.refreshDetails()
         Svc.Brightness.refresh()
+        Svc.NightLight.refresh()
     }
 
     function toggleExpanded(name) {
@@ -127,6 +128,30 @@ Column {
 
         ToggleTile {
             width: tiles.cell
+            icon: "󰖔"
+            label: "Luz nocturna"
+            detail: Svc.NightLight.detail
+            enabled: Svc.NightLight.available
+            active: Svc.NightLight.wanted && !Svc.NightLight.failed
+            expandable: Svc.NightLight.available
+            expanded: root.expanded === "night"
+            onClicked: Svc.NightLight.toggle()
+            onExpandClicked: root.toggleExpanded("night")
+        }
+
+        ToggleTile {
+            width: tiles.cell
+            icon: active ? "󰅶" : "󰛊"
+            label: "Mantener despierto"
+            detail: active ? "Activo"
+                : Svc.Idle.enabled ? "Apagado: " + Settings.screenOffMinutes + " min"
+                : "No se apaga sola"
+            active: Svc.Idle.awake
+            onClicked: Svc.Idle.toggleAwake()
+        }
+
+        ToggleTile {
+            width: tiles.cell
             icon: "󰒓"
             label: "Ajustes"
             detail: "Apariencia y barra"
@@ -137,11 +162,16 @@ Column {
         }
     }
 
+    NightLightCard {
+        width: parent.width
+        visible: root.expanded === "night"
+    }
+
     // ── Lista desplegada ────────────────────────────────────────
     Rectangle {
         width: parent.width
         height: details.implicitHeight + 24
-        visible: root.expanded !== ""
+        visible: root.expanded === "wifi" || root.expanded === "bluetooth"
         radius: Colors.shapeCard
         color: Colors.card
 

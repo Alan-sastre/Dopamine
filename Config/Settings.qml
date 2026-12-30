@@ -117,6 +117,18 @@ Scope {
     property alias launcherFuzzy:        adapter.launcherFuzzy
     property alias overviewThumbnails:   adapter.overviewThumbnails
 
+    // ── Pantalla ─────────────────────────────────────────────────
+    // Minutos sin uso hasta apagarla; 0 = nunca.
+    property alias screenOffMinutes: adapter.screenOffMinutes
+    property alias nightLight: adapter.nightLight
+    property alias nightLightTemperature: adapter.nightLightTemperature
+    property alias nightLightSchedule: adapter.nightLightSchedule
+    // Horas en minutos desde medianoche.
+    property alias nightLightStart: adapter.nightLightStart
+    property alias nightLightEnd: adapter.nightLightEnd
+    // Con horario, hasta cuándo manda `nightLight` (ms); 0 = no manda.
+    property alias nightLightUntil: adapter.nightLightUntil
+
     // ── Valores por defecto ──────────────────────────────────────
     function reset(): void {
         theme = "tokyonight"
@@ -210,6 +222,14 @@ Scope {
         launcherDescriptions = true
         launcherFuzzy = true
         overviewThumbnails = true
+
+        screenOffMinutes = 0
+        nightLight = false
+        nightLightTemperature = 4000
+        nightLightSchedule = false
+        nightLightStart = 1140
+        nightLightEnd = 420
+        nightLightUntil = 0
 
         adapter.schemaVersion = 4
     }
@@ -510,6 +530,14 @@ Scope {
             property bool launcherDescriptions: true
             property bool launcherFuzzy: true
             property bool overviewThumbnails: true
+
+            property int screenOffMinutes: 0
+            property bool nightLight: false
+            property int nightLightTemperature: 4000
+            property bool nightLightSchedule: false
+            property int nightLightStart: 1140
+            property int nightLightEnd: 420
+            property real nightLightUntil: 0
         }
     }
 

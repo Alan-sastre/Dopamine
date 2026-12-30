@@ -269,8 +269,10 @@ PanelWindow {
         { id: "lock", label: "Bloquear pantalla", keywords: "bloquear lock pantalla", icon: "󰌾" },
         { id: "suspend", label: "Suspender equipo", keywords: "suspender dormir sleep", icon: "󰒲" },
         { id: "mute", label: "Silenciar audio", keywords: "silenciar mute audio sonido", icon: "󰝟" },
-        { id: "dnd", label: "No molestar", keywords: "no molestar dnd notificaciones", icon: "󰂛" }
-    ]
+        { id: "dnd", label: "No molestar", keywords: "no molestar dnd notificaciones", icon: "󰂛" },
+        { id: "awake", label: "Mantener despierto", keywords: "pantalla encendida cafeina caffeine", icon: "󰅶" },
+        { id: "nightlight", label: "Luz nocturna", keywords: "luz nocturna noche calida hyprsunset", icon: "󰖔" }
+    ].filter(command => command.id !== "nightlight" || Svc.NightLight.available)
 
     // Ventanas abiertas que coinciden por título o aplicación.
     readonly property var windowResults: {
@@ -392,6 +394,14 @@ PanelWindow {
             break
         case "dnd":
             Svc.Notifications.toggleDnd()
+            Svc.UI.closeLauncher()
+            break
+        case "nightlight":
+            Svc.NightLight.toggle()
+            Svc.UI.closeLauncher()
+            break
+        case "awake":
+            Svc.Idle.toggleAwake()
             Svc.UI.closeLauncher()
             break
         }

@@ -20,5 +20,6 @@ NotificationStack 1.0 NotificationStack.qml
 NotificationsPanel 1.0 NotificationsPanel.qml
 ControlCenter 1.0 ControlCenter.qml
 ToastStack 1.0 ToastStack.qml
+NightLightCard 1.0 NightLightCard.qml
 CaptureSelector 1.0 CaptureSelector.qml
 CapturePopup 1.0 CapturePopup.qml

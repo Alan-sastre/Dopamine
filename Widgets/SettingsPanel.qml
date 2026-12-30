@@ -60,7 +60,7 @@ PanelWindow {
             ? "Tamaño, opacidad y comportamiento de la búsqueda de aplicaciones."
         : root.page === "terminal"
             ? "Fuente, tamaño, opacidad y relleno de tu terminal Ghostty."
-        : "Archivo de configuración, restablecimiento y versión."
+        : "Apagado de pantalla, archivo de configuración y versión."
 
     // ── Búsqueda de ajustes ─────────────────────────────────────
     property string searchQuery: ""
