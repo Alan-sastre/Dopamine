@@ -9,6 +9,7 @@ Scope {
     id: root
 
     property var player: null
+    readonly property var others: Mpris.players.values.filter(item => item !== root.player)
 
     readonly property bool available: player !== null
     readonly property bool playing: player ? player.isPlaying : false

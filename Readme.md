@@ -20,6 +20,7 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - **Night light** (needs `hyprsunset`) with adjustable warmth and optional schedule
 - Optional **screen off when idle** (off by default) and a **keep awake** switch
 - **One home panel** behind the clock: calendar, quick toggles, volume, player, summary and session actions
+- **Per-sound volume**: mute or adjust each video or app on its own, and pause every open player
 - Optional **weather** in the island (off by default): you pick the city and rounded coordinates are sent to [Open-Meteo](https://open-meteo.com/) (data under CC BY 4.0, free for non-commercial use)
 - Three bar styles: **integrated**, **floating** and **capsule**, at the top or bottom, plus **autohide**, optional reserved space, full/bare surface and a soft drop shadow
 - Full bar geometry control: outer horizontal/vertical margin, inner padding, height, opacity, border width and corner radius
@@ -391,6 +392,7 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 - **Luz nocturna** (necesita `hyprsunset`) con calidez regulable y horario opcional
 - **Apagado de pantalla sin uso** opcional (desactivado de fábrica) e interruptor de **mantener despierto**
 - **Un solo panel de inicio** al pulsar la hora: calendario, interruptores, volumen, reproductor, resumen y acciones de sesión
+- **Volumen por sonido**: silencia o ajusta cada vídeo o programa por separado, y pausa cada reproductor abierto
 - **Clima** opcional en la isla (desactivado de fábrica): eliges la ciudad y se envían coordenadas redondeadas a [Open-Meteo](https://open-meteo.com/) (datos con licencia CC BY 4.0, gratis para uso no comercial)
 - Tres estilos de barra: **integrada**, **flotante** y **cápsula**, arriba o abajo, más **autoocultar**, espacio reservado opcional, superficie completa/desnuda y sombra suave
 - Control total de la geometría: margen exterior horizontal/vertical, padding interior, altura, opacidad, grosor del borde y radio de esquinas

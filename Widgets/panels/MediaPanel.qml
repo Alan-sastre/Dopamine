@@ -185,4 +185,8 @@ Column {
             onClicked: Svc.UI.openIsland("media")
         }
     }
+
+    PlayerList {}
+
+    SoundList { minimum: 2 }
 }
