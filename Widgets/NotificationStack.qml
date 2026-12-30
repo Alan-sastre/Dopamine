@@ -70,8 +70,8 @@ Column {
                 bottomRadius: Colors.shapeSheet
                 remaining: (slot.modelData.until - Svc.Notifications.popupClock)
                     / slot.modelData.duration
-                onDismissRequested: Svc.Notifications.removePopup(slot.modelData.notification.id)
-                onActivated: Svc.Notifications.removePopup(slot.modelData.notification.id)
+                onDismissRequested: Svc.Notifications.removePopup(slot.modelData.id)
+                onActivated: Svc.Notifications.removePopup(slot.modelData.id)
             }
         }
     }

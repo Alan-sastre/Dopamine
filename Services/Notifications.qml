@@ -22,6 +22,7 @@ Scope {
     property var mutedApps: []
     property bool stateReady: false
     property real _lastPrune: Date.now()
+    property var _changed: []
 
     readonly property var items: server.trackedNotifications
         ? server.trackedNotifications.values : []
@@ -168,8 +169,7 @@ Scope {
     }
 
     function removePopup(id) {
-        root.popupEntries = root.popupEntries.filter(entry => entry.notification
-            && entry.notification.id !== id)
+        root.popupEntries = root.popupEntries.filter(entry => entry.id !== id)
     }
 
     function prunePopups() {
@@ -182,8 +182,7 @@ Scope {
         }
         root._lastPrune = now
         root.popupClock = now
-        const kept = root.popupEntries.filter(entry => entry.notification
-            && entry.until > now)
+        const kept = root.popupEntries.filter(entry => entry.until > now)
         if (kept.length !== root.popupEntries.length)
             root.popupEntries = kept
     }
@@ -218,6 +217,53 @@ Scope {
         root.history = [record].concat(root.history.filter(item =>
             String(item.id) !== record.id)).slice(0, 60)
         root.runAction(["add"], JSON.stringify(record))
+    }
+
+    function announce(notification) {
+        root.now = Date.now()
+        root.recordNotification(notification)
+        if (root.dnd || root.isMuted(root.appLabel(notification.appName)))
+            return
+        const timeout = notification.expireTimeout > 0
+            ? notification.expireTimeout : 6000
+        const id = notification.id
+        root.popupClock = Date.now()
+        // Si ya está en pantalla conserva `created`: así no repite la entrada.
+        const shown = root.popupEntries.find(entry => entry.id === id)
+        root.popupEntries = [{
+            id: id,
+            notification: notification,
+            created: shown ? shown.created : root.popupClock,
+            duration: timeout,
+            until: root.popupClock + timeout
+        }].concat(root.popupEntries.filter(entry => entry.id !== id)).slice(0, 3)
+    }
+
+    // Atiende lo que le pase a una notificación después de llegar.
+    function follow(notification) {
+        const id = notification.id
+        // Si la app la retira, el aviso se va con ella: sin la notificación
+        // quedaría una tarjeta vacía.
+        notification.closed.connect(() => root.removePopup(id))
+        // Algunas apps cambian el texto de la anterior en vez de enviar otra.
+        // Título y cuerpo avisan por separado: se juntan en un solo aviso.
+        const changed = () => {
+            if (!root._changed.includes(id))
+                root._changed.push(id)
+            Qt.callLater(root._announceChanged)
+        }
+        notification.summaryChanged.connect(changed)
+        notification.bodyChanged.connect(changed)
+    }
+
+    function _announceChanged() {
+        const ids = root._changed
+        root._changed = []
+        for (const item of root.items) {
+            // Una barra de progreso cambia sin parar: no es un mensaje nuevo.
+            if (ids.includes(item.id) && item.hints["value"] === undefined)
+                root.announce(item)
+        }
     }
 
     FileView {
@@ -256,24 +302,10 @@ Scope {
 
         onNotification: notification => {
             notification.tracked = true
+            root.follow(notification)
             // Al recargar la shell se reemiten las notificaciones conservadas.
-            if (notification.lastGeneration)
-                return
-            root.now = Date.now()
-            root.recordNotification(notification)
-            if (root.dnd || root.isMuted(root.appLabel(notification.appName)))
-                return
-            const timeout = notification.expireTimeout > 0
-                ? notification.expireTimeout : 6000
-            const entries = root.popupEntries.slice()
-            root.popupClock = Date.now()
-            entries.unshift({
-                notification: notification,
-                created: root.popupClock,
-                duration: timeout,
-                until: root.popupClock + timeout
-            })
-            root.popupEntries = entries.slice(0, 3)
+            if (!notification.lastGeneration)
+                root.announce(notification)
         }
     }
 
