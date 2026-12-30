@@ -16,6 +16,7 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - Native **PipeWire** volume control with an inline slider in the bar
 - System indicators: CPU, RAM and battery (UPower)
 - Application launcher with **fuzzy search**, keyboard navigation and empty state
+- Launcher sections for **files** (needs `fd`), **clipboard history** and **emojis** (uses the GTK 4 list): Tab, or `/`, `;` and `:`
 - Three bar styles: **integrated**, **floating** and **capsule**, at the top or bottom, plus **autohide**, optional reserved space, full/bare surface and a soft drop shadow
 - Full bar geometry control: outer horizontal/vertical margin, inner padding, height, opacity, border width and corner radius
 - Anchored popovers for media, volume, notifications and battery, with a toggle to use the centre island instead
@@ -100,6 +101,7 @@ Settings are saved automatically to:
 ```sh
 # Launcher
 qs -p ~/Documentos/Dopamine ipc call launcher toggle
+qs -p ~/Documentos/Dopamine ipc call launcher section emojis  # files, clipboard, emojis
 qs -p ~/Documentos/Dopamine ipc call overview toggle
 
 # Screenshots: selector, whole screen
@@ -135,6 +137,7 @@ Useful Hyprland keybind example:
 
 ```conf
 bind = SUPER, SPACE, exec, qs -p ~/Documentos/Dopamine ipc call launcher toggle
+bind = SUPER, period, exec, qs -p ~/Documentos/Dopamine ipc call launcher section emojis
 bind = SUPER, TAB, exec, qs -p ~/Documentos/Dopamine ipc call overview toggle
 bind = SUPER, P, exec, qs -p ~/Documentos/Dopamine ipc call capture select
 bind = , Print, exec, qs -p ~/Documentos/Dopamine ipc call capture screen
@@ -163,6 +166,8 @@ dopamine/
   │   ├── UI.qml                 # Overlay state + launcher/settings/island IPC
   │   ├── Workspaces.qml         # Hyprland workspaces and windows
   │   ├── Capture.qml            # Screenshots: stages, saving and result card
+  │   ├── Files.qml              # File name search
+  │   ├── Emojis.qml             # Emojis and recently used ones
   │   ├── Launcher.qml           # Compatibility proxy for the launcher
   │   └── qmldir
   ├── Widgets/
@@ -173,6 +178,7 @@ dopamine/
   │   ├── ScreenCorners.qml      # Optional rounded screen corners
   │   ├── controls/              # Toggle, Slider, Segmented, ModuleEditor…
   │   ├── panels/                # Island and popover contents (home, media, notes…)
+  │   ├── launcher/              # Launcher sections: files, clipboard and emojis
   │   ├── overview/              # Workspace overview: grid, cards and thumbnails
   │   ├── settings/              # Appearance, Bar, Modules, Island, Launcher, Advanced
   │   └── qmldir
@@ -366,6 +372,7 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 - Control de volumen nativo con **PipeWire** y slider integrado en la barra
 - Indicadores de sistema: CPU, RAM y batería (UPower)
 - Launcher de aplicaciones con **búsqueda difusa**, navegación por teclado y estado vacío
+- Secciones del launcher para **archivos** (necesita `fd`), **historial del portapapeles** y **emojis** (usa la lista de GTK 4): Tab, o `/`, `;` y `:`
 - Tres estilos de barra: **integrada**, **flotante** y **cápsula**, arriba o abajo, más **autoocultar**, espacio reservado opcional, superficie completa/desnuda y sombra suave
 - Control total de la geometría: margen exterior horizontal/vertical, padding interior, altura, opacidad, grosor del borde y radio de esquinas
 - **Estilos de workspaces**: números, puntos, barras o anillos, con detección del activo por monitor
@@ -446,6 +453,7 @@ Los ajustes se guardan automáticamente en:
 ```sh
 # Launcher
 qs -p ~/Documentos/Dopamine ipc call launcher toggle
+qs -p ~/Documentos/Dopamine ipc call launcher section emojis  # files, clipboard, emojis
 qs -p ~/Documentos/Dopamine ipc call overview toggle
 
 # Capturas: selector, pantalla entera
@@ -481,6 +489,7 @@ Ejemplo de atajos en Hyprland:
 
 ```conf
 bind = SUPER, SPACE, exec, qs -p ~/Documentos/Dopamine ipc call launcher toggle
+bind = SUPER, period, exec, qs -p ~/Documentos/Dopamine ipc call launcher section emojis
 bind = SUPER, TAB, exec, qs -p ~/Documentos/Dopamine ipc call overview toggle
 bind = SUPER, P, exec, qs -p ~/Documentos/Dopamine ipc call capture select
 bind = , Print, exec, qs -p ~/Documentos/Dopamine ipc call capture screen
@@ -509,6 +518,8 @@ dopamine/
   │   ├── UI.qml                 # Estado de overlays + IPC de launcher/ajustes/isla
   │   ├── Workspaces.qml         # Escritorios y ventanas de Hyprland
   │   ├── Capture.qml            # Capturas de pantalla: pasos, guardado y tarjeta
+  │   ├── Files.qml              # Búsqueda de archivos por nombre
+  │   ├── Emojis.qml             # Emojis y últimos usados
   │   ├── Launcher.qml           # Proxy de compatibilidad del launcher
   │   └── qmldir
   ├── Widgets/
@@ -519,6 +530,7 @@ dopamine/
   │   ├── ScreenCorners.qml      # Esquinas de pantalla redondeadas opcionales
   │   ├── controls/              # Toggle, Slider, Segmented, ModuleEditor…
   │   ├── panels/                # Contenido de la isla y los popovers (inicio, música, notas…)
+  │   ├── launcher/              # Secciones del launcher: archivos, portapapeles y emojis
   │   ├── overview/              # Vista de escritorios: rejilla, tarjetas y miniaturas
   │   ├── settings/              # Apariencia, Barra, Módulos, Isla, Launcher, Avanzado
   │   └── qmldir

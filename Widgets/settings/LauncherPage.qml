@@ -100,7 +100,7 @@ Column {
 
     Text {
         width: root.width
-        text: "Atajos: SUPER + A para el launcher y SUPER + Tab para los escritorios. También puedes abrirlos desde la barra o con:\nqs -p ~/Documentos/Dopamine ipc call launcher toggle\nqs -p ~/Documentos/Dopamine ipc call overview toggle"
+        text: "Atajos: SUPER + A para el launcher, SUPER + . para los emojis y SUPER + Tab para los escritorios. Dentro del launcher, Tab cambia de sección. También puedes abrirlos desde la barra o con:\nqs -p ~/Documentos/Dopamine ipc call launcher toggle\nqs -p ~/Documentos/Dopamine ipc call launcher section emojis\nqs -p ~/Documentos/Dopamine ipc call overview toggle"
         color: Colors.textOnCard
         font.family: Colors.fontFamily
         font.pixelSize: Colors.fontSizeXs

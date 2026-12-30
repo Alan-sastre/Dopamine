@@ -12,6 +12,8 @@ Scope {
     property bool launcherOpen: false
     // El lanzador tiene dos formas: compacto y con la vista de escritorios.
     property bool overviewOpen: false
+    // Sección del lanzador compacto: "all", "files", "clipboard" o "emojis".
+    property string launcherSection: "all"
     property bool settingsOpen: false
     property bool islandOpen: false
     property string islandPanel: "home"
@@ -30,6 +32,7 @@ Scope {
             root.launcherOpen = false
         } else {
             root.overviewOpen = false
+            root.launcherSection = "all"
             root.launcherOpen = true
             root.settingsOpen = false
             root.islandOpen = false
@@ -38,6 +41,7 @@ Scope {
 
     function showLauncher(): void {
         root.overviewOpen = false
+        root.launcherSection = "all"
         root.launcherOpen = true
         root.settingsOpen = false
         root.islandOpen = false
@@ -46,6 +50,18 @@ Scope {
 
     function closeLauncher(): void {
         root.launcherOpen = false
+    }
+
+    function toggleLauncherSection(name): void {
+        if (!["all", "files", "clipboard", "emojis"].includes(name))
+            return
+        if (root.launcherOpen && !root.overviewOpen) {
+            if (root.launcherSection === name) root.closeLauncher()
+            else root.launcherSection = name
+            return
+        }
+        root.showLauncher()
+        root.launcherSection = name
     }
 
     function toggleOverview(): void {
@@ -168,6 +184,7 @@ Scope {
         function toggle(): void { root.toggleLauncher() }
         function open(): void { root.showLauncher() }
         function close(): void { root.closeLauncher() }
+        function section(name: string): void { root.toggleLauncherSection(name) }
 
         function search(text: string): void {
             root.launcherPrefill = text

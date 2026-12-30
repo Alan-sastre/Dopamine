@@ -15,8 +15,20 @@ Rectangle {
     signal stepped(int delta)
     // Izquierda y derecha con el campo vacío, cuando no hay texto que recorrer.
     signal sideStepped(int delta)
+    // Ctrl + Enter, retroceso con el campo vacío y, si se pide, Tab.
+    signal alternateAccepted()
+    signal erased()
+    signal tabbed(int delta)
+    property bool capturesTab: false
+    // Izquierda y derecha mueven la selección también con texto escrito.
+    property bool capturesSides: false
 
     function focusInput() { input.forceActiveFocus() }
+
+    function handleEnter(event) {
+        if (event.modifiers & Qt.ControlModifier) root.alternateAccepted()
+        else event.accepted = false
+    }
 
     implicitHeight: 40
     height: implicitHeight
@@ -75,12 +87,26 @@ Rectangle {
         Keys.onEscapePressed: root.escaped()
         Keys.onDownPressed: root.stepped(1)
         Keys.onUpPressed: root.stepped(-1)
+        Keys.onReturnPressed: event => root.handleEnter(event)
+        Keys.onEnterPressed: event => root.handleEnter(event)
+        Keys.onTabPressed: event => {
+            if (root.capturesTab) root.tabbed(1)
+            else event.accepted = false
+        }
+        Keys.onBacktabPressed: event => {
+            if (root.capturesTab) root.tabbed(-1)
+            else event.accepted = false
+        }
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Backspace && input.text === "" && !event.isAutoRepeat)
+                root.erased()
+        }
         Keys.onLeftPressed: event => {
-            if (input.text === "") root.sideStepped(-1)
+            if (input.text === "" || root.capturesSides) root.sideStepped(-1)
             else event.accepted = false
         }
         Keys.onRightPressed: event => {
-            if (input.text === "") root.sideStepped(1)
+            if (input.text === "" || root.capturesSides) root.sideStepped(1)
             else event.accepted = false
         }
 

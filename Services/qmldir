@@ -23,3 +23,5 @@ singleton Toast 1.0 Toast.qml
 singleton Tooltip 1.0 Tooltip.qml
 singleton Workspaces 1.0 Workspaces.qml
 singleton Capture 1.0 Capture.qml
+singleton Files 1.0 Files.qml
+singleton Emojis 1.0 Emojis.qml

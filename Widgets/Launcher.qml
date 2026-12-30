@@ -8,6 +8,7 @@ import Quickshell.Widgets
 import "../Config"
 import "../Services" as Svc
 import "controls"
+import "launcher"
 import "overview"
 
 // Launcher de aplicaciones — overlay a pantalla completa sobre el monitor
@@ -44,6 +45,29 @@ PanelWindow {
     readonly property bool overview: Svc.UI.overviewOpen
     // Con texto escrito, los resultados ocupan el sitio de los escritorios.
     readonly property bool showGrid: root.overview && search.text === ""
+
+    // ── Secciones (solo en el lanzador compacto) ─────────────────
+    readonly property var sections: [
+        { value: "all", label: "Todo", placeholder: "Buscar aplicaciones…" },
+        { value: "files", label: "Archivos", placeholder: "Buscar archivos…", prefix: "/" },
+        { value: "clipboard", label: "Portapapeles", placeholder: "Buscar en lo copiado…", prefix: ";" },
+        { value: "emojis", label: "Emojis", placeholder: "Buscar emojis…", prefix: ":" }
+    ].filter(item => (item.value !== "files" || Svc.Files.available)
+        && (item.value !== "emojis" || Svc.Emojis.available))
+    readonly property var section: root.sections.find(
+        item => item.value === Svc.UI.launcherSection) ?? root.sections[0]
+    readonly property bool inSection: !root.overview && root.section.value !== "all"
+
+    function openSection(name) {
+        Svc.UI.launcherSection = name
+        search.focusInput()
+    }
+
+    function stepSection(delta) {
+        const index = root.sections.indexOf(root.section)
+        const total = root.sections.length
+        root.openSection(root.sections[(index + delta + total) % total].value)
+    }
 
     // ── Búsqueda ─────────────────────────────────────────────────
     function normalize(value) {
@@ -119,6 +143,7 @@ PanelWindow {
 
     // ── Resultados filtrados ─────────────────────────────────────
     readonly property var filteredApps: {
+        if (root.inSection) return []
         const raw = search.text.trim().toLowerCase()
         let apps = DesktopEntries.applications.values.filter(app => !app.noDisplay)
 
@@ -204,10 +229,11 @@ PanelWindow {
                 return value
             }
             const start = pos
-            while (pos < text.length && /[0-9.]/.test(text[pos])) pos++
-            if (start === pos) return null
-            let value = parseFloat(text.slice(start, pos))
-            if (isNaN(value)) return null
+            while (pos < text.length && /[0-9.,]/.test(text[pos])) pos++
+            // Un solo separador decimal, coma o punto.
+            const digits = text.slice(start, pos).replace(",", ".")
+            if (!/^([0-9]+\.?[0-9]*|\.[0-9]+)$/.test(digits)) return null
+            let value = parseFloat(digits)
             if (text[pos] === "%") { pos++; value /= 100 }
             return value
         }
@@ -225,7 +251,10 @@ PanelWindow {
 
     readonly property var calculator: {
         const value = root.evaluateExpression(search.text)
-        return value === null ? null : { value: value, text: root.formatNumber(value) }
+        if (value === null) return null
+        const text = root.formatNumber(value)
+        // Responde con el separador que se haya usado.
+        return { value: value, text: search.text.includes(",") ? text.replace(".", ",") : text }
     }
 
     readonly property var commands: [
@@ -267,7 +296,7 @@ PanelWindow {
 
     readonly property var specialResults: {
         const query = search.text.trim().toLowerCase()
-        if (query === "") return []
+        if (query === "" || root.inSection) return []
         const results = []
 
         if (root.calculator !== null) {
@@ -305,7 +334,18 @@ PanelWindow {
             }
         }
 
-        return root.windowResults.concat(results.slice(0, 5))
+        const found = root.windowResults.concat(results.slice(0, 5))
+        if (found.length === 0 && root.filteredApps.length === 0 && !root.overview
+                && Svc.Files.available && query.length >= Svc.Files.minimumLength) {
+            found.push({
+                type: "section",
+                title: "Buscar «" + search.text.trim() + "» en archivos",
+                subtitle: "",
+                icon: "󰱼",
+                section: "files"
+            })
+        }
+        return found
     }
 
     function runCommand(id) {
@@ -373,11 +413,13 @@ PanelWindow {
         if (item.type === "window") {
             root.goToWindow(item.window)
         } else if (item.type === "calc") {
-            copyProc.command = ["wl-copy", item.value]
+            copyProc.command = ["wl-copy", "--", item.value]
             copyProc.running = true
             Svc.UI.closeLauncher()
         } else if (item.type === "command") {
             root.runCommand(item.command)
+        } else if (item.type === "section") {
+            root.openSection(item.section)
         }
     }
 
@@ -409,6 +451,8 @@ PanelWindow {
     // Posición elegida: primero los resultados especiales, luego las apps.
     property int cursor: 0
 
+    PointerGuard { id: pointerGuard }
+
     function moveCursor(delta) {
         const total = root.specialResults.length + root.filteredApps.length
         root.cursor = Math.max(0, Math.min(total - 1, root.cursor + delta))
@@ -431,6 +475,7 @@ PanelWindow {
         search.text = Svc.UI.launcherPrefill
         Svc.UI.launcherPrefill = ""
         root.cursor = 0
+        pointerGuard.reset()
         openAnimation.restart()
         Qt.callLater(() => search.focusInput())
     }
@@ -474,7 +519,7 @@ PanelWindow {
                 (gridLoader.item?.implicitWidth ?? 0) + 32)
             : Math.min(Settings.launcherWidth, parent.width - 80)
         height: root.overview ? (gridLoader.item?.implicitHeight ?? 0) + box.chromeHeight
-            : Math.min(Settings.launcherHeight, parent.height - 200)
+            : Math.min(Settings.launcherHeight + sectionBar.height + 10, parent.height - 200)
 
         // Márgenes, buscador y pie alrededor de los escritorios.
         readonly property int chromeHeight: 16 + search.height + 10 + 10 + footer.height + 16
@@ -513,23 +558,84 @@ PanelWindow {
             font.pixelSize: Colors.fontSizeXl
             icon: "󰍉"
             placeholder: root.overview
-                ? "Buscar ventanas y aplicaciones…" : "Buscar aplicaciones…"
+                ? "Buscar ventanas y aplicaciones…" : root.section.placeholder
+            capturesTab: !root.overview
+            capturesSides: root.inSection && root.section.value === "emojis"
             onTextChanged: {
+                // Un prefijo a solas lleva a su sección.
+                const target = root.overview ? undefined
+                    : root.sections.find(item => item.prefix === search.text)
+                if (target) {
+                    search.text = ""
+                    root.openSection(target.value)
+                    return
+                }
                 root.cursor = 0
                 results.positionViewAtBeginning()
             }
             onAccepted: {
-                if (root.showGrid) gridLoader.item?.chooseCurrent()
+                if (root.inSection) sectionLoader.item?.accept(false)
+                else if (root.showGrid) gridLoader.item?.chooseCurrent()
                 else root.launchCurrent()
             }
+            onAlternateAccepted: if (root.inSection) sectionLoader.item?.accept(true)
+            onErased: if (root.inSection) root.openSection("all")
+            onTabbed: delta => root.stepSection(delta)
             onEscaped: Svc.UI.closeLauncher()
             onStepped: delta => {
-                if (root.showGrid) gridLoader.item?.move(0, delta)
+                if (root.inSection) sectionLoader.item?.move(0, delta)
+                else if (root.showGrid) gridLoader.item?.move(0, delta)
                 else root.moveCursor(delta)
             }
             onSideStepped: delta => {
-                if (root.showGrid) gridLoader.item?.move(delta, 0)
+                if (root.inSection) sectionLoader.item?.move(delta, 0)
+                else if (root.showGrid) gridLoader.item?.move(delta, 0)
             }
+        }
+
+        Segmented {
+            id: sectionBar
+            anchors.top: search.bottom
+            anchors.topMargin: 10
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            visible: !root.overview
+            stretch: true
+            onCard: false
+            options: root.sections
+            current: root.section.value
+            onSelected: value => root.openSection(value)
+        }
+
+        Loader {
+            id: sectionLoader
+            active: root.visible && root.inSection
+            anchors.top: sectionBar.bottom
+            anchors.topMargin: 10
+            anchors.bottom: footer.top
+            anchors.bottomMargin: 10
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+
+            sourceComponent: root.section.value === "files" ? filesSection
+                : root.section.value === "clipboard" ? clipboardSection : emojisSection
+        }
+
+        Component {
+            id: filesSection
+            FileResults { query: search.text }
+        }
+        Component {
+            id: clipboardSection
+            ClipboardResults { query: search.text }
+        }
+        Component {
+            id: emojisSection
+            EmojiGrid { query: search.text }
         }
 
         // Solo existe con la vista abierta: cerrada no captura nada.
@@ -555,7 +661,7 @@ PanelWindow {
         // Calculadora y comandos rápidos
         Column {
             id: specials
-            anchors.top: search.bottom
+            anchors.top: sectionBar.visible ? sectionBar.bottom : search.bottom
             anchors.topMargin: 10
             anchors.left: parent.left
             anchors.right: parent.right
@@ -629,7 +735,8 @@ PanelWindow {
 
         ListView {
             id: results
-            anchors.top: specials.visible ? specials.bottom : search.bottom
+            anchors.top: specials.visible ? specials.bottom
+                : sectionBar.visible ? sectionBar.bottom : search.bottom
             anchors.topMargin: 10
             anchors.bottom: footer.top
             anchors.bottomMargin: 10
@@ -639,7 +746,7 @@ PanelWindow {
             anchors.rightMargin: box.resultsMargin
             clip: true
             spacing: 2
-            visible: !root.showGrid
+            visible: !root.showGrid && !root.inSection
             model: root.filteredApps
             boundsBehavior: Flickable.StopAtBounds
 
@@ -712,9 +819,10 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    // Solo si el ratón se mueve: al desplazar la lista con el
-                    // teclado no debe robar la selección.
-                    onPositionChanged: root.cursor = entry.position
+                    onPositionChanged: mouse => {
+                        if (pointerGuard.moved(mapToItem(null, mouse.x, mouse.y)))
+                            root.cursor = entry.position
+                    }
                     onClicked: root.launch(entry.modelData)
                 }
             }
@@ -723,7 +831,7 @@ PanelWindow {
         EmptyState {
             anchors.centerIn: results
             width: results.width
-            visible: !root.showGrid && root.filteredApps.length === 0
+            visible: results.visible && root.filteredApps.length === 0
                 && root.specialResults.length === 0
             icon: "󰍉"
             title: "Sin resultados"
@@ -747,11 +855,13 @@ PanelWindow {
                 anchors.right: settingsButton.left
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.showGrid
+                text: root.inSection ? sectionLoader.item?.summary ?? ""
+                    : root.showGrid
                     ? footer.windowCount + (footer.windowCount === 1 ? " ventana" : " ventanas")
                         + "  ·  ↵ ir  ·  ←↑↓→ moverse  ·  arrastra para mover  ·  esc cerrar"
                     : results.count + (results.count === 1 ? " aplicación" : " aplicaciones")
-                        + "  ·  ↵ abrir  ·  ↑↓ navegar  ·  esc cerrar"
+                        + "  ·  ↵ abrir  ·  ↑↓ navegar"
+                        + (root.overview ? "" : "  ·  ⇥ sección") + "  ·  esc cerrar"
                 color: Colors.textOnCard
                 font.family: Colors.fontUi
                 font.pixelSize: Colors.fontSizeXs
