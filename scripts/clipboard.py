@@ -14,11 +14,13 @@ Uso:
 """
 from __future__ import annotations
 
+import ctypes
 import hashlib
 import fcntl
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -189,6 +191,11 @@ def cmd_clear() -> None:
             pass
 
 
+def die_with_parent() -> None:
+    """Pide al sistema que cierre este proceso cuando muera su padre."""
+    ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)
+
+
 def cmd_watch() -> None:
     """Un solo vigilante activo: el segundo espera su turno."""
     directory = ensure_dir()
@@ -200,27 +207,12 @@ def cmd_watch() -> None:
         # caliente). Esperamos a que suelte el cerrojo y tomamos el relevo.
         fcntl.flock(handle, fcntl.LOCK_EX)
 
-    # Si Quickshell muere, este proceso y wl-paste deben morir con él para no
-    # dejar vigilantes huérfanos acumulándose.
-    child: subprocess.Popen | None = None
-    try:
-        import ctypes
-        import signal
-        ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)
-    except Exception:
-        signal = None
-
-    if signal is not None:
-        def stop(_signum, _frame):
-            if child is not None and child.poll() is None:
-                child.terminate()
-            sys.exit(0)
-
-        signal.signal(signal.SIGTERM, stop)
-        signal.signal(signal.SIGINT, stop)
-
+    # Al recargar, la shell puede cerrar este proceso sin avisar. wl-paste se
+    # ata a él para no quedarse suelto vigilando el portapapeles.
+    die_with_parent()
     child = subprocess.Popen(["wl-paste", "--watch", sys.executable,
-                              str(Path(__file__).resolve()), "add"])
+                              str(Path(__file__).resolve()), "add"],
+                             preexec_fn=die_with_parent)
     child.wait()
 
 
