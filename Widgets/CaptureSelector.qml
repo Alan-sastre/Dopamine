@@ -6,8 +6,8 @@ import "../Config"
 import "../Services" as Svc
 
 // Selector de capturas de un monitor: congela la imagen y deja elegir una zona,
-// una ventana o la pantalla. La foto se guarda al elegir; el vídeo espera a que
-// se pulse «Grabar».
+// una ventana o la pantalla. La foto se guarda y el texto se copia al elegir; el
+// vídeo espera a que se pulse «Grabar».
 PanelWindow {
     id: root
 
@@ -172,7 +172,7 @@ PanelWindow {
         Keys.onEscapePressed: Svc.Capture.back()
         Keys.onReturnPressed: Svc.Capture.accept()
         Keys.onEnterPressed: Svc.Capture.accept()
-        Keys.onTabPressed: Svc.Capture.setVideo(!Svc.Capture.video)
+        Keys.onTabPressed: Svc.Capture.nextMode()
 
         // Oscurece todo menos la zona elegida.
         Rectangle {

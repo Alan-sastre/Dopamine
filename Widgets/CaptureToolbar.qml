@@ -15,6 +15,11 @@ Rectangle {
             return "Para grabar, instala gpu-screen-recorder"
         if (root.ready)
             return "Listo para grabar " + Svc.Capture.chosen.label
+        if (Svc.Capture.mode === "text") {
+            return !Svc.Capture.readerAvailable ? "Para copiar texto, instala tesseract"
+                : root.scope === "window" ? "Haz clic en la ventana para copiar su texto"
+                : "Arrastra sobre el texto que quieres copiar"
+        }
         const verb = root.video ? "grabar" : "capturar"
         return root.scope === "window" ? "Haz clic en la ventana que quieres " + verb
             : "Arrastra para marcar la zona que quieres " + verb
@@ -63,18 +68,17 @@ Rectangle {
             spacing: 10
 
             Segmented {
-                // Ya grabando, el selector solo hace fotos.
-                visible: !Svc.Recording.active
                 anchors.verticalCenter: parent.verticalCenter
                 options: [
                     { value: "photo", label: "Foto" },
-                    { value: "video", label: "Vídeo" }
-                ]
-                current: root.video ? "video" : "photo"
-                onSelected: value => Svc.Capture.setVideo(value === "video")
+                    { value: "video", label: "Vídeo" },
+                    { value: "text", label: "Texto" }
+                ].filter(option => Svc.Capture.modes.includes(option.value))
+                current: Svc.Capture.mode
+                onSelected: value => Svc.Capture.setMode(value)
             }
 
-            Divider { visible: !Svc.Recording.active }
+            Divider {}
 
             Row {
                 anchors.verticalCenter: parent.verticalCenter

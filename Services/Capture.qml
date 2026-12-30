@@ -4,14 +4,14 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 
-// Capturas de pantalla: región, ventana o monitor entero. El selector
+// Capturas de pantalla, en foto, vídeo o texto: región, ventana o monitor entero. El selector
 // (Widgets/CaptureSelector.qml) congela la imagen y recorta; aquí se decide
 // en qué paso está cada captura, y scripts/capture.py la guarda y la copia.
 Scope {
     id: root
 
     // "idle", "clearing" (se oculta la tarjeta anterior), "freezing",
-    // "selecting" o "saving".
+    // "selecting", "saving" o "reading" (se lee el texto de la zona).
     property string stage: "idle"
     readonly property bool selectorNeeded: root.stage === "freezing"
         || root.stage === "selecting" || root.stage === "saving" && root.cropping
@@ -20,9 +20,13 @@ Scope {
     // Monitor bajo el puntero; Enter captura ese.
     property string hoveredScreen: ""
 
-    // Con `video`, lo elegido no se guarda al momento: queda marcado en
-    // `chosen` hasta que se pulsa «Grabar».
-    property bool video: false
+    // "photo", "video" o "text". En vídeo, lo elegido no se guarda al momento:
+    // queda marcado en `chosen` hasta que se pulsa «Grabar».
+    property string mode: "photo"
+    readonly property bool video: root.mode === "video"
+    readonly property var modes: Recording.active ? ["photo", "text"] : ["photo", "video", "text"]
+    // Si está instalado el lector de texto.
+    property bool readerAvailable: true
     // "region", "window" o "screen".
     property string scope: "region"
     // { screen, target, label, area }; `area` es null con la pantalla entera.
@@ -49,7 +53,7 @@ Scope {
             root.cancel()
             return
         }
-        root.setVideo(false)
+        root.setMode("photo")
         root.begin("select")
     }
 
@@ -65,19 +69,36 @@ Scope {
         }
         if (root.stage === "idle")
             root.begin("select")
-        root.setVideo(true)
+        root.setMode("video")
     }
 
-    function setVideo(on) {
-        root.video = on && !Recording.active
+    // Abre el selector para copiar texto, o lo cierra si ya está en ese modo.
+    function toggleText() {
+        if (root.stage === "selecting" && root.mode === "text") {
+            root.cancel()
+            return
+        }
+        if (root.stage === "idle")
+            root.begin("select")
+        root.setMode("text")
+    }
+
+    function nextMode() {
+        root.setMode(root.modes[(root.modes.indexOf(root.mode) + 1) % root.modes.length])
+    }
+
+    function setMode(mode) {
+        root.mode = root.modes.includes(mode) ? mode : "photo"
         root.scope = "region"
         root.chosen = null
         // Puede que se haya instalado el grabador desde la última vez.
         if (root.video && !Recording.available)
             Recording.check()
+        if (root.mode === "text")
+            readerCheck.running = true
     }
 
-    // En foto, «Pantalla» captura sin más pasos; en vídeo solo la marca.
+    // «Pantalla» captura sin más pasos, salvo en vídeo, que solo la marca.
     function setScope(scope) {
         if (scope === "screen" && !root.video) {
             root.chooseScreen()
@@ -102,9 +123,10 @@ Scope {
             return
         root.pendingMode = mode
         root.stage = "clearing"
-        // La tarjeta anterior no debe salir en la captura siguiente.
-        if (root.cardOpen) clearDelay.restart()
+        // Ni la tarjeta anterior ni los avisos deben salir en la captura.
+        if (root.cardOpen || Toast.items.length > 0) clearDelay.restart()
         else root.start()
+        Toast.clear()
     }
 
     function start() {
@@ -134,7 +156,7 @@ Scope {
             root.screenChosen(root.hoveredScreen)
     }
 
-    // Intro: en vídeo empieza a grabar lo marcado; en foto captura la pantalla.
+    // Intro: en vídeo empieza a grabar lo marcado; si no, captura la pantalla.
     function accept() {
         if (!root.video) root.chooseScreen()
         else if (root.chosen === null) root.setScope("screen")
@@ -176,7 +198,52 @@ Scope {
 
     function store(temporary) {
         root.cropping = false
-        root.run("store", temporary)
+        if (root.mode === "text") {
+            root.stage = "reading"
+            reader.command = ["python3", root.readerPath, "read", temporary]
+            reader.running = true
+        } else {
+            root.run("store", temporary)
+        }
+    }
+
+    // ── Texto ────────────────────────────────────────────────────
+    readonly property string readerPath: Quickshell.shellPath("scripts/ocr.py")
+
+    function readDone(raw) {
+        if (root.stage !== "reading")
+            return
+        root.stage = "idle"
+        let result = null
+        try {
+            result = JSON.parse(raw)
+        } catch (error) {
+            result = { text: "", error: "No se pudo leer el texto" }
+        }
+        if (result.error !== "") Toast.error(result.error, "󰊄", 5000)
+        else Toast.success("Texto copiado · «" + result.text + "»", "󰊄", 5000)
+    }
+
+    Process {
+        id: reader
+        stdout: StdioCollector {
+            onStreamFinished: root.readDone(this.text)
+        }
+    }
+
+    Process {
+        id: readerCheck
+        command: ["python3", root.readerPath, "status"]
+        stdout: StdioCollector {
+            onStreamFinished: root.readerAvailable = this.text.includes("true")
+        }
+    }
+
+    // Solo avisa si tarda, como con la pantalla entera llena de texto.
+    Timer {
+        interval: 900
+        running: root.stage === "reading"
+        onTriggered: Toast.info("Leyendo el texto…", "󰊄")
     }
 
     // ── Guardado ─────────────────────────────────────────────────
@@ -257,9 +324,10 @@ Scope {
 
     // Ningún fallo debe dejar la pantalla tapada o la captura a medias.
     Timer {
-        interval: root.stage === "freezing" ? 1500 : 20000
-        running: root.stage === "freezing" || root.stage === "saving"
-        onTriggered: root.fail("No se pudo capturar la pantalla")
+        interval: root.stage === "freezing" ? 1500 : root.stage === "reading" ? 30000 : 20000
+        running: ["freezing", "saving", "reading"].includes(root.stage)
+        onTriggered: root.fail(root.stage === "reading" ? "No se pudo leer el texto"
+            : "No se pudo capturar la pantalla")
     }
 
     Process {
@@ -275,6 +343,7 @@ Scope {
         function select(): void { root.toggleSelector() }
         function screen(): void { root.captureScreen() }
         function record(): void { root.toggleRecording() }
+        function text(): void { root.toggleText() }
         function pauseRecording(): void { Recording.togglePause() }
         function cancel(): void { root.cancel() }
     }

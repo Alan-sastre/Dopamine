@@ -18,6 +18,7 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - Application launcher with **fuzzy search**, keyboard navigation and empty state
 - Launcher sections for **files** (needs `fd`), **clipboard history** and **emojis** (uses the GTK 4 list): Tab, or `/`, `;` and `:`
 - **Screen recording** (needs `gpu-screen-recorder`): a region, a window area or the whole screen, with optional system sound and microphone, pause and a bar indicator. Videos go to `Grabaciones` in your videos folder. Shortcut: `qs -p . ipc call capture record`
+- **Copy text from the screen** (needs `tesseract` and its language data, `tesseract-data-spa` and `tesseract-data-eng`): select a region, window or screen and its text goes to the clipboard. It runs locally and the image is deleted after reading
 - **Images in the clipboard history**, with thumbnails: the last 15, up to 10 MB each. They are stored unencrypted in your state folder, readable only by you
 - **Night light** (needs `hyprsunset`) with adjustable warmth and optional schedule
 - Optional **screen off when idle** (off by default) and a **keep awake** switch
@@ -121,6 +122,7 @@ qs -p ~/Documentos/Dopamine ipc call overview toggle
 qs -p ~/Documentos/Dopamine ipc call capture select
 qs -p ~/Documentos/Dopamine ipc call capture screen
 qs -p ~/Documentos/Dopamine ipc call capture record
+qs -p ~/Documentos/Dopamine ipc call capture text
 
 # Settings panel
 qs -p ~/Documentos/Dopamine ipc call settings toggle
@@ -156,6 +158,7 @@ bind = SUPER, TAB, exec, qs -p ~/Documentos/Dopamine ipc call overview toggle
 bind = SUPER, P, exec, qs -p ~/Documentos/Dopamine ipc call capture select
 bind = , Print, exec, qs -p ~/Documentos/Dopamine ipc call capture screen
 bind = SUPER SHIFT, P, exec, qs -p ~/Documentos/Dopamine ipc call capture record
+bind = SUPER SHIFT, T, exec, qs -p ~/Documentos/Dopamine ipc call capture text
 bind = , XF86AudioPlay, exec, qs -p ~/Documentos/Dopamine ipc call media toggle
 bind = , XF86AudioNext, exec, qs -p ~/Documentos/Dopamine ipc call media next
 bind = , XF86AudioPrev, exec, qs -p ~/Documentos/Dopamine ipc call media previous
@@ -396,6 +399,7 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 - Launcher de aplicaciones con **búsqueda difusa**, navegación por teclado y estado vacío
 - Secciones del launcher para **archivos** (necesita `fd`), **historial del portapapeles** y **emojis** (usa la lista de GTK 4): Tab, o `/`, `;` y `:`
 - **Grabación de pantalla** (necesita `gpu-screen-recorder`): una región, la zona de una ventana o la pantalla entera, con sonido del equipo y micrófono opcionales, pausa e indicador en la barra. Los vídeos van a `Grabaciones`, en tu carpeta de vídeos. Atajo: `qs -p . ipc call capture record`
+- **Copiar texto de la pantalla** (necesita `tesseract` y sus idiomas, `tesseract-data-spa` y `tesseract-data-eng`): marca una zona, una ventana o la pantalla y su texto va al portapapeles. Se lee en tu equipo y la imagen se borra después
 - **Imágenes en el historial del portapapeles**, con miniatura: las 15 últimas, de hasta 10 MB cada una. Se guardan sin cifrar en tu carpeta de estado y solo tu usuario puede leerlas
 - **Luz nocturna** (necesita `hyprsunset`) con calidez regulable y horario opcional
 - **Apagado de pantalla sin uso** opcional (desactivado de fábrica) e interruptor de **mantener despierto**
@@ -495,6 +499,7 @@ qs -p ~/Documentos/Dopamine ipc call overview toggle
 qs -p ~/Documentos/Dopamine ipc call capture select
 qs -p ~/Documentos/Dopamine ipc call capture screen
 qs -p ~/Documentos/Dopamine ipc call capture record
+qs -p ~/Documentos/Dopamine ipc call capture text
 
 # Panel de ajustes
 qs -p ~/Documentos/Dopamine ipc call settings toggle
@@ -530,6 +535,7 @@ bind = SUPER, TAB, exec, qs -p ~/Documentos/Dopamine ipc call overview toggle
 bind = SUPER, P, exec, qs -p ~/Documentos/Dopamine ipc call capture select
 bind = , Print, exec, qs -p ~/Documentos/Dopamine ipc call capture screen
 bind = SUPER SHIFT, P, exec, qs -p ~/Documentos/Dopamine ipc call capture record
+bind = SUPER SHIFT, T, exec, qs -p ~/Documentos/Dopamine ipc call capture text
 bind = , XF86AudioPlay, exec, qs -p ~/Documentos/Dopamine ipc call media toggle
 bind = , XF86AudioNext, exec, qs -p ~/Documentos/Dopamine ipc call media next
 bind = , XF86AudioPrev, exec, qs -p ~/Documentos/Dopamine ipc call media previous
