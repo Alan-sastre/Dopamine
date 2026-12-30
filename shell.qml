@@ -60,6 +60,17 @@ ShellRoot {
     // OSD de volumen y brillo
     Osd {}
 
+    // Capturas: un selector por monitor y la tarjeta con el resultado
+    Variants {
+        model: Quickshell.screens
+
+        CaptureSelector {
+            required property var modelData
+            screen: modelData
+        }
+    }
+    CapturePopup {}
+
     // Tooltips de módulos de la barra y toasts de acciones
     TooltipPopup {}
     ToastPopup {}

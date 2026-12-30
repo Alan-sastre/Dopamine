@@ -22,3 +22,4 @@ singleton Osd 1.0 Osd.qml
 singleton Toast 1.0 Toast.qml
 singleton Tooltip 1.0 Tooltip.qml
 singleton Workspaces 1.0 Workspaces.qml
+singleton Capture 1.0 Capture.qml

@@ -102,6 +102,10 @@ Settings are saved automatically to:
 qs -p ~/Documentos/Dopamine ipc call launcher toggle
 qs -p ~/Documentos/Dopamine ipc call overview toggle
 
+# Screenshots: selector, whole screen
+qs -p ~/Documentos/Dopamine ipc call capture select
+qs -p ~/Documentos/Dopamine ipc call capture screen
+
 # Settings panel
 qs -p ~/Documentos/Dopamine ipc call settings toggle
 qs -p ~/Documentos/Dopamine ipc call settings setTheme catppuccin-mocha
@@ -132,6 +136,8 @@ Useful Hyprland keybind example:
 ```conf
 bind = SUPER, SPACE, exec, qs -p ~/Documentos/Dopamine ipc call launcher toggle
 bind = SUPER, TAB, exec, qs -p ~/Documentos/Dopamine ipc call overview toggle
+bind = SUPER, P, exec, qs -p ~/Documentos/Dopamine ipc call capture select
+bind = , Print, exec, qs -p ~/Documentos/Dopamine ipc call capture screen
 bind = SUPER, S, exec, qs -p ~/Documentos/Dopamine ipc call settings toggle
 ```
 
@@ -156,6 +162,7 @@ dopamine/
   │   ├── SystemInfo.qml         # CPU, RAM, battery
   │   ├── UI.qml                 # Overlay state + launcher/settings/island IPC
   │   ├── Workspaces.qml         # Hyprland workspaces and windows
+  │   ├── Capture.qml            # Screenshots: stages, saving and result card
   │   ├── Launcher.qml           # Compatibility proxy for the launcher
   │   └── qmldir
   ├── Widgets/
@@ -441,6 +448,10 @@ Los ajustes se guardan automáticamente en:
 qs -p ~/Documentos/Dopamine ipc call launcher toggle
 qs -p ~/Documentos/Dopamine ipc call overview toggle
 
+# Capturas: selector, pantalla entera
+qs -p ~/Documentos/Dopamine ipc call capture select
+qs -p ~/Documentos/Dopamine ipc call capture screen
+
 # Panel de ajustes
 qs -p ~/Documentos/Dopamine ipc call settings toggle
 qs -p ~/Documentos/Dopamine ipc call settings setTheme catppuccin-mocha
@@ -471,6 +482,8 @@ Ejemplo de atajos en Hyprland:
 ```conf
 bind = SUPER, SPACE, exec, qs -p ~/Documentos/Dopamine ipc call launcher toggle
 bind = SUPER, TAB, exec, qs -p ~/Documentos/Dopamine ipc call overview toggle
+bind = SUPER, P, exec, qs -p ~/Documentos/Dopamine ipc call capture select
+bind = , Print, exec, qs -p ~/Documentos/Dopamine ipc call capture screen
 bind = SUPER, S, exec, qs -p ~/Documentos/Dopamine ipc call settings toggle
 ```
 
@@ -495,6 +508,7 @@ dopamine/
   │   ├── SystemInfo.qml         # CPU, RAM, batería
   │   ├── UI.qml                 # Estado de overlays + IPC de launcher/ajustes/isla
   │   ├── Workspaces.qml         # Escritorios y ventanas de Hyprland
+  │   ├── Capture.qml            # Capturas de pantalla: pasos, guardado y tarjeta
   │   ├── Launcher.qml           # Proxy de compatibilidad del launcher
   │   └── qmldir
   ├── Widgets/

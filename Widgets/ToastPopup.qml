@@ -35,7 +35,7 @@ PanelWindow {
         right: true
     }
     margins {
-        bottom: Settings.barPosition === "bottom" ? root.barTotal : 0
+        bottom: (Settings.barPosition === "bottom" ? root.barTotal : 0) + Svc.Capture.cardSpace
         right: 0
     }
 
