@@ -119,6 +119,7 @@ PanelWindow {
         { page: "launcher", label: "Opacidad del launcher", keys: "transparencia fondo" },
         { page: "launcher", label: "Descripciones del launcher", keys: "detalles aplicaciones" },
         { page: "launcher", label: "Búsqueda difusa", keys: "fuzzy buscar aplicaciones" },
+        { page: "launcher", label: "Vista de escritorios", keys: "miniaturas ventanas workspaces overview" },
         { page: "launcher", label: "Atajo del launcher", keys: "super a teclado atajo" },
         { page: "terminal", label: "Emulador de terminal", keys: "ghostty alacritty terminal" },
         { page: "terminal", label: "Fuente de la terminal", keys: "tipografia font terminal" },

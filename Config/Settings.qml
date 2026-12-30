@@ -115,6 +115,7 @@ Scope {
     property alias launcherHeight:       adapter.launcherHeight
     property alias launcherDescriptions: adapter.launcherDescriptions
     property alias launcherFuzzy:        adapter.launcherFuzzy
+    property alias overviewThumbnails:   adapter.overviewThumbnails
 
     // ── Valores por defecto ──────────────────────────────────────
     function reset(): void {
@@ -208,6 +209,7 @@ Scope {
         launcherHeight = 460
         launcherDescriptions = true
         launcherFuzzy = true
+        overviewThumbnails = true
 
         adapter.schemaVersion = 4
     }
@@ -507,6 +509,7 @@ Scope {
             property int launcherHeight: 460
             property bool launcherDescriptions: true
             property bool launcherFuzzy: true
+            property bool overviewThumbnails: true
         }
     }
 

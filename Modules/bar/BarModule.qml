@@ -72,7 +72,7 @@ Item {
     function _tooltipText() {
         switch (root.moduleId) {
         case "launcher": return "Abrir lanzador"
-        case "workspaces": return "Cambiar de escritorio"
+        case "workspaces": return "Escritorios · clic derecho para verlos todos"
         case "clock": return "Hora · " + Svc.Clock.timeShort
         case "date": return Svc.Clock.dateShort
         case "time": return Svc.Clock.timeShort
@@ -177,29 +177,9 @@ Item {
         else root.openIslandAnchored(kind)
     }
 
-    function workspaceById(id) {
-        for (const ws of Hyprland.workspaces.values)
-            if (ws.id === id) return ws
-        return null
-    }
-
     function focusWorkspace(id) {
         root.dismissTooltip()
-        if (Hyprland.usingLua)
-            Hyprland.dispatch(`hl.dsp.focus({ workspace = "${id}" })`)
-        else
-            Hyprland.dispatch("workspace " + id)
-    }
-
-    function workspaceModel() {
-        let maxId = Math.max(1, Settings.workspaceCount)
-        const activeId = root.monitor?.activeWorkspace?.id ?? -1
-        for (const ws of Hyprland.workspaces.values) {
-            const occupied = ws.toplevels ? ws.toplevels.values.length > 0 : false
-            if (ws.id > maxId && (occupied || ws.id === activeId))
-                maxId = ws.id
-        }
-        return maxId
+        Svc.Workspaces.focusWorkspace(String(id))
     }
 
     // ── Botones de un icono ─────────────────────────────────────
@@ -207,7 +187,7 @@ Item {
         id: launcherComponent
         IconChip {
             icon: "󰀻"
-            active: Svc.UI.launcherOpen
+            active: Svc.UI.launcherOpen && !Svc.UI.overviewOpen
             onClicked: Svc.UI.toggleLauncher()
         }
     }
@@ -252,7 +232,7 @@ Item {
                 anchors.centerIn: parent
 
                 Repeater {
-                    model: root.workspaceModel()
+                    model: Svc.Workspaces.count(root.monitor)
 
                     delegate: Rectangle {
                         id: wsBtn
@@ -261,7 +241,7 @@ Item {
                         readonly property int wsId: index + 1
                         readonly property bool isActive: (root.monitor?.activeWorkspace?.id ?? -1) === wsId
                         readonly property bool hasWindows: {
-                            const ws = root.workspaceById(wsId)
+                            const ws = Svc.Workspaces.byId(wsId)
                             return ws ? ws.toplevels.values.length > 0 : false
                         }
                         readonly property bool numbered: workspaces.style === "numbers"
@@ -366,8 +346,16 @@ Item {
                             id: wsPointer
                             anchors.fill: parent
                             hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.focusWorkspace(wsBtn.wsId)
+                            onClicked: mouse => {
+                                if (mouse.button === Qt.RightButton) {
+                                    root.dismissTooltip()
+                                    Svc.UI.toggleOverview()
+                                } else {
+                                    root.focusWorkspace(wsBtn.wsId)
+                                }
+                            }
                         }
                     }
                 }

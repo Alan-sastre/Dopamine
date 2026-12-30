@@ -100,6 +100,7 @@ Settings are saved automatically to:
 ```sh
 # Launcher
 qs -p ~/Documentos/Dopamine ipc call launcher toggle
+qs -p ~/Documentos/Dopamine ipc call overview toggle
 
 # Settings panel
 qs -p ~/Documentos/Dopamine ipc call settings toggle
@@ -130,6 +131,7 @@ Useful Hyprland keybind example:
 
 ```conf
 bind = SUPER, SPACE, exec, qs -p ~/Documentos/Dopamine ipc call launcher toggle
+bind = SUPER, TAB, exec, qs -p ~/Documentos/Dopamine ipc call overview toggle
 bind = SUPER, S, exec, qs -p ~/Documentos/Dopamine ipc call settings toggle
 ```
 
@@ -153,6 +155,7 @@ dopamine/
   │   ├── Notifications.qml      # SwayNC count, DND and actions
   │   ├── SystemInfo.qml         # CPU, RAM, battery
   │   ├── UI.qml                 # Overlay state + launcher/settings/island IPC
+  │   ├── Workspaces.qml         # Hyprland workspaces and windows
   │   ├── Launcher.qml           # Compatibility proxy for the launcher
   │   └── qmldir
   ├── Widgets/
@@ -163,6 +166,7 @@ dopamine/
   │   ├── ScreenCorners.qml      # Optional rounded screen corners
   │   ├── controls/              # Toggle, Slider, Segmented, ModuleEditor…
   │   ├── panels/                # Island and popover contents (home, media, notes…)
+  │   ├── overview/              # Workspace overview: grid, cards and thumbnails
   │   ├── settings/              # Appearance, Bar, Modules, Island, Launcher, Advanced
   │   └── qmldir
   └── Modules/
@@ -435,6 +439,7 @@ Los ajustes se guardan automáticamente en:
 ```sh
 # Launcher
 qs -p ~/Documentos/Dopamine ipc call launcher toggle
+qs -p ~/Documentos/Dopamine ipc call overview toggle
 
 # Panel de ajustes
 qs -p ~/Documentos/Dopamine ipc call settings toggle
@@ -465,6 +470,7 @@ Ejemplo de atajos en Hyprland:
 
 ```conf
 bind = SUPER, SPACE, exec, qs -p ~/Documentos/Dopamine ipc call launcher toggle
+bind = SUPER, TAB, exec, qs -p ~/Documentos/Dopamine ipc call overview toggle
 bind = SUPER, S, exec, qs -p ~/Documentos/Dopamine ipc call settings toggle
 ```
 
@@ -488,6 +494,7 @@ dopamine/
   │   ├── Notifications.qml      # Contador, DND y acciones de SwayNC
   │   ├── SystemInfo.qml         # CPU, RAM, batería
   │   ├── UI.qml                 # Estado de overlays + IPC de launcher/ajustes/isla
+  │   ├── Workspaces.qml         # Escritorios y ventanas de Hyprland
   │   ├── Launcher.qml           # Proxy de compatibilidad del launcher
   │   └── qmldir
   ├── Widgets/
@@ -498,6 +505,7 @@ dopamine/
   │   ├── ScreenCorners.qml      # Esquinas de pantalla redondeadas opcionales
   │   ├── controls/              # Toggle, Slider, Segmented, ModuleEditor…
   │   ├── panels/                # Contenido de la isla y los popovers (inicio, música, notas…)
+  │   ├── overview/              # Vista de escritorios: rejilla, tarjetas y miniaturas
   │   ├── settings/              # Apariencia, Barra, Módulos, Isla, Launcher, Avanzado
   │   └── qmldir
   └── Modules/

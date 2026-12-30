@@ -10,6 +10,8 @@ Scope {
     id: root
 
     property bool launcherOpen: false
+    // El lanzador tiene dos formas: compacto y con la vista de escritorios.
+    property bool overviewOpen: false
     property bool settingsOpen: false
     property bool islandOpen: false
     property string islandPanel: "home"
@@ -24,9 +26,10 @@ Scope {
 
     // ── Launcher ─────────────────────────────────────────────────
     function toggleLauncher(): void {
-        if (root.launcherOpen) {
+        if (root.launcherOpen && !root.overviewOpen) {
             root.launcherOpen = false
         } else {
+            root.overviewOpen = false
             root.launcherOpen = true
             root.settingsOpen = false
             root.islandOpen = false
@@ -34,6 +37,7 @@ Scope {
     }
 
     function showLauncher(): void {
+        root.overviewOpen = false
         root.launcherOpen = true
         root.settingsOpen = false
         root.islandOpen = false
@@ -42,6 +46,16 @@ Scope {
 
     function closeLauncher(): void {
         root.launcherOpen = false
+    }
+
+    function toggleOverview(): void {
+        if (root.launcherOpen && root.overviewOpen) root.closeLauncher()
+        else root.showOverview()
+    }
+
+    function showOverview(): void {
+        root.showLauncher()
+        root.overviewOpen = true
     }
 
     // ── Ajustes ──────────────────────────────────────────────────
@@ -159,6 +173,14 @@ Scope {
             root.launcherPrefill = text
             root.showLauncher()
         }
+    }
+
+    property var overviewIpc: IpcHandler {
+        target: "overview"
+
+        function toggle(): void { root.toggleOverview() }
+        function open(): void { root.showOverview() }
+        function close(): void { root.closeLauncher() }
     }
 
     property var popoverIpc: IpcHandler {

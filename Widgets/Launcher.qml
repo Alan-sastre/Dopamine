@@ -8,9 +8,11 @@ import Quickshell.Widgets
 import "../Config"
 import "../Services" as Svc
 import "controls"
+import "overview"
 
 // Launcher de aplicaciones — overlay a pantalla completa sobre el monitor
-// enfocado. Se controla desde Svc.UI (barra o IPC).
+// enfocado. Se controla desde Svc.UI (barra o IPC). Con `overview` enseña
+// además todos los escritorios mientras no se escribe nada.
 PanelWindow {
     id: root
 
@@ -38,6 +40,10 @@ PanelWindow {
     WlrLayershell.layer:         WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace:     "dopamine-launcher"
+
+    readonly property bool overview: Svc.UI.overviewOpen
+    // Con texto escrito, los resultados ocupan el sitio de los escritorios.
+    readonly property bool showGrid: root.overview && search.text === ""
 
     // ── Búsqueda ─────────────────────────────────────────────────
     function normalize(value) {
@@ -237,6 +243,28 @@ PanelWindow {
         { id: "dnd", label: "No molestar", keywords: "no molestar dnd notificaciones", icon: "󰂛" }
     ]
 
+    // Ventanas abiertas que coinciden por título o aplicación.
+    readonly property var windowResults: {
+        const terms = search.text.trim().toLowerCase().split(/\s+/).filter(Boolean)
+        if (!root.overview || terms.length === 0) return []
+        return Hyprland.toplevels.values
+            .filter(window => {
+                const haystack = normalize(window.title) + " "
+                    + normalize(Svc.Workspaces.appName(window)) + " "
+                    + normalize(Svc.Workspaces.appId(window))
+                return terms.every(term => haystack.includes(term))
+            })
+            .slice(0, 5)
+            .map(window => ({
+                type: "window",
+                title: window.title || Svc.Workspaces.appName(window),
+                subtitle: window.workspace?.id > 0
+                    ? "Escritorio " + window.workspace.id : "Escritorio especial",
+                image: Svc.Workspaces.iconFor(window),
+                window: window
+            }))
+    }
+
     readonly property var specialResults: {
         const query = search.text.trim().toLowerCase()
         if (query === "") return []
@@ -277,7 +305,7 @@ PanelWindow {
             }
         }
 
-        return results.slice(0, 5)
+        return root.windowResults.concat(results.slice(0, 5))
     }
 
     function runCommand(id) {
@@ -329,8 +357,22 @@ PanelWindow {
         }
     }
 
+    // Primero se cierra: mientras está abierto, el lanzador retiene el teclado.
+    function goToWindow(window) {
+        Svc.UI.closeLauncher()
+        Svc.Workspaces.focusWindow(window)
+    }
+
+    function goToWorkspace(target) {
+        const active = Hyprland.monitorFor(root.screen)?.activeWorkspace?.id
+        Svc.UI.closeLauncher()
+        if (target !== String(active)) Svc.Workspaces.focusWorkspace(target)
+    }
+
     function runSpecial(item) {
-        if (item.type === "calc") {
+        if (item.type === "window") {
+            root.goToWindow(item.window)
+        } else if (item.type === "calc") {
             copyProc.command = ["wl-copy", item.value]
             copyProc.running = true
             Svc.UI.closeLauncher()
@@ -380,15 +422,17 @@ PanelWindow {
         else if (row < root.filteredApps.length) root.launch(root.filteredApps[row])
     }
 
-    // Resetear al abrir.
-    onVisibleChanged: {
-        if (root.visible) {
-            search.text = Svc.UI.launcherPrefill
-            Svc.UI.launcherPrefill = ""
-            root.cursor = 0
-            openAnimation.restart()
-            Qt.callLater(() => search.focusInput())
-        }
+    // Resetear al abrir y al pasar de una forma a la otra.
+    onVisibleChanged: root.reset()
+    onOverviewChanged: root.reset()
+
+    function reset() {
+        if (!root.visible) return
+        search.text = Svc.UI.launcherPrefill
+        Svc.UI.launcherPrefill = ""
+        root.cursor = 0
+        openAnimation.restart()
+        Qt.callLater(() => search.focusInput())
     }
 
     Shortcut {
@@ -424,11 +468,19 @@ PanelWindow {
         id: box
 
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top:              parent.top
-        anchors.topMargin:        120
+        y: root.overview ? Math.max(48, (parent.height - height) / 2) : 120
 
-        width:  Math.min(Settings.launcherWidth,  parent.width  - 80)
-        height: Math.min(Settings.launcherHeight, parent.height - 200)
+        width: root.overview ? Math.max(Math.min(560, parent.width - 80),
+                (gridLoader.item?.implicitWidth ?? 0) + 32)
+            : Math.min(Settings.launcherWidth, parent.width - 80)
+        height: root.overview ? (gridLoader.item?.implicitHeight ?? 0) + box.chromeHeight
+            : Math.min(Settings.launcherHeight, parent.height - 200)
+
+        // Márgenes, buscador y pie alrededor de los escritorios.
+        readonly property int chromeHeight: 16 + search.height + 10 + 10 + footer.height + 16
+        // En la vista ancha, los resultados no se estiran de lado a lado.
+        readonly property real resultsMargin: root.overview
+            ? Math.max(16, (width - 720) / 2) : 16
 
         radius: Colors.shapeSheet
         color: Qt.rgba(Colors.bgAlt.r, Colors.bgAlt.g, Colors.bgAlt.b,
@@ -460,14 +512,44 @@ PanelWindow {
             implicitHeight: 52
             font.pixelSize: Colors.fontSizeXl
             icon: "󰍉"
-            placeholder: "Buscar aplicaciones…"
+            placeholder: root.overview
+                ? "Buscar ventanas y aplicaciones…" : "Buscar aplicaciones…"
             onTextChanged: {
                 root.cursor = 0
                 results.positionViewAtBeginning()
             }
-            onAccepted: root.launchCurrent()
+            onAccepted: {
+                if (root.showGrid) gridLoader.item?.chooseCurrent()
+                else root.launchCurrent()
+            }
             onEscaped: Svc.UI.closeLauncher()
-            onStepped: delta => root.moveCursor(delta)
+            onStepped: delta => {
+                if (root.showGrid) gridLoader.item?.move(0, delta)
+                else root.moveCursor(delta)
+            }
+            onSideStepped: delta => {
+                if (root.showGrid) gridLoader.item?.move(delta, 0)
+            }
+        }
+
+        // Solo existe con la vista abierta: cerrada no captura nada.
+        Loader {
+            id: gridLoader
+            active: root.visible && root.overview
+            visible: root.showGrid
+            anchors.top: search.bottom
+            anchors.topMargin: 10
+            anchors.horizontalCenter: parent.horizontalCenter
+
+            sourceComponent: WorkspaceGrid {
+                width: implicitWidth
+                height: implicitHeight
+                monitor: Hyprland.monitorFor(root.screen)
+                maxWidth: root.width - 112
+                maxHeight: root.height - 96 - box.chromeHeight
+                onWorkspaceChosen: target => root.goToWorkspace(target)
+                onWindowChosen: window => root.goToWindow(window)
+            }
         }
 
         // Calculadora y comandos rápidos
@@ -477,10 +559,10 @@ PanelWindow {
             anchors.topMargin: 10
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
+            anchors.leftMargin: box.resultsMargin
+            anchors.rightMargin: box.resultsMargin
             spacing: 3
-            visible: root.specialResults.length > 0
+            visible: !root.showGrid && root.specialResults.length > 0
 
             Repeater {
                 model: root.specialResults
@@ -502,10 +584,17 @@ PanelWindow {
                         width: 34
                         horizontalAlignment: Text.AlignHCenter
                         anchors.verticalCenter: parent.verticalCenter
-                        text: special.modelData.icon
+                        text: special.modelData.icon ?? ""
                         color: special.selected ? special.ink : Colors.accent
                         font.family: Colors.iconFont
                         font.pixelSize: 20
+
+                        IconImage {
+                            anchors.centerIn: parent
+                            visible: special.modelData.type === "window"
+                            implicitSize: 26
+                            source: special.modelData.image ?? ""
+                        }
                     }
 
                     Text {
@@ -515,6 +604,7 @@ PanelWindow {
                         anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
                         text: special.modelData.title
+                        textFormat: Text.PlainText
                         color: special.ink
                         font.family: Colors.fontUi
                         font.pixelSize: special.modelData.type === "calc"
@@ -545,10 +635,11 @@ PanelWindow {
             anchors.bottomMargin: 10
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
+            anchors.leftMargin: box.resultsMargin
+            anchors.rightMargin: box.resultsMargin
             clip: true
             spacing: 2
+            visible: !root.showGrid
             model: root.filteredApps
             boundsBehavior: Flickable.StopAtBounds
 
@@ -632,7 +723,8 @@ PanelWindow {
         EmptyState {
             anchors.centerIn: results
             width: results.width
-            visible: root.filteredApps.length === 0 && root.specialResults.length === 0
+            visible: !root.showGrid && root.filteredApps.length === 0
+                && root.specialResults.length === 0
             icon: "󰍉"
             title: "Sin resultados"
             hint: "Prueba con otro término."
@@ -641,6 +733,8 @@ PanelWindow {
         // Pie: ayudas de teclado + ajustes
         Item {
             id: footer
+            readonly property int windowCount: gridLoader.item?.windowCount ?? 0
+
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
@@ -653,8 +747,11 @@ PanelWindow {
                 anchors.right: settingsButton.left
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                text: results.count + (results.count === 1 ? " aplicación" : " aplicaciones")
-                    + "  ·  ↵ abrir  ·  ↑↓ navegar  ·  esc cerrar"
+                text: root.showGrid
+                    ? footer.windowCount + (footer.windowCount === 1 ? " ventana" : " ventanas")
+                        + "  ·  ↵ ir  ·  ←↑↓→ moverse  ·  arrastra para mover  ·  esc cerrar"
+                    : results.count + (results.count === 1 ? " aplicación" : " aplicaciones")
+                        + "  ·  ↵ abrir  ·  ↑↓ navegar  ·  esc cerrar"
                 color: Colors.textOnCard
                 font.family: Colors.fontUi
                 font.pixelSize: Colors.fontSizeXs

@@ -84,9 +84,23 @@ Column {
         }
     }
 
+    SectionTitle { text: "Vista de escritorios" }
+
+    SettingRow {
+        title: "Miniaturas en la vista de escritorios"
+        description: "Una imagen de cada ventana al abrir la vista. Apagado, solo icono y título."
+
+        Toggle {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.overviewThumbnails
+            onToggled: value => Settings.overviewThumbnails = value
+        }
+    }
+
     Text {
         width: root.width
-        text: "Atajo: SUPER + A. También puedes abrirlo desde la barra o con:\nqs -p ~/Documentos/Dopamine ipc call launcher toggle"
+        text: "Atajos: SUPER + A para el launcher y SUPER + Tab para los escritorios. También puedes abrirlos desde la barra o con:\nqs -p ~/Documentos/Dopamine ipc call launcher toggle\nqs -p ~/Documentos/Dopamine ipc call overview toggle"
         color: Colors.textOnCard
         font.family: Colors.fontFamily
         font.pixelSize: Colors.fontSizeXs

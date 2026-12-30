@@ -13,6 +13,8 @@ Rectangle {
     signal accepted()
     signal escaped()
     signal stepped(int delta)
+    // Izquierda y derecha con el campo vacío, cuando no hay texto que recorrer.
+    signal sideStepped(int delta)
 
     function focusInput() { input.forceActiveFocus() }
 
@@ -73,6 +75,14 @@ Rectangle {
         Keys.onEscapePressed: root.escaped()
         Keys.onDownPressed: root.stepped(1)
         Keys.onUpPressed: root.stepped(-1)
+        Keys.onLeftPressed: event => {
+            if (input.text === "") root.sideStepped(-1)
+            else event.accepted = false
+        }
+        Keys.onRightPressed: event => {
+            if (input.text === "") root.sideStepped(1)
+            else event.accepted = false
+        }
 
         Text {
             anchors.fill: parent
