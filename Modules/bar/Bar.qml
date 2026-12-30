@@ -91,7 +91,8 @@ PanelWindow {
         visible: Settings.barShadow && bar.floating && !bar.bare && bar.revealed
         radius: background.radius
         blur: 26
-        color: Qt.rgba(0, 0, 0, 0.45)
+        // La sombra también se ve a través del fondo: se atenúa con él.
+        color: Qt.rgba(0, 0, 0, 0.45 * Colors.bgTransparent.a)
         offset.x: 0
         offset.y: 6
         z: -1

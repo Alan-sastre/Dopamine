@@ -134,12 +134,12 @@ Column {
 
     SettingRow {
         title: "Opacidad"
-        description: "Transparencia del fondo de la barra."
+        description: "Fondo de la barra. A 0 desaparece, también su sombra."
 
         Slider {
             width: parent.width
             anchors.verticalCenter: parent.verticalCenter
-            from: 0.2
+            from: 0
             to: 1
             step: 0.05
             decimals: 2

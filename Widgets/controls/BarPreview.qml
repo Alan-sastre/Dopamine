@@ -80,8 +80,7 @@ Item {
             width: stage.width - stage.sideMargin * 2
             height: stage.barHeight
             radius: stage.barRadius
-            color: Qt.rgba(Colors.bg.r, Colors.bg.g, Colors.bg.b,
-                Math.max(0.35, Math.min(1, Settings.barOpacity + 0.25)))
+            color: Colors.bgTransparent
             border.width: Settings.barBorderWidth > 0 ? 1 : 0
             border.color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.7)
         }
