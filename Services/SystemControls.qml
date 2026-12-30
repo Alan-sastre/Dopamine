@@ -82,10 +82,13 @@ Scope {
         if (name.length === 0 || root.connectingWifi !== "")
             return
         root.connectingWifi = name
-        const args = ["nmcli", "device", "wifi", "connect", name]
-        if (password && String(password).length > 0)
-            args.push("password", String(password))
-        wifiConnect.command = args
+        // La contraseña va por la entrada estándar: en los argumentos la
+        // vería cualquier programa en la lista de procesos.
+        const secret = String(password || "")
+        wifiConnect.secret = secret
+        wifiConnect.stdinEnabled = secret !== ""
+        wifiConnect.command = ["nmcli"].concat(secret !== "" ? ["--ask"] : [],
+            ["device", "wifi", "connect", name])
         if (!wifiConnect.running)
             wifiConnect.running = true
     }
@@ -320,6 +323,14 @@ Scope {
         id: wifiConnect
         command: ["true"]
         property string targetSsid: ""
+        property string secret: ""
+        // Al cerrar la entrada, nmcli falla en vez de volver a preguntar.
+        onStarted: {
+            if (wifiConnect.secret === "") return
+            wifiConnect.write(wifiConnect.secret + "\n")
+            wifiConnect.secret = ""
+            wifiConnect.stdinEnabled = false
+        }
         onRunningChanged: {
             if (running) targetSsid = root.connectingWifi
         }
