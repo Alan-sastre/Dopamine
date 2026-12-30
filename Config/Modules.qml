@@ -23,7 +23,7 @@ QtObject {
         { id: "clipboard",  label: "Portapapeles", icon: "󰅍", description: "Historial de lo último que copiaste." },
         { id: "notifications", label: "Notificaciones", icon: "󰂚", description: "Centro de notificaciones y No molestar." },
         { id: "vpn",        label: "VPN",        icon: "󰖂", description: "Estado de la conexión VPN y su IP." },
-        { id: "control",    label: "Centro de control", icon: "󰕮", description: "Wi-Fi, Bluetooth, energía y accesos rápidos." },
+        { id: "control",    label: "Centro de control", icon: "󰕮", description: "Abre el inicio: calendario, controles y sesión." },
         { id: "tray",       label: "Bandeja del sistema", icon: "󰍜", description: "Iconos de las aplicaciones en segundo plano." },
         { id: "notes",      label: "Notas y tareas", icon: "󰠮", description: "Notas rápidas y tareas pendientes." },
         { id: "pomodoro",   label: "Pomodoro", icon: "󰔛", description: "Temporizador de enfoque y descansos." },

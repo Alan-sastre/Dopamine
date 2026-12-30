@@ -138,18 +138,6 @@ Scope {
         else root.closeIsland()
     }
 
-    function showControlCenter(): void {
-        const s = Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
-        Popover.show("control", s, s ? s.width / 2 : 960,
-            Cfg.Settings.barHeight
-                + (Cfg.Settings.barStyle !== "integrated"
-                    ? Cfg.Settings.effectiveBarMarginY * 2 : 0),
-            Cfg.Settings.barPosition !== "bottom")
-        root.launcherOpen = false
-        root.settingsOpen = false
-        root.islandOpen = false
-    }
-
     function closeAll(): void {
         root.launcherOpen = false
         root.settingsOpen = false
@@ -204,6 +192,11 @@ Scope {
         target: "popover"
 
         function open(name: string): void {
+            // El centro de control forma parte del inicio de la isla.
+            if (name === "control") {
+                root.openIsland("home")
+                return
+            }
             const s = Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
             Popover.show(name, s, s ? s.width / 2 : 960,
                 Cfg.Settings.barHeight

@@ -1,12 +1,13 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
-import "../Config"
-import "../Services" as Svc
-import "controls"
+import "../../Config"
+import "../../Services" as Svc
+import ".."
+import "../controls"
 
-// Contenido del centro de control: interruptores, volumen y brillo,
-// reproductor, bandeja y acciones de sesión.
+// Controles rápidos del inicio: interruptores con su detalle desplegable,
+// volumen, brillo y bandeja.
 Column {
     id: root
 
@@ -14,14 +15,25 @@ Column {
     property string expanded: ""
     property string pendingWifi: ""
     property string wifiPassword: ""
-    property var pendingAction: null
-
-    signal commandRequested(var command)
 
     width: parent ? parent.width : 0
     spacing: 10
 
     Component.onCompleted: root.reload()
+
+    // El inicio sigue cargado con la isla cerrada: se pone al día al abrirla y
+    // se recoge al cerrarla.
+    Connections {
+        target: Svc.UI
+        function onIslandOpenChanged() {
+            if (Svc.UI.islandOpen) {
+                root.reload()
+            } else {
+                root.expanded = ""
+                root.closePassword()
+            }
+        }
+    }
 
     function reload() {
         Svc.SystemControls.refresh()
@@ -47,18 +59,18 @@ Column {
     }
 
     // ── Interruptores ───────────────────────────────────────────
-    Grid {
+    Flow {
         id: tiles
-        readonly property real cell: (width - spacing) / 2
+        readonly property real cell: Math.floor((width - spacing) / 2)
 
         width: parent.width
-        columns: 2
         spacing: 8
 
         ToggleTile {
             width: tiles.cell
             icon: active ? "󰖩" : "󰖪"
             label: "Wi-Fi"
+            visible: Svc.SystemControls.wifiPresent
             detail: active ? (Svc.SystemControls.currentWifi || "Activado") : "Desactivado"
             active: Svc.SystemControls.wifiEnabled
             expandable: true
@@ -76,6 +88,7 @@ Column {
             width: tiles.cell
             icon: active ? "󰂯" : "󰂲"
             label: "Bluetooth"
+            visible: Svc.SystemControls.bluetoothPresent
             detail: {
                 if (!active)
                     return "Desactivado"
@@ -113,8 +126,7 @@ Column {
             label: "VPN"
             detail: active ? (Svc.Vpn.vpnName || "Conectada") : "Sin conexión"
             active: Svc.Vpn.connected
-            onClicked: Svc.Popover.show("vpn", Svc.Popover.screen,
-                Svc.Popover.anchorX, Svc.Popover.barExtent, Svc.Popover.atTop)
+            onClicked: Svc.UI.openIsland("vpn")
         }
 
         ToggleTile {
@@ -140,7 +152,9 @@ Column {
         }
 
         ToggleTile {
-            width: tiles.cell
+            // Ocupa la fila entera si se quedaría sola.
+            width: Svc.SystemControls.wifiPresent === Svc.SystemControls.bluetoothPresent
+                ? tiles.width : tiles.cell
             icon: active ? "󰅶" : "󰛊"
             label: "Mantener despierto"
             detail: active ? "Activo"
@@ -148,17 +162,6 @@ Column {
                 : "No se apaga sola"
             active: Svc.Idle.awake
             onClicked: Svc.Idle.toggleAwake()
-        }
-
-        ToggleTile {
-            width: tiles.cell
-            icon: "󰒓"
-            label: "Ajustes"
-            detail: "Apariencia y barra"
-            onClicked: {
-                Svc.Popover.close()
-                Svc.UI.showSettings()
-            }
         }
     }
 
@@ -374,6 +377,7 @@ Column {
                             clip: true
                             onTextEdited: root.wifiPassword = text
                             onAccepted: root.joinWifi()
+                            Keys.onEscapePressed: root.closePassword()
 
                             Text {
                                 anchors.fill: parent
@@ -431,104 +435,21 @@ Column {
 
     ThickSlider {
         width: parent.width
+        visible: Svc.Brightness.supported
         icon: value >= 0.67 ? "󰃠" : value >= 0.34 ? "󰃟" : "󰃞"
-        value: Svc.Brightness.supported ? Svc.Brightness.percent / 100 : 0
-        valueText: Svc.Brightness.supported ? Svc.Brightness.percent + "%" : "N/D"
+        value: Svc.Brightness.percent / 100
+        valueText: Svc.Brightness.percent + "%"
         accessibleName: "Brillo"
-        enabled: Svc.Brightness.supported
         onMoved: value => Svc.Brightness.setPercent(Math.round(value * 100))
     }
 
-    // ── Reproductor ─────────────────────────────────────────────
-    Rectangle {
-        width: parent.width
-        height: 76
-        visible: Svc.Media.available
-        radius: Colors.shapeCard
-        color: Colors.card
-
-        MediaArt {
-            id: art
-            x: 11
-            anchors.verticalCenter: parent.verticalCenter
-            width: 54
-            height: 54
-            radius: Colors.shapeActive
-            background: Colors.control
-        }
-
-        Column {
-            anchors.left: art.right
-            anchors.leftMargin: 13
-            anchors.right: transport.left
-            anchors.rightMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
-
-            Text {
-                width: parent.width
-                text: Svc.Media.title || "Sin título"
-                color: Colors.textStrong
-                font.family: Colors.fontUi
-                font.pixelSize: Colors.fontSizeSm
-                font.weight: Font.DemiBold
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-            }
-
-            Text {
-                width: parent.width
-                text: Svc.Media.artist || Svc.Media.identity || "Reproductor"
-                color: Colors.textOnCard
-                font.family: Colors.fontUi
-                font.pixelSize: Colors.fontSizeXs
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-            }
-        }
-
-        Row {
-            id: transport
-            anchors.right: parent.right
-            anchors.rightMargin: 12
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 5
-
-            ExpressiveButton {
-                implicitHeight: 34
-                onCard: true
-                icon: "󰒮"
-                anchors.verticalCenter: parent.verticalCenter
-                accessibleName: "Anterior"
-                onClicked: Svc.Media.previous()
-            }
-
-            ExpressiveButton {
-                implicitHeight: 46
-                icon: Svc.Media.playing ? "󰏤" : "󰐊"
-                iconPixelSize: 20
-                tone: "alt"
-                checked: Svc.Media.playing
-                accessibleName: Svc.Media.playing ? "Pausar" : "Reproducir"
-                onClicked: Svc.Media.toggle()
-            }
-
-            ExpressiveButton {
-                implicitHeight: 34
-                onCard: true
-                icon: "󰒭"
-                anchors.verticalCenter: parent.verticalCenter
-                accessibleName: "Siguiente"
-                onClicked: Svc.Media.next()
-            }
-        }
-    }
-
     // ── Bandeja del sistema ─────────────────────────────────────
+    // Solo si la barra no la enseña ya.
     Row {
         width: parent.width
         spacing: 6
         visible: SystemTray.items.values.length > 0
+            && !["left", "center", "right"].some(side => Settings.modulesFor(side).includes("tray"))
 
         Repeater {
             model: SystemTray.items.values.slice(0, 8)
@@ -581,139 +502,6 @@ Column {
                             trayItem.modelData.activate()
                         }
                     }
-                }
-            }
-        }
-    }
-
-    // ── Sesión ──────────────────────────────────────────────────
-    Row {
-        id: session
-        width: parent.width
-        visible: root.pendingAction === null
-
-        Repeater {
-            model: [
-                { icon: "󰌾", label: "Bloquear", command: ["hyprlock"] },
-                {
-                    icon: "󰒲", label: "Suspender", command: ["systemctl", "suspend"],
-                    title: "¿Suspender el equipo?",
-                    message: "La sesión quedará en pausa."
-                },
-                {
-                    icon: "󰜉", label: "Reiniciar", command: ["systemctl", "reboot"], danger: true,
-                    title: "¿Reiniciar el equipo?",
-                    message: "Se cerrarán las aplicaciones abiertas."
-                },
-                {
-                    icon: "󰐥", label: "Apagar", command: ["systemctl", "poweroff"], danger: true,
-                    title: "¿Apagar el equipo?",
-                    message: "Se cerrarán las aplicaciones abiertas."
-                },
-                { icon: "󰀻", label: "Lanzador", special: "launcher" },
-                { icon: "󰑐", label: "Actualizar", special: "reload" }
-            ]
-
-            delegate: Column {
-                id: sessionItem
-                required property var modelData
-
-                width: session.width / 6
-                spacing: 5
-
-                ExpressiveButton {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    implicitHeight: 46
-                    icon: sessionItem.modelData.icon
-                    iconPixelSize: 18
-                    accessibleName: sessionItem.modelData.label
-                    onClicked: {
-                        const item = sessionItem.modelData
-                        if (item.special === "launcher") {
-                            Svc.Popover.close()
-                            Svc.UI.showLauncher()
-                        } else if (item.special === "reload") {
-                            root.reload()
-                            Svc.Toast.info("Centro de control actualizado")
-                        } else if (item.title) {
-                            root.pendingAction = item
-                        } else {
-                            root.commandRequested(item.command)
-                        }
-                    }
-                }
-
-                Text {
-                    width: parent.width
-                    text: sessionItem.modelData.label
-                    color: Colors.textMuted
-                    font.family: Colors.fontUi
-                    font.pixelSize: Math.max(9, Colors.fontSizeXs - 1)
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
-                }
-            }
-        }
-    }
-
-    // Suspender, reiniciar y apagar piden confirmación en el mismo sitio.
-    Rectangle {
-        width: parent.width
-        height: 67
-        visible: root.pendingAction !== null
-        radius: Colors.shapeCard
-        color: Colors.card
-
-        Column {
-            anchors.left: parent.left
-            anchors.leftMargin: 16
-            anchors.right: confirmActions.left
-            anchors.rightMargin: 8
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 1
-
-            Text {
-                width: parent.width
-                text: root.pendingAction ? root.pendingAction.title : ""
-                color: Colors.textStrong
-                font.family: Colors.fontUi
-                font.pixelSize: Colors.fontSizeSm
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
-            }
-
-            Text {
-                width: parent.width
-                text: root.pendingAction ? root.pendingAction.message : ""
-                color: Colors.textOnCard
-                font.family: Colors.fontUi
-                font.pixelSize: Colors.fontSizeXs
-                wrapMode: Text.Wrap
-                maximumLineCount: 2
-                elide: Text.ElideRight
-            }
-        }
-
-        Row {
-            id: confirmActions
-            anchors.right: parent.right
-            anchors.rightMargin: 12
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
-
-            ExpressiveButton {
-                onCard: true
-                text: "Cancelar"
-                onClicked: root.pendingAction = null
-            }
-
-            ExpressiveButton {
-                tone: root.pendingAction && root.pendingAction.danger ? "danger" : "accent"
-                text: root.pendingAction ? root.pendingAction.label : ""
-                onClicked: {
-                    const command = root.pendingAction.command
-                    root.pendingAction = null
-                    root.commandRequested(command)
                 }
             }
         }

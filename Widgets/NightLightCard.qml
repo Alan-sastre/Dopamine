@@ -3,7 +3,7 @@ import "../Config"
 import "../Services" as Svc
 import "controls"
 
-// Calidez y horario de la luz nocturna, dentro del centro de control.
+// Calidez y horario de la luz nocturna, dentro de los controles rápidos.
 Rectangle {
     id: root
 

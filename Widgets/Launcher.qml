@@ -264,7 +264,7 @@ PanelWindow {
         { id: "wallpaper", label: "Cambiar fondo", keywords: "fondo wallpaper pared", icon: "󰸉" },
         { id: "clipboard", label: "Portapapeles", keywords: "portapapeles clipboard copiar", icon: "󰅍" },
         { id: "github", label: "Actividad de GitHub", keywords: "github contribuciones", icon: "󰊤" },
-        { id: "control", label: "Centro de control", keywords: "centro control wifi bluetooth energia", icon: "󰕮" },
+        { id: "control", label: "Centro de control", keywords: "centro control inicio calendario wifi bluetooth energia", icon: "󰕮" },
         { id: "processes", label: "Administrador de procesos", keywords: "procesos proceso tareas task manager matar cerrar administrador", icon: "󰻠" },
         { id: "lock", label: "Bloquear pantalla", keywords: "bloquear lock pantalla", icon: "󰌾" },
         { id: "suspend", label: "Suspender equipo", keywords: "suspender dormir sleep", icon: "󰒲" },
@@ -374,8 +374,7 @@ PanelWindow {
             Svc.UI.openIsland("github")
             break
         case "control":
-            Svc.UI.closeLauncher()
-            Svc.UI.showControlCenter()
+            Svc.UI.openIsland("home")
             break
         case "processes":
             Svc.UI.openIsland("processes")

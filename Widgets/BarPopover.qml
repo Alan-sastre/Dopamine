@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../Config"
@@ -135,7 +134,6 @@ PanelWindow {
                         : root.pop.kind === "notifications" ? "Notificaciones"
                         : root.pop.kind === "clipboard" ? "Portapapeles"
                         : root.pop.kind === "vpn" ? "VPN"
-                        : root.pop.kind === "control" ? "Centro de control"
                         : "Batería"
                     color: Colors.textStrong
                     font.family: Colors.fontUi
@@ -161,7 +159,6 @@ PanelWindow {
                     : root.pop.kind === "notifications" ? notificationsContent
                     : root.pop.kind === "clipboard" ? clipboardContent
                     : root.pop.kind === "vpn" ? vpnContent
-                    : root.pop.kind === "control" ? controlContent
                     : batteryContent
             }
         }
@@ -179,29 +176,6 @@ PanelWindow {
 
         NotificationsPanel {
             onOpenAll: Svc.UI.openIsland("notifications")
-        }
-    }
-
-    Component {
-        id: controlContent
-
-        ControlCenter {
-            onCommandRequested: command => root.runAction(command)
-        }
-    }
-
-    function runAction(command) {
-        actionProc.command = Array.isArray(command) ? command : [String(command)]
-        actionProc.running = true
-        Svc.Popover.close()
-    }
-
-    Process {
-        id: actionProc
-        command: ["true"]
-        onExited: exitCode => {
-            if (exitCode !== 0)
-                Svc.Toast.error("No se pudo completar la acción del sistema.")
         }
     }
 }

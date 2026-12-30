@@ -29,12 +29,12 @@ PanelWindow {
         clock: "Calendario", system: "Sistema", processes: "Procesos",
         battery: "Batería", volume: "Audio", media: "Reproduciendo",
         github: "GitHub", clipboard: "Portapapeles", wallpaper: "Fondo de pantalla",
-        notes: "Notas y tareas", pomodoro: "Pomodoro", weather: "Clima"
+        notes: "Notas y tareas", pomodoro: "Pomodoro", weather: "Clima", vpn: "VPN"
     })
 
     // El panel mide lo que mide su contenido: nada de alturas fijas que
     // recorten botones cuando cambia la escala de fuente o el contenido.
-    readonly property int panelWidth: panelId === "home" ? 700
+    readonly property int panelWidth: panelId === "home" ? 760
         : panelId === "notifications" ? 400
         : panelId === "media" ? 400
         : panelId === "github" ? 420
@@ -225,12 +225,16 @@ PanelWindow {
                 : root.panelId === "notes" ? notesPanel
                 : root.panelId === "pomodoro" ? pomodoroPanel
                 : root.panelId === "weather" ? weatherPanel
+                : root.panelId === "vpn" ? vpnPanel
                 : notificationsPanel
         }
     }
 
     // ── Paneles ─────────────────────────────────────────────────
-    Component { id: homePanel; HomePanel {} }
+    Component {
+        id: homePanel
+        HomePanel { maxHeight: root.maxHeight - root.chromeHeight }
+    }
     Component { id: clockPanel; ClockPanel {} }
     Component { id: systemPanel; SystemPanel {} }
     Component { id: processesPanel; ProcessesPanel {} }
@@ -243,5 +247,6 @@ PanelWindow {
     Component { id: notesPanel; NotesPanel {} }
     Component { id: pomodoroPanel; PomodoroPanel {} }
     Component { id: weatherPanel; WeatherPanel {} }
+    Component { id: vpnPanel; VpnPanel {} }
     Component { id: notificationsPanel; NotificationsPanel { full: true } }
 }

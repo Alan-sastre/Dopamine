@@ -201,7 +201,7 @@ Item {
         IconChip {
             icon: "󰕮"
             active: root.panelOpen
-            onClicked: root.openPopover("control")
+            onClicked: root.openIslandAnchored("home")
         }
     }
 

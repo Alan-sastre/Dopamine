@@ -9,6 +9,9 @@ import Quickshell.Io
 Scope {
     id: root
 
+    // Sin adaptador no se ofrece el interruptor.
+    property bool wifiPresent: false
+    property bool bluetoothPresent: false
     property bool wifiEnabled: false
     property bool bluetoothEnabled: false
     property string powerProfile: "balanced"
@@ -43,6 +46,7 @@ Scope {
     }
 
     function refreshDetails() {
+        if (!adapterProc.running) adapterProc.running = true
         if (!wifiList.running) wifiList.running = true
         if (!bluetoothList.running) bluetoothList.running = true
     }
@@ -128,6 +132,12 @@ Scope {
         return null
     }
 
+    // Bloquear, suspender, reiniciar o apagar. Vive aquí porque hyprlock
+    // sigue en marcha hasta desbloquear y el panel puede descargarse antes.
+    function runSession(command) {
+        root._run(sessionProc, command)
+    }
+
     function _run(proc, command) {
         proc.command = command
         if (!proc.running)
@@ -165,10 +175,21 @@ Scope {
     }
 
     Process {
+        id: adapterProc
+        command: ["nmcli", "-t", "-f", "TYPE", "device"]
+        stdout: StdioCollector {
+            onStreamFinished: root.wifiPresent = text.split("\n").includes("wifi")
+        }
+    }
+
+    Process {
         id: bluetoothProc
         command: ["timeout", "2", "bluetoothctl", "show"]
         stdout: StdioCollector {
-            onStreamFinished: root.bluetoothEnabled = /Powered:\s*yes/i.test(text)
+            onStreamFinished: {
+                root.bluetoothPresent = /^Controller /m.test(text)
+                root.bluetoothEnabled = /Powered:\s*yes/i.test(text)
+            }
         }
     }
 
@@ -306,6 +327,15 @@ Scope {
             else if (root.bluetoothEnabled)
                 root.refreshBluetoothList()
             root.refresh()
+        }
+    }
+
+    Process {
+        id: sessionProc
+        command: ["true"]
+        onExited: exitCode => {
+            if (exitCode !== 0)
+                Toast.error("No se pudo completar la acción del sistema.")
         }
     }
 

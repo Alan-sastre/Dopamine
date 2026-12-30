@@ -18,7 +18,6 @@ ToastPopup 1.0 ToastPopup.qml
 NotificationAvatar 1.0 NotificationAvatar.qml
 NotificationStack 1.0 NotificationStack.qml
 NotificationsPanel 1.0 NotificationsPanel.qml
-ControlCenter 1.0 ControlCenter.qml
 ToastStack 1.0 ToastStack.qml
 NightLightCard 1.0 NightLightCard.qml
 CaptureSelector 1.0 CaptureSelector.qml

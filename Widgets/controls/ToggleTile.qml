@@ -1,7 +1,7 @@
 import QtQuick
 import "../../Config"
 
-// Interruptor grande del centro de control. Apagado es una píldora gris;
+// Interruptor grande de los controles rápidos. Apagado es una píldora gris;
 // encendido, un bloque de acento. Si tiene detalle, la flecha lo despliega.
 Rectangle {
     id: root
