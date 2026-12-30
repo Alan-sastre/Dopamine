@@ -12,6 +12,8 @@ Scope {
     property string path: ""
     property string source: ""
     property bool ready: false
+    // Falso si el fondo no tiene ningún color vivo, como una foto en blanco y negro.
+    property bool hasAccent: false
     property bool isLight: false
 
     property color bg:       "#1a1b26"
@@ -26,6 +28,10 @@ Scope {
     property color textMuted: "#7f8bb5"
 
     property bool _extracting: false
+    // Fondo que se está leyendo y fondo del que son los colores actuales.
+    property string _extractingPath: ""
+    property string _palettePath: ""
+    property bool _queryAgain: false
     property bool _usingConvert: false
     property var _entries: []
 
@@ -87,8 +93,8 @@ Scope {
     function apply(path, transition) {
         if (!path || root.applying) return
         root.applying = true
+        // `path` cambia al confirmarlo la consulta: así se leen sus colores.
         root.pendingPath = path
-        root.path = path
         applier.command = ["awww", "img", path,
             "--transition-type", transition || "random",
             "--transition-duration", "1.2",
@@ -105,6 +111,11 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: root._parseQuery(text)
         }
+        onExited: {
+            if (!root._queryAgain) return
+            root._queryAgain = false
+            query.running = true
+        }
     }
 
     // ── Extracción de colores ───────────────────────────────────
@@ -116,7 +127,10 @@ Scope {
         }
         onExited: {
             root._extracting = false
-            if (!root.ready && !root._usingConvert && root.path !== "") {
+            if (root._extractingPath !== root.path) {
+                // El fondo cambió mientras se leía el anterior.
+                root._extract()
+            } else if (root._palettePath !== root.path && !root._usingConvert) {
                 root._usingConvert = true
                 root._extract()
             }
@@ -132,7 +146,9 @@ Scope {
     }
 
     function refresh() {
-        if (!query.running) query.running = true
+        // Una consulta en marcha puede traer aún el fondo anterior.
+        if (query.running) root._queryAgain = true
+        else query.running = true
     }
 
     function _parseQuery(output) {
@@ -152,12 +168,12 @@ Scope {
         if (found !== root.path) {
             root.path = found
             root.source = src
-            root.ready = false
             root._usingConvert = false
         }
 
         // Reintenta si el wallpaper cambió o si la extracción falló.
-        if (!root.ready && !root._extracting) root._extract()
+        // Hasta tener los colores nuevos se mantienen los anteriores.
+        if (root._palettePath !== root.path && !root._extracting) root._extract()
     }
 
     function _extract() {
@@ -169,11 +185,13 @@ Scope {
             "-colors", "12", "-depth", "8", "-alpha", "off",
             "-format", "%c", "histogram:info:"
         ]
+        root._extractingPath = root.path
         root._extracting = true
         extractor.running = true
     }
 
     function _parsePalette(output) {
+        if (root._extractingPath !== root.path) return
         var entries = []
         for (const line of output.split("\n")) {
             var match = line.match(/^\s*(\d+):\s*\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d+))?\)/)
@@ -221,7 +239,8 @@ Scope {
             }
         }
 
-        if (best !== null) {
+        root.hasAccent = best !== null
+        if (root.hasAccent) {
             var picked = second !== null
                 ? root._mix(best.color, second.color, 0.28)
                 : best.color
@@ -232,9 +251,9 @@ Scope {
             root.accentAlt = Qt.hsva((h + 0.09) % 1.0, s * 0.86, v, 1)
         }
 
-        root.border = root._mix(base, root.accent, 0.32)
         root.text = "#f1f4ff"
         root.textMuted = root._mix(root.text, root.bg, 0.42)
+        root.border = root._mix(base, root.hasAccent ? root.accent : root.textMuted, 0.32)
 
         var luma = 0
         var total = 0
@@ -245,6 +264,7 @@ Scope {
         }
         root.isLight = total > 0 && (luma / total) > 0.62
 
+        root._palettePath = root.path
         root.ready = true
     }
 

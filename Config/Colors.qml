@@ -11,6 +11,8 @@ QtObject {
     // Cuando la sincronización está activa y hay una paleta válida,
     // las superficies y el acento salen del wallpaper activo.
     readonly property bool wallpaperActive: Settings.wallpaperSync && Wallpaper.ready
+    // Un fondo sin colores vivos no da acento: se usa el del tema.
+    readonly property bool wallpaperAccent: wallpaperActive && Wallpaper.hasAccent
 
     // ── Colores base ────────────────────────────────────────────
     readonly property color bg:          wallpaperActive ? Wallpaper.bg : palette.bg
@@ -22,7 +24,7 @@ QtObject {
     readonly property color border:      wallpaperActive ? Wallpaper.border : palette.border
     readonly property color borderFocus: Settings.accent !== ""
         ? Settings.accent
-        : wallpaperActive ? Wallpaper.accent : palette.borderFocus
+        : wallpaperAccent ? Wallpaper.accent : palette.borderFocus
 
     // ── Texto ────────────────────────────────────────────────────
     readonly property color text:        wallpaperActive ? Wallpaper.text : palette.text
@@ -34,8 +36,8 @@ QtObject {
     // ── Acentos ─────────────────────────────────────────────────
     readonly property color accent:      Settings.accent !== ""
         ? Settings.accent
-        : wallpaperActive ? Wallpaper.accent : palette.accent
-    readonly property color accentAlt:   wallpaperActive ? Wallpaper.accentAlt : palette.accentAlt
+        : wallpaperAccent ? Wallpaper.accent : palette.accent
+    readonly property color accentAlt:   wallpaperAccent ? Wallpaper.accentAlt : palette.accentAlt
     readonly property color green:       palette.green
     readonly property color yellow:      palette.yellow
     readonly property color orange:      palette.orange

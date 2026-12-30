@@ -64,7 +64,8 @@ Column {
 
             Repeater {
                 model: Wallpaper.ready
-                    ? [Wallpaper.bg, Wallpaper.surface, Wallpaper.accent, Wallpaper.accentAlt] : []
+                    ? [Wallpaper.bg, Wallpaper.surface].concat(Wallpaper.hasAccent
+                        ? [Wallpaper.accent, Wallpaper.accentAlt] : []) : []
 
                 delegate: Rectangle {
                     required property color modelData
