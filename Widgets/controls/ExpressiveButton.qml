@@ -32,8 +32,11 @@ Rectangle {
 
     implicitHeight: 36
     height: implicitHeight
+    // Con el ancho natural del texto, no con el recortado: si dependiera del
+    // recortado, una fila que reparte el ancho se recalcularía sin fin.
     implicitWidth: root.text.length > 0
-        ? content.implicitWidth + 28 : root.implicitHeight
+        ? label.implicitWidth + 28 + (glyph.visible ? glyph.implicitWidth + content.spacing : 0)
+        : root.implicitHeight
     width: implicitWidth
     radius: pointer.pressed ? Math.min(Colors.shapePressed, height / 2)
         : root.checked ? Math.min(Colors.shapeActive, height / 2)
@@ -88,6 +91,7 @@ Rectangle {
         }
 
         Text {
+            id: label
             visible: root.text.length > 0
             width: Math.min(implicitWidth, Math.max(0, root.width - 20
                 - (glyph.visible ? glyph.width + content.spacing : 0)))
