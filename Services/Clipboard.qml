@@ -45,8 +45,7 @@ Singleton {
     }
 
     function run(args) {
-        action.command = ["python3", root.scriptPath].concat(args)
-        action.running = true
+        actions.run(args)
     }
 
     // "hace 5 min", "ayer", "12 nov"…
@@ -95,9 +94,10 @@ Singleton {
         onTriggered: watcher.running = true
     }
 
-    Process {
-        id: action
-        onExited: {
+    ScriptQueue {
+        id: actions
+        script: root.scriptPath
+        onFinished: {
             root.store.reload()
             reloadTimer.restart()
         }

@@ -29,8 +29,6 @@ Scope {
     readonly property int historyCount: history.length
     readonly property bool available: true
 
-    property var _queue: []
-
     // Los avisos no caducan mientras el puntero está encima.
     property bool popupsPaused: false
     property real popupClock: Date.now()
@@ -79,16 +77,7 @@ Scope {
     }
 
     function runAction(args) {
-        root._queue.push(args)
-        root.pumpActions()
-    }
-
-    function pumpActions() {
-        if (action.running || root._queue.length === 0)
-            return
-        const next = root._queue.shift()
-        action.command = ["python3", root.scriptPath].concat(next)
-        action.running = true
+        actions.run(args)
     }
 
     // Nombre visible de la app; las que no se identifican comparten uno genérico.
@@ -240,12 +229,12 @@ Scope {
         onLoaded: root.applyState(text())
     }
 
-    Process {
-        id: action
-        onExited: {
+    ScriptQueue {
+        id: actions
+        script: root.scriptPath
+        onFinished: {
             store.reload()
             stateTimer.restart()
-            root.pumpActions()
         }
     }
 

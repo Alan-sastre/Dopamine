@@ -19,6 +19,7 @@ Scope {
     property int pendingPid: 0
     property string pendingSignal: ""
     property string pendingName: ""
+    property var _queue: []
 
     function refresh() {
         if (root.active && !listProc.running)
@@ -67,12 +68,22 @@ Scope {
             Toast.error(root.actionMessage)
             return
         }
-        root.pendingPid = Math.round(value)
-        root.pendingSignal = signal
-        root.pendingName = label ? label.name : ("PID " + root.pendingPid)
+        root._queue.push({ pid: Math.round(value), signal: signal,
+            name: label ? label.name : ("PID " + Math.round(value)) })
+        root.pump()
+    }
+
+    // De uno en uno, para que cerrar varios seguidos no pierda ninguno.
+    function pump() {
+        if (killer.running || root._queue.length === 0)
+            return
+        const next = root._queue.shift()
+        root.pendingPid = next.pid
+        root.pendingSignal = next.signal
+        root.pendingName = next.name
         root.actionFailed = false
         root.actionMessage = ""
-        killer.command = ["kill", signal, String(root.pendingPid)]
+        killer.command = ["kill", next.signal, String(root.pendingPid)]
         killer.running = true
     }
 
@@ -132,6 +143,7 @@ Scope {
             root.pendingPid = 0
             root.pendingName = ""
             refreshTimer.restart()
+            root.pump()
         }
     }
 

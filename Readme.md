@@ -177,6 +177,7 @@ dopamine/
   │   ├── NightLight.qml         # Night light through hyprsunset
   │   ├── Idle.qml               # Screen off when idle and keep awake
   │   ├── Weather.qml            # Weather from Open-Meteo
+  │   ├── ScriptQueue.qml        # Runs script actions one at a time
   │   ├── Launcher.qml           # Compatibility proxy for the launcher
   │   └── qmldir
   ├── Widgets/
@@ -538,6 +539,7 @@ dopamine/
   │   ├── NightLight.qml         # Luz nocturna con hyprsunset
   │   ├── Idle.qml               # Apagado de pantalla y mantener despierto
   │   ├── Weather.qml            # Clima de Open-Meteo
+  │   ├── ScriptQueue.qml        # Cola de acciones de los scripts
   │   ├── Launcher.qml           # Proxy de compatibilidad del launcher
   │   └── qmldir
   ├── Widgets/

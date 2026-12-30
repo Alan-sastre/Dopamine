@@ -68,8 +68,7 @@ Singleton {
     }
 
     function run(args) {
-        action.command = ["python3", root.scriptPath].concat(args)
-        action.running = true
+        actions.run(args)
     }
 
     readonly property FileView store: FileView {
@@ -80,9 +79,10 @@ Singleton {
         onLoaded: root.apply(text())
     }
 
-    Process {
-        id: action
-        onExited: {
+    ScriptQueue {
+        id: actions
+        script: root.scriptPath
+        onFinished: {
             root.store.reload()
             reloadTimer.restart()
         }
