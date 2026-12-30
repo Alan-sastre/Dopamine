@@ -271,8 +271,10 @@ PanelWindow {
         { id: "mute", label: "Silenciar audio", keywords: "silenciar mute audio sonido", icon: "󰝟" },
         { id: "dnd", label: "No molestar", keywords: "no molestar dnd notificaciones", icon: "󰂛" },
         { id: "awake", label: "Mantener despierto", keywords: "pantalla encendida cafeina caffeine", icon: "󰅶" },
-        { id: "nightlight", label: "Luz nocturna", keywords: "luz nocturna noche calida hyprsunset", icon: "󰖔" }
-    ].filter(command => command.id !== "nightlight" || Svc.NightLight.available)
+        { id: "nightlight", label: "Luz nocturna", keywords: "luz nocturna noche calida hyprsunset", icon: "󰖔" },
+        { id: "weather", label: "Clima", keywords: "clima tiempo temperatura lluvia weather", icon: "󰖕" }
+    ].filter(command => (command.id !== "nightlight" || Svc.NightLight.available)
+        && (command.id !== "weather" || Settings.weatherEnabled))
 
     // Ventanas abiertas que coinciden por título o aplicación.
     readonly property var windowResults: {
@@ -395,6 +397,9 @@ PanelWindow {
         case "dnd":
             Svc.Notifications.toggleDnd()
             Svc.UI.closeLauncher()
+            break
+        case "weather":
+            Svc.UI.openIsland("weather")
             break
         case "nightlight":
             Svc.NightLight.toggle()

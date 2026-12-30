@@ -117,6 +117,13 @@ Scope {
     property alias launcherFuzzy:        adapter.launcherFuzzy
     property alias overviewThumbnails:   adapter.overviewThumbnails
 
+    // ── Clima ────────────────────────────────────────────────────
+    property alias weatherEnabled: adapter.weatherEnabled
+    property alias weatherCity: adapter.weatherCity
+    property alias weatherLatitude: adapter.weatherLatitude
+    property alias weatherLongitude: adapter.weatherLongitude
+    property alias weatherFahrenheit: adapter.weatherFahrenheit
+
     // ── Pantalla ─────────────────────────────────────────────────
     // Minutos sin uso hasta apagarla; 0 = nunca.
     property alias screenOffMinutes: adapter.screenOffMinutes
@@ -222,6 +229,12 @@ Scope {
         launcherDescriptions = true
         launcherFuzzy = true
         overviewThumbnails = true
+
+        weatherEnabled = false
+        weatherCity = ""
+        weatherLatitude = 0
+        weatherLongitude = 0
+        weatherFahrenheit = false
 
         screenOffMinutes = 0
         nightLight = false
@@ -530,6 +543,12 @@ Scope {
             property bool launcherDescriptions: true
             property bool launcherFuzzy: true
             property bool overviewThumbnails: true
+
+            property bool weatherEnabled: false
+            property string weatherCity: ""
+            property real weatherLatitude: 0
+            property real weatherLongitude: 0
+            property bool weatherFahrenheit: false
 
             property int screenOffMinutes: 0
             property bool nightLight: false

@@ -25,3 +25,4 @@ SettingsCard 1.0 SettingsCard.qml
 SettingsNote 1.0 SettingsNote.qml
 ThinScrollBar 1.0 ThinScrollBar.qml
 MiniButton 1.0 MiniButton.qml
+WeatherSettings 1.0 WeatherSettings.qml

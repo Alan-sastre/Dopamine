@@ -29,7 +29,7 @@ PanelWindow {
         clock: "Calendario", system: "Sistema", processes: "Procesos",
         battery: "Batería", volume: "Audio", media: "Reproduciendo",
         github: "GitHub", clipboard: "Portapapeles", wallpaper: "Fondo de pantalla",
-        notes: "Notas y tareas", pomodoro: "Pomodoro"
+        notes: "Notas y tareas", pomodoro: "Pomodoro", weather: "Clima"
     })
 
     // El panel mide lo que mide su contenido: nada de alturas fijas que
@@ -42,6 +42,7 @@ PanelWindow {
         : panelId === "wallpaper" ? 560
         : panelId === "notes" ? 420
         : panelId === "pomodoro" ? 380
+        : panelId === "weather" ? 420
         : panelId === "clock" ? 380
         : panelId === "processes" ? 760
         : 380
@@ -223,6 +224,7 @@ PanelWindow {
                 : root.panelId === "wallpaper" ? wallpaperPanel
                 : root.panelId === "notes" ? notesPanel
                 : root.panelId === "pomodoro" ? pomodoroPanel
+                : root.panelId === "weather" ? weatherPanel
                 : notificationsPanel
         }
     }
@@ -240,5 +242,6 @@ PanelWindow {
     Component { id: wallpaperPanel; WallpaperPanel {} }
     Component { id: notesPanel; NotesPanel {} }
     Component { id: pomodoroPanel; PomodoroPanel {} }
+    Component { id: weatherPanel; WeatherPanel {} }
     Component { id: notificationsPanel; NotificationsPanel { full: true } }
 }

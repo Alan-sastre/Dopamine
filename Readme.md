@@ -19,6 +19,7 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - Launcher sections for **files** (needs `fd`), **clipboard history** and **emojis** (uses the GTK 4 list): Tab, or `/`, `;` and `:`
 - **Night light** (needs `hyprsunset`) with adjustable warmth and optional schedule
 - Optional **screen off when idle** (off by default) and a **keep awake** switch
+- Optional **weather** in the island (off by default): you pick the city and rounded coordinates are sent to [Open-Meteo](https://open-meteo.com/) (data under CC BY 4.0, free for non-commercial use)
 - Three bar styles: **integrated**, **floating** and **capsule**, at the top or bottom, plus **autohide**, optional reserved space, full/bare surface and a soft drop shadow
 - Full bar geometry control: outer horizontal/vertical margin, inner padding, height, opacity, border width and corner radius
 - Anchored popovers for media, volume, notifications and battery, with a toggle to use the centre island instead
@@ -55,7 +56,7 @@ Dopamine is a personal beta. The following work is deliberately left for later; 
 
 **Top five before v1:** packaging + installer + doctor; durable state (Pomodoro, notes, settings, per-monitor); native notifications or full SwayNC integration; accessibility, keyboard and translations; tests/CI and component refactors.
 
-**Not planned for v1:** weather, CalDAV, plugin marketplace, own lock screen, mobile sync and AI features.
+**Not planned for v1:** CalDAV, plugin marketplace, own lock screen, mobile sync and AI features.
 
 ## Quickstart
 
@@ -106,6 +107,7 @@ qs -p ~/Documentos/Dopamine ipc call launcher toggle
 qs -p ~/Documentos/Dopamine ipc call launcher section emojis  # files, clipboard, emojis
 qs -p ~/Documentos/Dopamine ipc call nightlight toggle  # on, off, status, temperature 4000
 qs -p ~/Documentos/Dopamine ipc call awake toggle  # on, off, status
+qs -p ~/Documentos/Dopamine ipc call weather refresh  # status
 qs -p ~/Documentos/Dopamine ipc call overview toggle
 
 # Screenshots: selector, whole screen
@@ -174,6 +176,7 @@ dopamine/
   │   ├── Emojis.qml             # Emojis and recently used ones
   │   ├── NightLight.qml         # Night light through hyprsunset
   │   ├── Idle.qml               # Screen off when idle and keep awake
+  │   ├── Weather.qml            # Weather from Open-Meteo
   │   ├── Launcher.qml           # Compatibility proxy for the launcher
   │   └── qmldir
   ├── Widgets/
@@ -381,6 +384,7 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 - Secciones del launcher para **archivos** (necesita `fd`), **historial del portapapeles** y **emojis** (usa la lista de GTK 4): Tab, o `/`, `;` y `:`
 - **Luz nocturna** (necesita `hyprsunset`) con calidez regulable y horario opcional
 - **Apagado de pantalla sin uso** opcional (desactivado de fábrica) e interruptor de **mantener despierto**
+- **Clima** opcional en la isla (desactivado de fábrica): eliges la ciudad y se envían coordenadas redondeadas a [Open-Meteo](https://open-meteo.com/) (datos con licencia CC BY 4.0, gratis para uso no comercial)
 - Tres estilos de barra: **integrada**, **flotante** y **cápsula**, arriba o abajo, más **autoocultar**, espacio reservado opcional, superficie completa/desnuda y sombra suave
 - Control total de la geometría: margen exterior horizontal/vertical, padding interior, altura, opacidad, grosor del borde y radio de esquinas
 - **Estilos de workspaces**: números, puntos, barras o anillos, con detección del activo por monitor
@@ -413,7 +417,7 @@ Dopamine sigue siendo una beta personal. Esto queda apuntado para después; toda
 
 **Top cinco antes de v1:** empaquetado + instalador + doctor; estado duradero (Pomodoro, notas, ajustes, multimonitor); notificaciones nativas o integración completa con SwayNC; accesibilidad, teclado y traducciones; pruebas/CI y refactor de componentes.
 
-**No previsto para v1:** clima, CalDAV, marketplace de plugins, pantalla de bloqueo propia, sincronización móvil e IA.
+**No previsto para v1:** CalDAV, marketplace de plugins, pantalla de bloqueo propia, sincronización móvil e IA.
 
 ## Inicio rápido
 
@@ -464,6 +468,7 @@ qs -p ~/Documentos/Dopamine ipc call launcher toggle
 qs -p ~/Documentos/Dopamine ipc call launcher section emojis  # files, clipboard, emojis
 qs -p ~/Documentos/Dopamine ipc call nightlight toggle  # on, off, status, temperature 4000
 qs -p ~/Documentos/Dopamine ipc call awake toggle  # on, off, status
+qs -p ~/Documentos/Dopamine ipc call weather refresh  # status
 qs -p ~/Documentos/Dopamine ipc call overview toggle
 
 # Capturas: selector, pantalla entera
@@ -532,6 +537,7 @@ dopamine/
   │   ├── Emojis.qml             # Emojis y últimos usados
   │   ├── NightLight.qml         # Luz nocturna con hyprsunset
   │   ├── Idle.qml               # Apagado de pantalla y mantener despierto
+  │   ├── Weather.qml            # Clima de Open-Meteo
   │   ├── Launcher.qml           # Proxy de compatibilidad del launcher
   │   └── qmldir
   ├── Widgets/

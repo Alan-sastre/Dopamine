@@ -19,6 +19,7 @@ QtObject {
         { id: "volume",     label: "Volumen",    icon: "󰕾", description: "Volumen y silencio de PipeWire." },
         { id: "media",      label: "Media",      icon: "󰝚", description: "Reproductor MPRIS y carátula." },
         { id: "github",     label: "GitHub",     icon: "󰊤", description: "Actividad de contribuciones del perfil." },
+        { id: "weather",    label: "Clima",      icon: "󰖕", description: "Temperatura actual. Se configura en la página Isla." },
         { id: "clipboard",  label: "Portapapeles", icon: "󰅍", description: "Historial de lo último que copiaste." },
         { id: "notifications", label: "Notificaciones", icon: "󰂚", description: "Centro de notificaciones y No molestar." },
         { id: "vpn",        label: "VPN",        icon: "󰖂", description: "Estado de la conexión VPN y su IP." },

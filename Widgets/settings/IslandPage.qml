@@ -73,6 +73,8 @@ Column {
         }
     }
 
+    WeatherSettings {}
+
     SectionTitle { text: "Acciones rápidas" }
 
     Row {

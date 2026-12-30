@@ -92,6 +92,9 @@ Item {
             : "Reproductor"
         case "github": return Svc.Github.available
             ? "GitHub · " + Svc.Github.totalLabel : "GitHub"
+        case "weather": return Svc.Weather.enabled
+            ? Svc.Weather.summary + (Svc.Weather.detail !== "" ? " · " + Svc.Weather.detail : "")
+            : "Clima"
         case "clipboard": return "Portapapeles · " + Svc.Clipboard.count
             + (Svc.Clipboard.count === 1 ? " elemento" : " elementos")
         case "notifications": return Svc.Notifications.dnd
@@ -141,6 +144,7 @@ Item {
         case "volume":     return volumeComponent
         case "media":      return mediaComponent
         case "github":     return githubComponent
+        case "weather":    return weatherComponent
         case "clipboard":  return clipboardComponent
         case "notifications": return notificationsComponent
         case "control":    return controlComponent
@@ -451,6 +455,17 @@ Item {
             highlighted: Svc.Github.available
             active: root.panelOpen
             onClicked: root.openIslandAnchored("github")
+        }
+    }
+
+    Component {
+        id: weatherComponent
+        IconChip {
+            icon: Svc.Weather.icon
+            text: Svc.Weather.temperature
+            highlighted: Svc.Weather.available
+            active: root.panelOpen
+            onClicked: root.openIslandAnchored("weather")
         }
     }
 

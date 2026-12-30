@@ -10,6 +10,9 @@ Item {
 
     readonly property var links: {
         const list = []
+        if (Svc.Weather.enabled)
+            list.push({ panel: "weather", icon: Svc.Weather.icon,
+                text: Svc.Weather.summary, detail: Svc.Weather.detail })
         if (Settings.islandShowNotifications)
             list.push({ panel: "notifications",
                 icon: Svc.Notifications.dnd ? "󰂛" : "󰂚",
