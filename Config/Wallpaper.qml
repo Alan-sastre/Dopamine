@@ -46,10 +46,13 @@ Scope {
             const expanded = dir.startsWith("~") ? home + dir.slice(1) : dir
             return "'" + expanded.replace(/'/g, "'\\''") + "'"
         })
+        // Una carpeta puede estar repetida con otra ruta (~ o completa): cada
+        // archivo se cuenta una vez, por su identificador en el disco.
         return "for d in " + quoted.join(" ") + "; do "
             + "if [ -d \"$d\" ]; then find \"$d\" -maxdepth 1 -type f "
             + "\\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' "
-            + "-o -iname '*.webp' -o -iname '*.gif' \\) -print; fi; done | sort"
+            + "-o -iname '*.webp' -o -iname '*.gif' \\) -printf '%D:%i\\t%p\\n'; fi; done "
+            + "| awk -F '\\t' '!seen[$1]++' | cut -f 2- | sort"
     }
 
     Process {
