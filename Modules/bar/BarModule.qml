@@ -20,8 +20,9 @@ Item {
     readonly property var monitor: root.screen
         ? Hyprland.monitorFor(root.screen)
         : Hyprland.focusedMonitor
-    readonly property bool available: root.moduleId !== "battery"
-        || Svc.SystemInfo.hasBattery
+    readonly property bool available: root.moduleId === "battery" ? Svc.SystemInfo.hasBattery
+        : root.moduleId === "mouse" ? Svc.Mouse.present
+        : true
     readonly property bool shown: Settings.moduleVisible(root.moduleId)
 
     readonly property int chipHeight: Math.max(20, Colors.barHeight - 6)
@@ -85,6 +86,11 @@ Item {
         case "battery": return Svc.SystemInfo.hasBattery
             ? "Batería · " + Math.round(Svc.SystemInfo.batteryPercent) + "%"
             : "Batería"
+        case "mouse": return "Ratón · " + (Svc.Mouse.known
+            ? Svc.Mouse.label + " · " : "") + Svc.Mouse.status
+        case "microphone": return "Micrófono · " + (!Svc.Microphone.ready ? "No disponible"
+            : Svc.Microphone.muted ? "Silenciado" : Svc.Microphone.volume + "%")
+            + (Svc.Microphone.inUse ? " · en uso por " + Svc.Microphone.apps.join(", ") : "")
         case "volume": return Svc.Audio.muted
             ? "Volumen · Silenciado" : "Volumen · " + Svc.Audio.volume + "%"
         case "media": return Svc.Media.available
@@ -141,6 +147,8 @@ Item {
         case "ram":        return ramComponent
         case "vpn":        return vpnComponent
         case "battery":    return batteryComponent
+        case "mouse":      return mouseComponent
+        case "microphone": return microphoneComponent
         case "volume":     return volumeComponent
         case "media":      return mediaComponent
         case "github":     return githubComponent
@@ -442,6 +450,71 @@ Item {
     }
 
     Component {
+        id: mouseComponent
+        StatChip {
+            icon: "󰍽"
+            value: Svc.Mouse.label
+            ratio: Math.max(0, Svc.Mouse.percent) / 100
+            alert: Svc.Mouse.low
+            onClicked: root.openModulePanel("mouse")
+        }
+    }
+
+    // Clic en el icono: silenciar. Rueda: volumen. Resto: panel.
+    Component {
+        id: microphoneComponent
+        BarChip {
+            id: micChip
+
+            active: root.panelOpen
+            onClicked: root.openModulePanel("microphone")
+
+            WheelHandler {
+                onWheel: event => Svc.Microphone.setVolume(Svc.Microphone.volume
+                    + (event.angleDelta.y > 0 ? 5 : -5))
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 18
+                horizontalAlignment: Text.AlignHCenter
+                text: Svc.Microphone.icon
+                font.family: Colors.iconFont
+                font.pixelSize: Colors.iconSize
+                color: micChip.active ? micChip.ink
+                    : Svc.Microphone.muted ? Colors.red
+                    : Svc.Microphone.inUse ? Colors.accent : micChip.ink
+
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -3
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Svc.Microphone.toggleMute()
+                }
+            }
+
+            Text {
+                visible: Settings.chipFigure === "always"
+                    || (Settings.chipFigure === "hover" && micChip.hovered)
+                anchors.verticalCenter: parent.verticalCenter
+                width: micMetrics.advanceWidth
+                text: !Svc.Microphone.ready ? "—"
+                    : Svc.Microphone.muted ? "Mute" : Svc.Microphone.volume + "%"
+                font: micMetrics.font
+                color: Svc.Microphone.muted ? micChip.softInk : micChip.ink
+
+                TextMetrics {
+                    id: micMetrics
+                    font.family: Colors.fontUi
+                    font.pixelSize: Colors.fontSizeXs
+                    font.features: { "tnum": 1 }
+                    text: "100%"
+                }
+            }
+        }
+    }
+
+    Component {
         id: volumeComponent
         VolumeChip {}
     }
@@ -690,13 +763,16 @@ Item {
         property string value
         property real ratio: 0
         property string visual: "default"
+        property bool alert: false
 
         readonly property bool ring: Settings.chipStyle === "ring"
         readonly property bool bars: visual === "bars"
         readonly property bool pulse: visual === "pulse"
         readonly property bool showValue: Settings.chipFigure === "always"
             || (Settings.chipFigure === "hover" && chip.hovered)
-        readonly property color mark: chip.active ? chip.ink : Colors.accent
+        readonly property color mark: chip.active ? chip.ink
+            : chip.alert ? Colors.red : Colors.accent
+        readonly property color figure: chip.alert && !chip.active ? Colors.red : chip.ink
         property int tick: 0
 
         active: root.panelOpen
@@ -726,7 +802,7 @@ Item {
                 text: chip.icon
                 font.family: Colors.iconFont
                 font.pixelSize: chip.ring ? 11 : Colors.iconSize
-                color: chip.ink
+                color: chip.figure
             }
 
             Shape {
@@ -821,7 +897,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: chip.value
             font: valueMetrics.font
-            color: chip.ink
+            color: chip.figure
 
             TextMetrics {
                 id: valueMetrics

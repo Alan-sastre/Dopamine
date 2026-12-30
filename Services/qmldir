@@ -29,4 +29,6 @@ singleton Idle 1.0 Idle.qml
 singleton NightLight 1.0 NightLight.qml
 singleton Weather 1.0 Weather.qml
 singleton Sounds 1.0 Sounds.qml
+singleton Mouse 1.0 Mouse.qml
+singleton Microphone 1.0 Microphone.qml
 ScriptQueue 1.0 ScriptQueue.qml

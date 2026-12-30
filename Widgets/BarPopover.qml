@@ -134,6 +134,8 @@ PanelWindow {
                         : root.pop.kind === "notifications" ? "Notificaciones"
                         : root.pop.kind === "clipboard" ? "Portapapeles"
                         : root.pop.kind === "vpn" ? "VPN"
+                        : root.pop.kind === "mouse" ? "Ratón"
+                        : root.pop.kind === "microphone" ? "Micrófono"
                         : "Batería"
                     color: Colors.textStrong
                     font.family: Colors.fontUi
@@ -159,6 +161,8 @@ PanelWindow {
                     : root.pop.kind === "notifications" ? notificationsContent
                     : root.pop.kind === "clipboard" ? clipboardContent
                     : root.pop.kind === "vpn" ? vpnContent
+                    : root.pop.kind === "mouse" ? mouseContent
+                    : root.pop.kind === "microphone" ? microphoneContent
                     : batteryContent
             }
         }
@@ -170,6 +174,8 @@ PanelWindow {
     Component { id: clipboardContent; ClipboardPanel {} }
     Component { id: vpnContent; VpnPanel {} }
     Component { id: batteryContent; BatteryPanel {} }
+    Component { id: mouseContent; MousePanel {} }
+    Component { id: microphoneContent; MicrophonePanel {} }
 
     Component {
         id: notificationsContent

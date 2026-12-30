@@ -26,6 +26,7 @@ Scope {
         case "notifications": return 372
         case "clipboard":     return 400
         case "battery":       return 280
+        case "mouse":         return 280
         case "vpn":           return 300
         default:              return 320
         }
