@@ -108,6 +108,7 @@ qs -p ~/Documentos/Dopamine ipc call launcher section emojis  # files, clipboard
 qs -p ~/Documentos/Dopamine ipc call nightlight toggle  # on, off, status, temperature 4000
 qs -p ~/Documentos/Dopamine ipc call awake toggle  # on, off, status
 qs -p ~/Documentos/Dopamine ipc call weather refresh  # status
+qs -p ~/Documentos/Dopamine ipc call media toggle  # next, previous
 qs -p ~/Documentos/Dopamine ipc call overview toggle
 
 # Screenshots: selector, whole screen
@@ -147,6 +148,9 @@ bind = SUPER, period, exec, qs -p ~/Documentos/Dopamine ipc call launcher sectio
 bind = SUPER, TAB, exec, qs -p ~/Documentos/Dopamine ipc call overview toggle
 bind = SUPER, P, exec, qs -p ~/Documentos/Dopamine ipc call capture select
 bind = , Print, exec, qs -p ~/Documentos/Dopamine ipc call capture screen
+bind = , XF86AudioPlay, exec, qs -p ~/Documentos/Dopamine ipc call media toggle
+bind = , XF86AudioNext, exec, qs -p ~/Documentos/Dopamine ipc call media next
+bind = , XF86AudioPrev, exec, qs -p ~/Documentos/Dopamine ipc call media previous
 bind = SUPER, S, exec, qs -p ~/Documentos/Dopamine ipc call settings toggle
 ```
 
@@ -470,6 +474,7 @@ qs -p ~/Documentos/Dopamine ipc call launcher section emojis  # files, clipboard
 qs -p ~/Documentos/Dopamine ipc call nightlight toggle  # on, off, status, temperature 4000
 qs -p ~/Documentos/Dopamine ipc call awake toggle  # on, off, status
 qs -p ~/Documentos/Dopamine ipc call weather refresh  # status
+qs -p ~/Documentos/Dopamine ipc call media toggle  # next, previous
 qs -p ~/Documentos/Dopamine ipc call overview toggle
 
 # Capturas: selector, pantalla entera
@@ -509,6 +514,9 @@ bind = SUPER, period, exec, qs -p ~/Documentos/Dopamine ipc call launcher sectio
 bind = SUPER, TAB, exec, qs -p ~/Documentos/Dopamine ipc call overview toggle
 bind = SUPER, P, exec, qs -p ~/Documentos/Dopamine ipc call capture select
 bind = , Print, exec, qs -p ~/Documentos/Dopamine ipc call capture screen
+bind = , XF86AudioPlay, exec, qs -p ~/Documentos/Dopamine ipc call media toggle
+bind = , XF86AudioNext, exec, qs -p ~/Documentos/Dopamine ipc call media next
+bind = , XF86AudioPrev, exec, qs -p ~/Documentos/Dopamine ipc call media previous
 bind = SUPER, S, exec, qs -p ~/Documentos/Dopamine ipc call settings toggle
 ```
 

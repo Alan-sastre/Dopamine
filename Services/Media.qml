@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Mpris
 
 // Reproductor activo (MPRIS). La isla y el módulo de barra leen de aquí.
@@ -41,20 +42,28 @@ Scope {
         ? Math.max(0, Math.min(1, position / length))
         : 0
 
+    // El que suena. Si no suena ninguno, sigue el último: así la tecla de
+    // reproducir reanuda lo que se pausó.
     function refresh() {
         const list = Mpris.players.values
-        root.player = list.length > 0 ? list[0] : null
+        if (root.playing && list.includes(root.player))
+            return
+        root.player = list.find(item => item.isPlaying)
+            ?? (list.includes(root.player) ? root.player : list[0] ?? null)
     }
 
     function toggle() {
+        root.refresh()
         if (player && player.canTogglePlaying) player.togglePlaying()
     }
 
     function next() {
+        root.refresh()
         if (player && player.canGoNext) player.next()
     }
 
     function previous() {
+        root.refresh()
         if (player && player.canGoPrevious) player.previous()
     }
 
@@ -78,5 +87,14 @@ Scope {
         repeat: true
         triggeredOnStart: true
         onTriggered: root.refresh()
+    }
+
+    // Para las teclas multimedia.
+    IpcHandler {
+        target: "media"
+
+        function toggle(): void { root.toggle() }
+        function next(): void { root.next() }
+        function previous(): void { root.previous() }
     }
 }
