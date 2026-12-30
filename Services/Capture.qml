@@ -20,9 +20,18 @@ Scope {
     // Monitor bajo el puntero; Enter captura ese.
     property string hoveredScreen: ""
 
-    // Última captura guardada, para la tarjeta.
+    // Con `video`, lo elegido no se guarda al momento: queda marcado en
+    // `chosen` hasta que se pulsa «Grabar».
+    property bool video: false
+    // "region", "window" o "screen".
+    property string scope: "region"
+    // { screen, target, label, area }; `area` es null con la pantalla entera.
+    property var chosen: null
+
+    // Última captura o grabación guardada, para la tarjeta.
     property string path: ""
-    property bool copied: false
+    property string preview: ""
+    property string cardTitle: ""
     property bool cardOpen: false
     property bool cardHovered: false
     // Alto que ocupa la tarjeta: los avisos se colocan encima.
@@ -36,8 +45,52 @@ Scope {
 
     // ── Inicio ───────────────────────────────────────────────────
     function toggleSelector() {
-        if (root.stage === "selecting" || root.stage === "freezing") root.cancel()
-        else root.begin("select")
+        if (root.stage === "selecting" || root.stage === "freezing") {
+            root.cancel()
+            return
+        }
+        root.setVideo(false)
+        root.begin("select")
+    }
+
+    // Abre el selector en vídeo; si ya se está grabando, para y guarda.
+    function toggleRecording() {
+        if (Recording.active) {
+            Recording.stop()
+            return
+        }
+        if (root.stage === "selecting" && root.video) {
+            root.cancel()
+            return
+        }
+        if (root.stage === "idle")
+            root.begin("select")
+        root.setVideo(true)
+    }
+
+    function setVideo(on) {
+        root.video = on && !Recording.active
+        root.scope = "region"
+        root.chosen = null
+        // Puede que se haya instalado el grabador desde la última vez.
+        if (root.video && !Recording.available)
+            Recording.check()
+    }
+
+    // En foto, «Pantalla» captura sin más pasos; en vídeo solo la marca.
+    function setScope(scope) {
+        if (scope === "screen" && !root.video) {
+            root.chooseScreen()
+            return
+        }
+        root.scope = scope
+        root.chosen = null
+        if (scope === "screen")
+            root.markScreen(root.hoveredScreen)
+    }
+
+    function markScreen(name) {
+        root.chosen = { screen: name, target: name, label: "toda la pantalla", area: null }
     }
 
     function captureScreen() {
@@ -79,6 +132,30 @@ Scope {
     function chooseScreen() {
         if (root.stage === "selecting")
             root.screenChosen(root.hoveredScreen)
+    }
+
+    // Intro: en vídeo empieza a grabar lo marcado; en foto captura la pantalla.
+    function accept() {
+        if (!root.video) root.chooseScreen()
+        else if (root.chosen === null) root.setScope("screen")
+        else root.record()
+    }
+
+    // Escape: primero suelta lo marcado y después cierra.
+    function back() {
+        if (root.chosen === null) {
+            root.cancel()
+            return
+        }
+        root.scope = "region"
+        root.chosen = null
+    }
+
+    function record() {
+        if (root.stage !== "selecting" || root.chosen === null || !Recording.available)
+            return
+        root.stage = "idle"
+        Recording.start(root.chosen.target)
     }
 
     function cancel() {
@@ -129,15 +206,21 @@ Scope {
             return
         }
         root.stage = "idle"
-        root.path = result.path
-        root.copied = result.copied
-        root.cardOpen = true
-        root.keepCard()
+        root.showCard(result.path, result.path,
+            result.copied ? "Guardada y copiada" : "Guardada, sin copiar")
         if (!result.copied)
             Toast.error("Captura guardada, pero no se pudo copiar", "󰄀", 5000)
     }
 
     // ── Tarjeta ──────────────────────────────────────────────────
+    function showCard(path, preview, title) {
+        root.path = path
+        root.preview = preview
+        root.cardTitle = title
+        root.cardOpen = true
+        root.keepCard()
+    }
+
     function keepCard() {
         if (root.cardOpen && !root.cardHovered) cardTimer.restart()
         else cardTimer.stop()
@@ -191,6 +274,8 @@ Scope {
 
         function select(): void { root.toggleSelector() }
         function screen(): void { root.captureScreen() }
+        function record(): void { root.toggleRecording() }
+        function pauseRecording(): void { Recording.togglePause() }
         function cancel(): void { root.cancel() }
     }
 }

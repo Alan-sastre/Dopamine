@@ -21,4 +21,5 @@ NotificationsPanel 1.0 NotificationsPanel.qml
 ToastStack 1.0 ToastStack.qml
 NightLightCard 1.0 NightLightCard.qml
 CaptureSelector 1.0 CaptureSelector.qml
+CaptureToolbar 1.0 CaptureToolbar.qml
 CapturePopup 1.0 CapturePopup.qml

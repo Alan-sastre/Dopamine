@@ -8,7 +8,7 @@ import "../Config"
 import "../Services" as Svc
 import "controls"
 
-// Tarjeta con la miniatura de la última captura, abajo a la derecha.
+// Tarjeta con la miniatura de la última captura o grabación, abajo a la derecha.
 PanelWindow {
     id: root
 
@@ -125,8 +125,8 @@ PanelWindow {
                         // Una captura pequeña se enseña a su tamaño, sin ampliar.
                         width: Math.min(implicitWidth, maxWidth)
                         height: Math.min(implicitHeight, maxHeight)
-                        source: root.visible ? "file://"
-                            + Svc.Capture.path.split("/").map(encodeURIComponent).join("/") : ""
+                        source: root.visible && Svc.Capture.preview !== "" ? "file://"
+                            + Svc.Capture.preview.split("/").map(encodeURIComponent).join("/") : ""
                         sourceSize: Qt.size(maxWidth * Screen.devicePixelRatio,
                             maxHeight * Screen.devicePixelRatio)
                         fillMode: Image.PreserveAspectFit
@@ -161,7 +161,7 @@ PanelWindow {
                         anchors.right: closeButton.left
                         anchors.rightMargin: 6
                         anchors.verticalCenter: parent.verticalCenter
-                        text: Svc.Capture.copied ? "Guardada y copiada" : "Guardada, sin copiar"
+                        text: Svc.Capture.cardTitle
                         color: Colors.textStrong
                         font.family: Colors.fontUi
                         font.pixelSize: Colors.fontSizeMd

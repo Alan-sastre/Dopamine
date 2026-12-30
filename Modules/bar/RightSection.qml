@@ -16,6 +16,8 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: Colors.spacingXs
 
+        RecordingChip {}
+
         Repeater {
             model: Settings.modulesFor("right")
 

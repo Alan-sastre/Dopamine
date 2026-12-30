@@ -5,8 +5,9 @@ import Quickshell.Wayland
 import "../Config"
 import "../Services" as Svc
 
-// Selector de capturas de un monitor: congela la imagen y deja elegir una
-// región arrastrando, una ventana con un clic o todo con Enter.
+// Selector de capturas de un monitor: congela la imagen y deja elegir una zona,
+// una ventana o la pantalla. La foto se guarda al elegir; el vídeo espera a que
+// se pulse «Grabar».
 PanelWindow {
     id: root
 
@@ -77,6 +78,11 @@ PanelWindow {
     }
 
     readonly property rect target: {
+        const chosen = Svc.Capture.chosen
+        if (chosen !== null && !pointer.dragging) {
+            return chosen.screen !== root.monitor?.name ? Qt.rect(0, 0, 0, 0)
+                : chosen.area ?? Qt.rect(0, 0, root.width, root.height)
+        }
         if (pointer.dragging) {
             // El punto que hay bajo el puntero también entra.
             return root.clamp(Math.min(pointer.startX, pointer.mouseX),
@@ -84,13 +90,26 @@ PanelWindow {
                 Math.max(pointer.startX, pointer.mouseX) + 1,
                 Math.max(pointer.startY, pointer.mouseY) + 1)
         }
-        return pointer.containsMouse
+        return pointer.containsMouse && Svc.Capture.scope === "window"
             ? root.windowAt(pointer.mouseX, pointer.mouseY) ?? Qt.rect(0, 0, 0, 0)
             : Qt.rect(0, 0, 0, 0)
     }
     readonly property bool hasTarget: root.target.width > 0 && root.target.height > 0
 
     function capture(area) {
+        if (Svc.Capture.video) {
+            Svc.Capture.chosen = {
+                screen: root.monitor.name,
+                // El grabador usa las coordenadas globales del escritorio.
+                target: Math.round(area.width) + "x" + Math.round(area.height)
+                    + "+" + Math.round(root.monitor.x + area.x)
+                    + "+" + Math.round(root.monitor.y + area.y),
+                label: Math.round(area.width * root.ratio) + " × "
+                    + Math.round(area.height * root.ratio),
+                area: area
+            }
+            return
+        }
         crop.x = area.x
         crop.y = area.y
         crop.width = area.width
@@ -150,9 +169,10 @@ PanelWindow {
         visible: root.selecting
         focus: true
 
-        Keys.onEscapePressed: Svc.Capture.cancel()
-        Keys.onReturnPressed: Svc.Capture.chooseScreen()
-        Keys.onEnterPressed: Svc.Capture.chooseScreen()
+        Keys.onEscapePressed: Svc.Capture.back()
+        Keys.onReturnPressed: Svc.Capture.accept()
+        Keys.onEnterPressed: Svc.Capture.accept()
+        Keys.onTabPressed: Svc.Capture.setVideo(!Svc.Capture.video)
 
         // Oscurece todo menos la zona elegida.
         Rectangle {
@@ -188,13 +208,13 @@ PanelWindow {
             height: Math.min(parent.height, root.target.y + root.target.height + 2) - y
             color: "transparent"
             border.width: 2
-            border.color: Colors.accent
+            border.color: Svc.Capture.video ? Colors.red : Colors.accent
         }
 
         Rectangle {
             id: sizeTag
             readonly property real above: root.target.y - height - 8
-            visible: root.hasTarget
+            visible: root.hasTarget && Svc.Capture.chosen === null
             width: sizeText.implicitWidth + 20
             height: sizeText.implicitHeight + 10
             x: Math.max(8, Math.min(parent.width - width - 8,
@@ -216,29 +236,6 @@ PanelWindow {
             }
         }
 
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 40
-            width: Math.min(parent.width - 24, hint.implicitWidth + 36)
-            height: hint.implicitHeight + 22
-            radius: Math.min(Colors.pill(height), 24)
-            color: Qt.rgba(Colors.sheet.r, Colors.sheet.g, Colors.sheet.b, 1)
-            opacity: pointer.dragging ? 0 : 1
-            Behavior on opacity { NumberAnimation { duration: Colors.animFast } }
-
-            Text {
-                id: hint
-                anchors.centerIn: parent
-                width: Math.min(implicitWidth, parent.width - 36)
-                text: "arrastra región  ·  clic ventana  ·  ↵ pantalla  ·  esc cancelar"
-                color: Colors.textStrong
-                font.family: Colors.fontUi
-                font.pixelSize: Colors.fontSizeMd
-                elide: Text.ElideRight
-            }
-        }
-
         MouseArea {
             id: pointer
             property real startX: 0
@@ -248,12 +245,12 @@ PanelWindow {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            cursorShape: Qt.CrossCursor
+            cursorShape: Svc.Capture.scope === "region" ? Qt.CrossCursor : Qt.PointingHandCursor
 
             onEntered: Svc.Capture.hoveredScreen = root.monitor?.name ?? ""
             onPressed: mouse => {
                 if (mouse.button === Qt.RightButton) {
-                    Svc.Capture.cancel()
+                    Svc.Capture.back()
                     return
                 }
                 pointer.startX = mouse.x
@@ -268,15 +265,31 @@ PanelWindow {
             onReleased: mouse => {
                 if (mouse.button !== Qt.LeftButton || !root.selecting)
                     return
-                // Copia: root.target cambia en cuanto termina el arrastre.
-                const area = Qt.rect(root.target.x, root.target.y,
-                    root.target.width, root.target.height)
-                const chosen = root.hasTarget
-                pointer.dragging = false
-                if (chosen)
+                // Arrastrar siempre elige una zona; el clic, según el modo.
+                if (pointer.dragging) {
+                    // Copia: root.target cambia en cuanto termina el arrastre.
+                    const area = Qt.rect(root.target.x, root.target.y,
+                        root.target.width, root.target.height)
+                    pointer.dragging = false
+                    Svc.Capture.scope = "region"
                     root.capture(area)
+                } else if (Svc.Capture.scope === "window") {
+                    const area = root.windowAt(mouse.x, mouse.y)
+                    if (area !== null) root.capture(area)
+                } else if (Svc.Capture.scope === "screen") {
+                    Svc.Capture.markScreen(root.monitor.name)
+                }
             }
             onCanceled: pointer.dragging = false
+        }
+
+        // Por encima de la zona de arrastre, para que reciba sus clics.
+        CaptureToolbar {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 40
+            opacity: pointer.dragging ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: Colors.animFast } }
         }
     }
 }
