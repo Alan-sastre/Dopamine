@@ -35,6 +35,8 @@ PanelWindow {
     // Reservar el espacio de la barra para que las ventanas no la tapen.
     // Incluso con autoocultado: si el usuario pidió reservar espacio, las
     // ventanas no deben invadir la zona de la barra al ocultarse.
+    // Espera a los ajustes para no nacer reservando el sitio de fábrica.
+    visible: Settings.ready
     exclusiveZone: Settings.barReserveSpace ? fullHeight : 0
 
     IdleInhibitor {

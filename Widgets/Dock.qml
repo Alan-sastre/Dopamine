@@ -139,7 +139,9 @@ PanelWindow {
         onTriggered: root.revealed = false
     }
 
-    visible: Settings.dockEnabled && root.keys.length > 0
+    // Espera a los ajustes: Hyprland no suelta el sitio reservado si la ventana
+    // nace reservándolo y pasa a 0 mientras aparece.
+    visible: Settings.ready && Settings.dockEnabled && root.keys.length > 0
     anchors {
         left: root.side !== "right"
         right: root.side !== "left"

@@ -12,6 +12,8 @@ Scope {
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME")
         || (Quickshell.env("HOME") + "/.config")) + "/dopamine"
     readonly property string configPath: configDir + "/settings.json"
+    // Falso hasta leer el archivo; antes solo hay valores de fábrica.
+    property bool ready: false
 
     // ── Apariencia ───────────────────────────────────────────────
     property alias theme:       adapter.theme
@@ -518,6 +520,8 @@ Scope {
             id: adapter
 
             property int schemaVersion: 0
+            // Es lo primero que se lee: se espera a que lleguen los demás.
+            onSchemaVersionChanged: Qt.callLater(() => root.ready = true)
             property string theme: "tokyonight"
             property string accent: ""
             property string fontFamily: "JetBrainsMono Nerd Font"
