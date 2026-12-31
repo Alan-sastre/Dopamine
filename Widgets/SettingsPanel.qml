@@ -27,6 +27,7 @@ PanelWindow {
         { id: "bar",        label: "Barra",      icon: "󰍜" },
         { id: "modules",    label: "Módulos",    icon: "󰕰" },
         { id: "island",     label: "Isla",       icon: "󰋜" },
+        { id: "dock",       label: "Dock",       icon: "󱂩" },
         { id: "launcher",   label: "Launcher",   icon: "󰀻" },
         { id: "terminal",   label: "Terminal",   icon: "󰆍" },
         { id: "advanced",   label: "Avanzado",   icon: "󰒓" }
@@ -36,6 +37,7 @@ PanelWindow {
         : root.page === "bar" ? "settings/BarPage.qml"
         : root.page === "modules" ? "settings/ModulesPage.qml"
         : root.page === "island" ? "settings/IslandPage.qml"
+        : root.page === "dock" ? "settings/DockPage.qml"
         : root.page === "launcher" ? "settings/LauncherPage.qml"
         : root.page === "terminal" ? "settings/TerminalPage.qml"
         : "settings/AdvancedPage.qml"
@@ -44,6 +46,7 @@ PanelWindow {
         : root.page === "bar" ? "Barra"
         : root.page === "modules" ? "Módulos"
         : root.page === "island" ? "Isla"
+        : root.page === "dock" ? "Dock"
         : root.page === "launcher" ? "Launcher"
         : root.page === "terminal" ? "Terminal"
         : "Avanzado"
@@ -56,6 +59,8 @@ PanelWindow {
             ? "Elige qué elementos quieres ver en la barra."
         : root.page === "island"
             ? "Contenido de la isla central, reproductor y notificaciones."
+        : root.page === "dock"
+            ? "Posición, forma, contenido y aplicaciones fijadas."
         : root.page === "launcher"
             ? "Tamaño, opacidad y comportamiento de la búsqueda de aplicaciones."
         : root.page === "terminal"
@@ -116,6 +121,13 @@ PanelWindow {
         { page: "island", label: "Portapapeles en la isla", keys: "clipboard historial" },
         { page: "island", label: "Acciones rápidas", keys: "notificaciones nativo no molestar abrir isla" },
         { page: "island", label: "Clima en la isla", keys: "tiempo temperatura ciudad lluvia weather open-meteo" },
+        { page: "dock", label: "Mostrar el dock", keys: "aplicaciones fijadas abiertas mac barra inferior" },
+        { page: "dock", label: "Esconder el dock", keys: "autoocultar visible siempre" },
+        { page: "dock", label: "Posición del dock", keys: "abajo izquierda derecha lado" },
+        { page: "dock", label: "Tamaño de los iconos del dock", keys: "grande pequeño aumentar zoom separación margen" },
+        { page: "dock", label: "Fondo del dock", keys: "opacidad transparencia borde esquinas redondeo" },
+        { page: "dock", label: "Contenido del dock", keys: "abiertas lanzador separadores indicador puntos línea nombre" },
+        { page: "dock", label: "Aplicaciones fijadas en el dock", keys: "añadir quitar ordenar anclar" },
         { page: "launcher", label: "Tamaño del launcher", keys: "ancho alto width height" },
         { page: "launcher", label: "Opacidad del launcher", keys: "transparencia fondo" },
         { page: "launcher", label: "Descripciones del launcher", keys: "detalles aplicaciones" },

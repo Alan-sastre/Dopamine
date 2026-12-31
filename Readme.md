@@ -18,6 +18,7 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - Application launcher with **fuzzy search**, keyboard navigation and empty state
 - Launcher sections for **files** (needs `fd`), **clipboard history** and **emojis** (uses the GTK 4 list): Tab, or `/`, `;` and `:`
 - **Screen recording** (needs `gpu-screen-recorder`): a region, a window area or the whole screen, with optional system sound and microphone, pause and a bar indicator. Videos go to `Grabaciones` in your videos folder. Shortcut: `qs -p . ipc call capture record`
+- **Dock** (bottom, left or right) with pinned and open apps: icons grow under the pointer, right-click to pin, open a new window or close, drag to reorder. Size, spacing, background, corners, indicators, contents and auto-hide are set in Settings → Dock
 - **Copy text from the screen** (needs `tesseract` and its language data, `tesseract-data-spa` and `tesseract-data-eng`): select a region, window or screen and its text goes to the clipboard. It runs locally and the image is deleted after reading
 - **Images in the clipboard history**, with thumbnails: the last 15, up to 10 MB each. They are stored unencrypted in your state folder, readable only by you
 - **Night light** (needs `hyprsunset`) with adjustable warmth and optional schedule
@@ -198,6 +199,7 @@ dopamine/
   ├── Widgets/
   │   ├── Launcher.qml           # Application launcher overlay
   │   ├── SettingsPanel.qml      # Customization overlay
+  │   ├── Dock.qml               # Dock (DockItem, DockMenu)
   │   ├── DynamicIsland.qml      # Dynamic island panels (home, clock, media…)
   │   ├── DesktopWidgets.qml     # Optional clock and system cards
   │   ├── ScreenCorners.qml      # Optional rounded screen corners
@@ -399,6 +401,7 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 - Launcher de aplicaciones con **búsqueda difusa**, navegación por teclado y estado vacío
 - Secciones del launcher para **archivos** (necesita `fd`), **historial del portapapeles** y **emojis** (usa la lista de GTK 4): Tab, o `/`, `;` y `:`
 - **Grabación de pantalla** (necesita `gpu-screen-recorder`): una región, la zona de una ventana o la pantalla entera, con sonido del equipo y micrófono opcionales, pausa e indicador en la barra. Los vídeos van a `Grabaciones`, en tu carpeta de vídeos. Atajo: `qs -p . ipc call capture record`
+- **Dock** (abajo, a la izquierda o a la derecha) con las aplicaciones fijadas y abiertas: los iconos crecen bajo el puntero, clic derecho para fijar, abrir otra ventana o cerrar, y arrastrar para ordenar. Tamaño, separación, fondo, esquinas, marcas, contenido y cuándo se esconde se eligen en Ajustes → Dock
 - **Copiar texto de la pantalla** (necesita `tesseract` y sus idiomas, `tesseract-data-spa` y `tesseract-data-eng`): marca una zona, una ventana o la pantalla y su texto va al portapapeles. Se lee en tu equipo y la imagen se borra después
 - **Imágenes en el historial del portapapeles**, con miniatura: las 15 últimas, de hasta 10 MB cada una. Se guardan sin cifrar en tu carpeta de estado y solo tu usuario puede leerlas
 - **Luz nocturna** (necesita `hyprsunset`) con calidez regulable y horario opcional
@@ -575,6 +578,7 @@ dopamine/
   ├── Widgets/
   │   ├── Launcher.qml           # Overlay del launcher de aplicaciones
   │   ├── SettingsPanel.qml      # Overlay de personalización
+  │   ├── Dock.qml               # Dock (DockItem, DockMenu)
   │   ├── DynamicIsland.qml      # Paneles de la isla (inicio, reloj, media…)
   │   ├── DesktopWidgets.qml     # Reloj y sistema opcionales sobre el fondo
   │   ├── ScreenCorners.qml      # Esquinas de pantalla redondeadas opcionales

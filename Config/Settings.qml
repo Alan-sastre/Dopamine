@@ -117,6 +117,30 @@ Scope {
     property alias launcherFuzzy:        adapter.launcherFuzzy
     property alias overviewThumbnails:   adapter.overviewThumbnails
 
+    // ── Dock ─────────────────────────────────────────────────────
+    property alias dockEnabled:     adapter.dockEnabled
+    // "bottom", "left" o "right".
+    property alias dockPosition:    adapter.dockPosition
+    property alias dockAutohide:    adapter.dockAutohide
+    property alias dockSize:        adapter.dockSize
+    // Cuánto crece el icono señalado, en tanto por ciento; 0 = nada.
+    property alias dockGrowth:      adapter.dockGrowth
+    property alias dockGap:         adapter.dockGap
+    property alias dockPadding:     adapter.dockPadding
+    property alias dockMargin:      adapter.dockMargin
+    property alias dockRadius:      adapter.dockRadius
+    property alias dockOpacity:     adapter.dockOpacity
+    property alias dockBorder:      adapter.dockBorder
+    property alias dockRunning:     adapter.dockRunning
+    // Botón del lanzador: "start", "end" o "hidden".
+    property alias dockLauncher:    adapter.dockLauncher
+    property alias dockSeparators:  adapter.dockSeparators
+    // Marca de las abiertas: "dots", "line" o "none".
+    property alias dockIndicator:   adapter.dockIndicator
+    property alias dockLabels:      adapter.dockLabels
+    // Identificadores de las aplicaciones fijadas, separados por comas.
+    property alias dockPinned:      adapter.dockPinned
+
     // ── Clima ────────────────────────────────────────────────────
     property alias weatherEnabled: adapter.weatherEnabled
     property alias weatherCity: adapter.weatherCity
@@ -138,6 +162,25 @@ Scope {
     property alias nightLightEnd: adapter.nightLightEnd
     // Con horario, hasta cuándo manda `nightLight` (ms); 0 = no manda.
     property alias nightLightUntil: adapter.nightLightUntil
+
+    // Todo lo del dock salvo si se muestra y las aplicaciones fijadas.
+    function resetDockStyle(): void {
+        dockPosition = "bottom"
+        dockAutohide = false
+        dockSize = 48
+        dockGrowth = 45
+        dockGap = 8
+        dockPadding = 8
+        dockMargin = 6
+        dockRadius = 16
+        dockOpacity = 0.9
+        dockBorder = true
+        dockRunning = true
+        dockLauncher = "end"
+        dockSeparators = true
+        dockIndicator = "dots"
+        dockLabels = true
+    }
 
     // ── Valores por defecto ──────────────────────────────────────
     function reset(): void {
@@ -232,6 +275,10 @@ Scope {
         launcherDescriptions = true
         launcherFuzzy = true
         overviewThumbnails = true
+
+        dockEnabled = true
+        resetDockStyle()
+        dockPinned = "firefox,thunar,com.mitchellh.ghostty"
 
         weatherEnabled = false
         weatherCity = ""
@@ -548,6 +595,24 @@ Scope {
             property bool launcherDescriptions: true
             property bool launcherFuzzy: true
             property bool overviewThumbnails: true
+
+            property bool dockEnabled: true
+            property string dockPosition: "bottom"
+            property bool dockAutohide: false
+            property int dockSize: 48
+            property int dockGrowth: 45
+            property int dockGap: 8
+            property int dockPadding: 8
+            property int dockMargin: 6
+            property int dockRadius: 16
+            property real dockOpacity: 0.9
+            property bool dockBorder: true
+            property bool dockRunning: true
+            property string dockLauncher: "end"
+            property bool dockSeparators: true
+            property string dockIndicator: "dots"
+            property bool dockLabels: true
+            property string dockPinned: "firefox,thunar,com.mitchellh.ghostty"
 
             property bool weatherEnabled: false
             property string weatherCity: ""

@@ -23,3 +23,6 @@ NightLightCard 1.0 NightLightCard.qml
 CaptureSelector 1.0 CaptureSelector.qml
 CaptureToolbar 1.0 CaptureToolbar.qml
 CapturePopup 1.0 CapturePopup.qml
+Dock 1.0 Dock.qml
+DockItem 1.0 DockItem.qml
+DockMenu 1.0 DockMenu.qml

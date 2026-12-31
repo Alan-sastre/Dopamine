@@ -33,3 +33,4 @@ singleton Sounds 1.0 Sounds.qml
 singleton Mouse 1.0 Mouse.qml
 singleton Microphone 1.0 Microphone.qml
 ScriptQueue 1.0 ScriptQueue.qml
+singleton Dock 1.0 Dock.qml

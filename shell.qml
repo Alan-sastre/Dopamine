@@ -42,6 +42,16 @@ ShellRoot {
         }
     }
 
+    // Dock, uno por monitor
+    Variants {
+        model: Quickshell.screens
+
+        Dock {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
     // Launcher de aplicaciones (una sola instancia, sobre el monitor enfocado)
     Launcher {}
 
