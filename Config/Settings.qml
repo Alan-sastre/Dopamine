@@ -74,6 +74,7 @@ Scope {
     property alias islandShowClipboard: adapter.islandShowClipboard
     property alias cpuVisual: adapter.cpuVisual
     property alias ramVisual: adapter.ramVisual
+    property alias gpuVisual: adapter.gpuVisual
 
     // Márgenes efectivos: los valores nuevos empiezan en -1 para heredar
     // el margen antiguo y no romper configuraciones existentes.
@@ -84,6 +85,7 @@ Scope {
     property alias leftModules:   adapter.leftModules
     property alias centerModules: adapter.centerModules
     property alias rightModules:  adapter.rightModules
+    property alias hiddenModules: adapter.hiddenModules
 
     // ── Wallpaper ───────────────────────────────────────────────
     property alias wallpaperSync: adapter.wallpaperSync
@@ -214,9 +216,9 @@ Scope {
         barPosition = "top"
         barHeight = 34
         barOpacity = 0.85
+        chipOpacity = 1
         barMargin = 8
         barMarginX = -1
-        chipOpacity = 1
         barMarginY = -1
         barPadding = 8
         barBorderWidth = 1
@@ -244,10 +246,12 @@ Scope {
         islandShowClipboard = true
         cpuVisual = "default"
         ramVisual = "default"
+        gpuVisual = "default"
 
         leftModules = "launcher,workspaces"
         centerModules = "clock,date"
         rightModules = "cpu,ram,battery,volume,notifications,media,settings"
+        hiddenModules = ""
 
         wallpaperSync = false
 
@@ -363,6 +367,8 @@ Scope {
             center: modulesFor("center").filter(x => x !== id),
             right: modulesFor("right").filter(x => x !== id)
         }
+        // Lo que se coloca desde la bandeja debe verse, aunque se ocultara antes.
+        if (moduleSide(id) === "") setModuleVisible(id, true)
         const list = layout[target]
         const at = index === undefined || index < 0
             ? list.length
@@ -395,6 +401,8 @@ Scope {
         leftModules   = "launcher,workspaces"
         centerModules = "clock,date"
         rightModules  = "cpu,ram,battery,volume,notifications,media,settings"
+        for (const side of ["left", "center", "right"])
+            modulesFor(side).forEach(id => setModuleVisible(id, true))
     }
 
     // Presets completos: además del layout, ajustan la forma de la barra.
@@ -451,7 +459,7 @@ Scope {
         case "volume":     return showVolume
         case "media":      return showMedia
         case "notifications": return showNotifications
-        default:           return true
+        default:           return hiddenModules.split(",").indexOf(id) === -1
         }
     }
 
@@ -468,6 +476,10 @@ Scope {
         case "volume":     showVolume = value; break
         case "media":      showMedia = value; break
         case "notifications": showNotifications = value; break
+        default: {
+            const hidden = hiddenModules.split(",").filter(x => x !== "" && x !== id)
+            hiddenModules = (value ? hidden : hidden.concat(id)).join(",")
+        }
         }
     }
 
@@ -535,6 +547,7 @@ Scope {
             property string barPosition: "top"
             property int barHeight: 36
             property real barOpacity: 1.0
+            property real chipOpacity: 1.0
             property int barMargin: 6
             property int barMarginX: -1
             property int barMarginY: -1
@@ -547,7 +560,6 @@ Scope {
             property bool islandEnabled: true
             property bool barAutohide: false
             property bool barReserveSpace: true
-            property real chipOpacity: 1.0
             property string barSides: "full"
             property bool screenCorners: false
             property int screenCornerRadius: 18
@@ -565,10 +577,12 @@ Scope {
             property bool islandShowClipboard: true
             property string cpuVisual: "default"
             property string ramVisual: "default"
+            property string gpuVisual: "default"
 
             property string leftModules: "launcher,workspaces"
             property string centerModules: "clock,date"
             property string rightModules: "cpu,ram,battery,volume,notifications,media,settings"
+            property string hiddenModules: ""
 
             property bool wallpaperSync: false
 

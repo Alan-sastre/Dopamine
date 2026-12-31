@@ -11,7 +11,7 @@ Column {
 
     SectionTitle { text: "Editor de módulos" }
 
-    SettingsNote { text: "Arrastra los módulos a la columna donde quieras verlos. Puedes ocultar uno sin quitarlo de la barra, o devolverlo a la bandeja inferior para colocarlo después." }
+    SettingsNote { text: "Arrastra los módulos a la columna donde quieras verlos, o pulsa uno de «Sin colocar» para añadirlo a la derecha. Los cambios se ven al momento en la barra." }
 
     ModuleEditor {
         width: root.width
@@ -49,6 +49,12 @@ Column {
         kind: "ram"
         title: "RAM"
         description: "El mismo repertorio visual que la CPU, independiente para cada widget."
+    }
+
+    WidgetStylePicker {
+        kind: "gpu"
+        title: "GPU"
+        description: "Los mismos estilos, para el uso de la tarjeta gráfica."
     }
 
     SectionTitle { text: "Visibilidad" }

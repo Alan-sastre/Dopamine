@@ -64,7 +64,21 @@ SettingsCard {
         : kind === "sound" ? Settings.soundVisual
         : kind === "cpu" ? Settings.cpuVisual
         : kind === "media" ? Settings.mediaVisual
+        : kind === "gpu" ? Settings.gpuVisual
         : Settings.ramVisual
+
+    // Explica por qué elegir un estilo no se nota ahora mismo en la barra.
+    readonly property string notice: {
+        const id = kind === "sound" ? "volume" : kind
+        if (!Modules.exists(id)) return ""
+        if (Settings.moduleSide(id) === "")
+            return Modules.label(id) + " no está en la barra. Añádelo arriba para ver este estilo."
+        if (!Settings.moduleVisible(id))
+            return Modules.label(id) + " está oculto. Pulsa su ojo arriba para ver este estilo."
+        if (kind === "sound" && Settings.volumeMode === "compact")
+            return "El volumen está en Compacto. Elige otro modo para ver este estilo."
+        return ""
+    }
 
     implicitHeight: column.implicitHeight + 34
     height: implicitHeight
@@ -78,6 +92,7 @@ SettingsCard {
         else if (kind === "sound") Settings.soundVisual = value
         else if (kind === "media") Settings.mediaVisual = value
         else if (kind === "cpu") Settings.cpuVisual = value
+        else if (kind === "gpu") Settings.gpuVisual = value
         else Settings.ramVisual = value
     }
 
@@ -102,6 +117,18 @@ SettingsCard {
             color: Colors.textOnCard
             font.family: Colors.fontUi
             font.pixelSize: Colors.fontSizeXs
+            bottomPadding: root.notice === "" ? 9 : 0
+            wrapMode: Text.WordWrap
+        }
+
+        Text {
+            visible: root.notice !== ""
+            width: parent.width
+            text: root.notice
+            color: Colors.textStrong
+            font.family: Colors.fontUi
+            font.pixelSize: Colors.fontSizeXs
+            font.weight: Font.Medium
             bottomPadding: 9
             wrapMode: Text.WordWrap
         }
@@ -405,7 +432,7 @@ SettingsCard {
                         Row {
                             anchors.centerIn: parent
                             spacing: 3
-                            visible: (root.kind === "cpu" || root.kind === "ram")
+                            visible: (root.kind === "cpu" || root.kind === "ram" || root.kind === "gpu")
                                 && modelData.value === "bars"
 
                             Repeater {
@@ -441,7 +468,7 @@ SettingsCard {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: root.kind === "cpu" ? "18" : "44"
+                                text: root.kind === "cpu" ? "18" : root.kind === "gpu" ? "31" : "44"
                                 color: Colors.textStrong
                                 font.family: Colors.fontFamily
                                 font.pixelSize: 9

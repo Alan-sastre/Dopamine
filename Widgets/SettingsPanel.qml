@@ -114,6 +114,7 @@ PanelWindow {
         { page: "modules", label: "Estilo de media", keys: "caratula portada wave reproductor" },
         { page: "modules", label: "Estilo de CPU", keys: "barras pulso anillo procesador" },
         { page: "modules", label: "Estilo de RAM", keys: "memoria barras pulso anillo" },
+        { page: "modules", label: "Estilo de GPU", keys: "grafica barras pulso anillo" },
         { page: "modules", label: "Widgets de escritorio", keys: "reloj sistema desktop escala" },
         { page: "island", label: "Activar isla", keys: "isla capsula centro" },
         { page: "island", label: "Reproductor en la isla", keys: "media musica mpris" },

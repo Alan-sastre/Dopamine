@@ -1,5 +1,7 @@
 import QtQuick
+import Quickshell.Services.SystemTray
 import "../../Config"
+import "../../Services" as Svc
 import "."
 
 // Editor visual de la barra: arrastra módulos entre izquierda, centro y
@@ -13,6 +15,7 @@ Item {
 
     property string dragId: ""
     property bool dragging: false
+    property point dragStart
     property real dragX: 0
     property real dragY: 0
     property string dropSide: ""
@@ -41,6 +44,18 @@ Item {
         Settings.centerModules
         Settings.rightModules
         return Modules.list.filter(m => Settings.moduleSide(m.id) === "")
+    }
+
+    // Módulos colocados que la barra no dibuja porque no hay nada que mostrar.
+    readonly property string missingNote: {
+        const waiting = (id, missing, text) => missing && Settings.moduleSide(id) !== ""
+            && Settings.moduleVisible(id) ? "\n" + text : ""
+        return waiting("battery", !Svc.SystemInfo.hasBattery,
+                "Batería no aparece en la barra porque este equipo no tiene.")
+            + waiting("mouse", !Svc.Mouse.present,
+                "Batería del ratón aparecerá cuando se conecte el ratón.")
+            + waiting("tray", SystemTray.items.values.length === 0,
+                "La bandeja del sistema aparecerá cuando alguna aplicación la use.")
     }
 
     function _point(chip, mx, my) {
@@ -99,6 +114,7 @@ Item {
         const point = _point(chip, mx, my)
         root.dragId = id
         root.dragging = true
+        root.dragStart = point
         root.dragX = point.x
         root.dragY = point.y
         _updateDrop(point)
@@ -119,6 +135,9 @@ Item {
         if (side !== "") {
             const index = _indexAt(side, point)
             Settings.moveModule(root.dragId, side, index)
+        } else if (!chip.inSlot && Math.abs(point.x - root.dragStart.x)
+                + Math.abs(point.y - root.dragStart.y) < 8) {
+            Settings.moveModule(root.dragId, "right")
         }
         cancelDrag()
     }
@@ -239,7 +258,8 @@ Item {
 
             Text {
                 width: parent.width - restore.width - 8
-                text: "Arrastra un chip a una columna. Usa las flechas para ordenarlo y el ojo para ocultarlo sin quitarlo."
+                text: "Usa las flechas para ordenar un módulo, el ojo para ocultarlo sin quitarlo y la cruz para devolverlo a «Sin colocar»."
+                    + root.missingNote
                 color: Colors.textOnControl
                 font.family: Colors.fontUi
                 font.pixelSize: Colors.fontSizeXs
@@ -397,7 +417,7 @@ Item {
         property bool inSlot: true
 
         readonly property var info: Modules.info(moduleId)
-        readonly property bool shown: Settings.moduleVisible(moduleId)
+        readonly property bool shown: !inSlot || Settings.moduleVisible(moduleId)
 
         height: 36
         radius: Colors.pill(height)

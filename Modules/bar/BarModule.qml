@@ -425,6 +425,7 @@ Item {
             icon: "󰢮"
             value: Svc.Gpu.available ? Math.round(Svc.Gpu.usage) + "%" : "—"
             ratio: Svc.Gpu.usage / 100
+            visual: Settings.gpuVisual
             onClicked: root.openIslandAnchored("system")
         }
     }
