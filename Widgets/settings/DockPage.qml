@@ -408,7 +408,7 @@ Column {
 
     SettingRow {
         title: "Aspecto original"
-        description: "Devuelve todo lo anterior a como venía. Tus aplicaciones fijadas se conservan."
+        description: "Devuelve todo lo anterior a como venía, salvo tus aplicaciones fijadas y si el dock se esconde."
 
         ExpressiveButton {
             anchors.right: parent.right

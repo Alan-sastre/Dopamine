@@ -166,10 +166,9 @@ Scope {
     // Con horario, hasta cuándo manda `nightLight` (ms); 0 = no manda.
     property alias nightLightUntil: adapter.nightLightUntil
 
-    // Todo lo del dock salvo si se muestra y las aplicaciones fijadas.
+    // Todo lo del dock salvo si se muestra, si se esconde y las aplicaciones fijadas.
     function resetDockStyle(): void {
         dockPosition = "bottom"
-        dockAutohide = false
         dockSize = 48
         dockGrowth = 45
         dockGap = 8
@@ -283,6 +282,7 @@ Scope {
         overviewThumbnails = true
 
         dockEnabled = true
+        dockAutohide = false
         resetDockStyle()
         dockPinned = "firefox,thunar,com.mitchellh.ghostty"
 
