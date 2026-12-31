@@ -54,7 +54,7 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 
 Dopamine is a personal beta. The following work is deliberately left for later; it is not implemented yet.
 
-- **Packaging and installation:** PKGBUILD and AUR package, support for a system install path, no hardcoded `/home/alan/Documentos/Dopamine`, dependency detection, installer/uninstaller and autostart for both `hyprland.lua` and a standard `hyprland.conf`.
+- **Packaging and installation:** PKGBUILD and AUR package, support for a system install path and an uninstaller.
 - **Reliable state:** Pomodoro that survives restarts and suspend, editable notes with due dates and reminders, settings backup/import and per-section reset, and per-monitor layouts.
 - **Notifications:** a native Quickshell notification server or full SwayNC history, actions and per-app rules.
 - **Control center:** network and Bluetooth device lists, connect/disconnect, VPN, brightness and confirmation before suspending.
@@ -73,7 +73,22 @@ Dopamine is a personal beta. The following work is deliberately left for later; 
 
 ## Quickstart
 
-Requirements: [Quickshell](https://quickshell.org) 0.3.2+, PipeWire, UPower and Hyprland. Wallpaper palette sync also needs ImageMagick (`magick` or `convert`) and a wallpaper daemon (`awww`, `swww` or `hyprpaper`). The media panel uses any MPRIS-compatible player. The notification panel integrates with SwayNC (`swaync-client`) and does not replace it; the rest of the shell works without these optional pieces.
+### Install on Arch, CachyOS and derivatives
+
+```sh
+git clone https://github.com/Alan-sastre/Dopamine ~/Documentos/Dopamine
+~/Documentos/Dopamine/install.sh
+```
+
+The installer (its messages are in Spanish) uses `pacman` for the packages, asks before the optional ones, and adds autostart, keybinds and blur to Hyprland through `~/.config/hypr/dopamine.lua`, with a backup of `hyprland.lua`. Its keybinds replace yours on the same keys. If your `hyprland.lua` already starts Dopamine, it is left untouched. Then log out and back in. Wallpapers go in `Wallpapers`, inside your pictures folder.
+
+To undo it, delete the `require("dopamine")` line from `hyprland.lua` and the `dopamine.lua` file.
+
+To move to another computer, also copy `~/.config/dopamine` (settings) and `~/.local/state/dopamine` (notes, notifications and clipboard history; private, do not publish it).
+
+### Manual setup
+
+Requirements: [Quickshell](https://quickshell.org) 0.3.2+, PipeWire, UPower and Hyprland. Wallpaper palette sync also needs ImageMagick (`magick` or `convert`) and a wallpaper daemon (`awww`, `swww` or `hyprpaper`). The media panel uses any MPRIS-compatible player. Dopamine is its own notification daemon: do not run SwayNC, mako or dunst alongside it.
 
 Run Dopamine directly from the repository:
 
@@ -157,24 +172,25 @@ qs -p ~/Documentos/Dopamine ipc call audio setVolume 40
 
 Useful Hyprland keybind example:
 
-```conf
-bind = SUPER, SPACE, exec, qs -p ~/Documentos/Dopamine ipc call launcher toggle
-bind = SUPER, period, exec, qs -p ~/Documentos/Dopamine ipc call launcher section emojis
-bind = SUPER, TAB, exec, qs -p ~/Documentos/Dopamine ipc call overview toggle
-bind = SUPER, P, exec, qs -p ~/Documentos/Dopamine ipc call capture select
-bind = , Print, exec, qs -p ~/Documentos/Dopamine ipc call capture screen
-bind = SUPER SHIFT, P, exec, qs -p ~/Documentos/Dopamine ipc call capture record
-bind = SUPER SHIFT, T, exec, qs -p ~/Documentos/Dopamine ipc call capture text
-bind = , XF86AudioPlay, exec, qs -p ~/Documentos/Dopamine ipc call media toggle
-bind = , XF86AudioNext, exec, qs -p ~/Documentos/Dopamine ipc call media next
-bind = , XF86AudioPrev, exec, qs -p ~/Documentos/Dopamine ipc call media previous
-bind = SUPER, S, exec, qs -p ~/Documentos/Dopamine ipc call settings toggle
+```lua
+hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call launcher toggle"))
+hl.bind("SUPER + period", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call launcher section emojis"))
+hl.bind("SUPER + TAB", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call overview toggle"))
+hl.bind("SUPER + P", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call capture select"))
+hl.bind("Print", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call capture screen"))
+hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call capture record"))
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call capture text"))
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call media toggle"))
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call media next"))
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call media previous"))
+hl.bind("SUPER + S", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call settings toggle"))
 ```
 
 ## Repository Structure
 
 ```
 dopamine/
+  ├── install.sh                 # Installer for Arch and derivatives
   ├── shell.qml                  # Entry point
   ├── Config/
   │   ├── Colors.qml             # Reactive colors, fonts and geometry
@@ -438,7 +454,7 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 
 Dopamine sigue siendo una beta personal. Esto queda apuntado para después; todavía no está implementado.
 
-- **Empaquetado e instalación:** PKGBUILD y paquete AUR, ruta de instalación del sistema, sin rutas fijas a `/home/alan/Documentos/Dopamine`, detección de dependencias, instalador/desinstalador y autostart tanto para `hyprland.lua` como para un `hyprland.conf` estándar.
+- **Empaquetado e instalación:** PKGBUILD y paquete AUR, ruta de instalación del sistema y desinstalador.
 - **Estado fiable:** Pomodoro que sobreviva a reinicios y suspensión, notas editables con fechas y recordatorios, copia/importación de ajustes y reinicio por secciones, y layouts por monitor.
 - **Notificaciones:** servidor nativo de Quickshell o historial, acciones y reglas por aplicación de SwayNC.
 - **Centro de control:** listas de redes y dispositivos Bluetooth, conectar/desconectar, VPN, brillo y confirmación antes de suspender.
@@ -457,7 +473,22 @@ Dopamine sigue siendo una beta personal. Esto queda apuntado para después; toda
 
 ## Inicio rápido
 
-Requisitos: [Quickshell](https://quickshell.org) 0.3.2+, PipeWire, UPower y Hyprland. La sincronización con el wallpaper también necesita ImageMagick (`magick` o `convert`) y un daemon de fondos (`awww`, `swww` o `hyprpaper`). El panel de media usa cualquier reproductor compatible con MPRIS. El panel de notificaciones se integra con SwayNC (`swaync-client`) y no lo reemplaza; el resto del shell funciona sin estas piezas opcionales.
+### Instalar en Arch, CachyOS y derivadas
+
+```sh
+git clone https://github.com/Alan-sastre/Dopamine ~/Documentos/Dopamine
+~/Documentos/Dopamine/install.sh
+```
+
+El instalador usa `pacman` para los paquetes, pregunta antes de poner los opcionales y añade a Hyprland el arranque, los atajos y el desenfoque mediante `~/.config/hypr/dopamine.lua`, con copia de seguridad de `hyprland.lua`. Sus atajos sustituyen a los que tengas en las mismas teclas. Si tu `hyprland.lua` ya arranca Dopamine, no lo toca. Después, cierra la sesión y vuelve a entrar. Los fondos van en `Wallpapers`, dentro de tu carpeta de imágenes.
+
+Para deshacerlo, borra la línea `require("dopamine")` de `hyprland.lua` y el archivo `dopamine.lua`.
+
+Para cambiar de equipo, copia también `~/.config/dopamine` (ajustes) y `~/.local/state/dopamine` (notas, notificaciones e historial del portapapeles; es privado, no lo publiques).
+
+### A mano
+
+Requisitos: [Quickshell](https://quickshell.org) 0.3.2+, PipeWire, UPower y Hyprland. La sincronización con el wallpaper también necesita ImageMagick (`magick` o `convert`) y un daemon de fondos (`awww`, `swww` o `hyprpaper`). El panel de media usa cualquier reproductor compatible con MPRIS. Dopamine gestiona las notificaciones: no ejecutes a la vez SwayNC, mako ni dunst.
 
 Ejecuta Dopamine directamente desde el repositorio:
 
@@ -541,24 +572,25 @@ qs -p ~/Documentos/Dopamine ipc call audio setVolume 40
 
 Ejemplo de atajos en Hyprland:
 
-```conf
-bind = SUPER, SPACE, exec, qs -p ~/Documentos/Dopamine ipc call launcher toggle
-bind = SUPER, period, exec, qs -p ~/Documentos/Dopamine ipc call launcher section emojis
-bind = SUPER, TAB, exec, qs -p ~/Documentos/Dopamine ipc call overview toggle
-bind = SUPER, P, exec, qs -p ~/Documentos/Dopamine ipc call capture select
-bind = , Print, exec, qs -p ~/Documentos/Dopamine ipc call capture screen
-bind = SUPER SHIFT, P, exec, qs -p ~/Documentos/Dopamine ipc call capture record
-bind = SUPER SHIFT, T, exec, qs -p ~/Documentos/Dopamine ipc call capture text
-bind = , XF86AudioPlay, exec, qs -p ~/Documentos/Dopamine ipc call media toggle
-bind = , XF86AudioNext, exec, qs -p ~/Documentos/Dopamine ipc call media next
-bind = , XF86AudioPrev, exec, qs -p ~/Documentos/Dopamine ipc call media previous
-bind = SUPER, S, exec, qs -p ~/Documentos/Dopamine ipc call settings toggle
+```lua
+hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call launcher toggle"))
+hl.bind("SUPER + period", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call launcher section emojis"))
+hl.bind("SUPER + TAB", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call overview toggle"))
+hl.bind("SUPER + P", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call capture select"))
+hl.bind("Print", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call capture screen"))
+hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call capture record"))
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call capture text"))
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call media toggle"))
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call media next"))
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call media previous"))
+hl.bind("SUPER + S", hl.dsp.exec_cmd("qs -p ~/Documentos/Dopamine ipc call settings toggle"))
 ```
 
 ## Estructura del repositorio
 
 ```
 dopamine/
+  ├── install.sh                 # Instalador para Arch y derivadas
   ├── shell.qml                  # Entrada principal
   ├── Config/
   │   ├── Colors.qml             # Colores, fuentes y geometría reactivos

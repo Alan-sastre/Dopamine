@@ -47,7 +47,7 @@ Scope {
             .map(part => part.trim())
             .filter(part => part.length > 0)
         const dirs = raw.length > 0 ? raw
-            : ["~/Descargas/Wallpapers", "~/Documentos/FORMATEADO/Fondos"]
+            : ["~/Pictures/Wallpapers", "~/Imágenes/Wallpapers"]
         const quoted = dirs.map(dir => {
             const expanded = dir.startsWith("~") ? home + dir.slice(1) : dir
             return "'" + expanded.replace(/'/g, "'\\''") + "'"

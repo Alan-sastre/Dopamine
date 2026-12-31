@@ -195,7 +195,7 @@ Scope {
         fontScale = 1.0
         locale = "es_MX"
         githubUser = "Alan-sastre"
-        wallpaperDirs = "~/Descargas/Wallpapers\n~/Documentos/FORMATEADO/Fondos"
+        wallpaperDirs = "~/Pictures/Wallpapers\n~/Imágenes/Wallpapers"
         launcherOpacity = 1.0
         terminalApp = "ghostty"
         terminalFont = "JetBrainsMono Nerd Font"
@@ -529,7 +529,7 @@ Scope {
             property real fontScale: 1.0
             property string locale: "es_MX"
             property string githubUser: "Alan-sastre"
-            property string wallpaperDirs: "~/Descargas/Wallpapers\n~/Documentos/FORMATEADO/Fondos"
+            property string wallpaperDirs: "~/Pictures/Wallpapers\n~/Imágenes/Wallpapers"
             property real launcherOpacity: 1.0
             property string terminalApp: "ghostty"
             property string terminalFont: "JetBrainsMono Nerd Font"
