@@ -70,8 +70,10 @@ PanelWindow {
     }
 
     // ── Búsqueda ─────────────────────────────────────────────────
+    // Sin tildes: «audifonos» debe encontrar «Audífonos».
     function normalize(value) {
         return (value ?? "").toString().toLowerCase()
+            .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     }
 
     function keywordList(app) {
@@ -144,7 +146,7 @@ PanelWindow {
     // ── Resultados filtrados ─────────────────────────────────────
     readonly property var filteredApps: {
         if (root.inSection) return []
-        const raw = search.text.trim().toLowerCase()
+        const raw = normalize(search.text.trim())
         let apps = DesktopEntries.applications.values.filter(app => !app.noDisplay)
 
         if (raw === "")
@@ -278,7 +280,7 @@ PanelWindow {
 
     // Ventanas abiertas que coinciden por título o aplicación.
     readonly property var windowResults: {
-        const terms = search.text.trim().toLowerCase().split(/\s+/).filter(Boolean)
+        const terms = normalize(search.text.trim()).split(/\s+/).filter(Boolean)
         if (!root.overview || terms.length === 0) return []
         return Hyprland.toplevels.values
             .filter(window => {
@@ -299,7 +301,7 @@ PanelWindow {
     }
 
     readonly property var specialResults: {
-        const query = search.text.trim().toLowerCase()
+        const query = normalize(search.text.trim())
         if (query === "" || root.inSection) return []
         const results = []
 
@@ -315,10 +317,10 @@ PanelWindow {
 
         const terms = query.split(/\s+/).filter(Boolean)
         for (const command of root.commands) {
-            const haystack = (command.label + " " + command.keywords).toLowerCase()
+            const haystack = normalize(command.label + " " + command.keywords)
             if (terms.every(term => haystack.includes(term))) {
                 // Evita duplicar el comando si el usuario ya escribió la acción exacta.
-                if (query === command.id || query === command.label.toLowerCase()) {
+                if (query === command.id || query === normalize(command.label)) {
                     results.unshift({
                         type: "command",
                         title: command.label,
