@@ -133,7 +133,7 @@ Column {
     }
 
     SettingRow {
-        title: "Opacidad"
+        title: "Opacidad de la barra"
         description: "Fondo de la barra. A 0 desaparece, también su sombra."
 
         Slider {
@@ -145,6 +145,22 @@ Column {
             decimals: 2
             current: Settings.barOpacity
             onChanged: value => Settings.barOpacity = value
+        }
+    }
+
+    SettingRow {
+        title: "Opacidad de los widgets"
+        description: "Fondo de cada widget y de la isla. A 0 quedan solo los iconos y el texto."
+
+        Slider {
+            width: parent.width
+            anchors.verticalCenter: parent.verticalCenter
+            from: 0
+            to: 1
+            step: 0.05
+            decimals: 2
+            current: Settings.chipOpacity
+            onChanged: value => Settings.chipOpacity = value
         }
     }
 

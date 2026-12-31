@@ -29,7 +29,7 @@ Item {
         radius: root.open ? Math.min(Colors.shapePressed, height / 2) : Colors.pill(height)
         visible: root.island && root.hasContent
 
-        color: root.hovered || root.open ? Colors.control : Colors.card
+        color: root.hovered || root.open ? Colors.chipHover : Colors.chipRest
 
         Behavior on color { ColorAnimation { duration: Colors.animFast } }
         Behavior on radius {

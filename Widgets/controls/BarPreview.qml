@@ -114,7 +114,7 @@ Item {
             width: Math.max(50, miniBar.width * 0.20)
             height: Math.max(10, miniBar.height - 8)
             radius: height / 2
-            color: Colors.control
+            color: Colors.chipRest
             anchors.centerIn: miniBar
 
             Text {

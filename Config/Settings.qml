@@ -44,6 +44,7 @@ Scope {
     property alias barPosition:  adapter.barPosition
     property alias barHeight:    adapter.barHeight
     property alias barOpacity:   adapter.barOpacity
+    property alias chipOpacity:  adapter.chipOpacity
     property alias barMargin:    adapter.barMargin
     property alias barMarginX:   adapter.barMarginX
     property alias barMarginY:   adapter.barMarginY
@@ -215,6 +216,7 @@ Scope {
         barOpacity = 0.85
         barMargin = 8
         barMarginX = -1
+        chipOpacity = 1
         barMarginY = -1
         barPadding = 8
         barBorderWidth = 1
@@ -545,6 +547,7 @@ Scope {
             property bool islandEnabled: true
             property bool barAutohide: false
             property bool barReserveSpace: true
+            property real chipOpacity: 1.0
             property string barSides: "full"
             property bool screenCorners: false
             property int screenCornerRadius: 18

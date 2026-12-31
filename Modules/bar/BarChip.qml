@@ -14,13 +14,13 @@ Rectangle {
     readonly property color ink: chip.active
         ? Colors.inkOn(Colors.accent) : Colors.textStrong
     readonly property color softInk: chip.active ? chip.ink
-        : chip.hovered ? Colors.textOnControl : Colors.textOnCard
+        : chip.hovered ? Colors.textOnControl : Colors.chipSoftInk
 
     implicitWidth: chipRow.implicitWidth + 16
     implicitHeight: Math.max(20, Colors.barHeight - 6)
     radius: chip.active ? Math.min(Colors.shapeInner + 1, height / 2) : Colors.pill(height)
     color: chip.active ? Colors.accent
-        : chip.hovered ? Colors.control : Colors.card
+        : chip.hovered ? Colors.chipHover : Colors.chipRest
 
     Accessible.role: Accessible.Button
     Accessible.name: chip.accessibleName

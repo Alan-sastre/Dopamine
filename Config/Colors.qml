@@ -103,6 +103,14 @@ QtObject {
 
     // ── Transparencias ───────────────────────────────────────────
     readonly property color bgTransparent: Qt.rgba(bg.r, bg.g, bg.b, Math.max(0, Math.min(1, Settings.barOpacity)))
+
+    // Fondo de los widgets de la barra. Al pasar el puntero siempre queda algo
+    // de fondo, para que se note qué se va a pulsar.
+    readonly property color chipRest:  Qt.rgba(card.r, card.g, card.b, Math.max(0, Math.min(1, Settings.chipOpacity)))
+    readonly property color chipHover: Qt.rgba(control.r, control.g, control.b, Math.max(0.5, Math.min(1, Settings.chipOpacity)))
+    // Texto secundario de la barra: sin fondo detrás, el gris no se lee.
+    readonly property color chipSoftInk: Settings.chipOpacity < 0.5
+        ? Qt.rgba(textStrong.r, textStrong.g, textStrong.b, 0.8) : textOnCard
     readonly property color overlayDim:    Qt.rgba(0, 0, 0, 0.45)
 
     // Fondo de los paneles expresivos: más profundo que las tarjetas.

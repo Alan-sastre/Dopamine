@@ -5,7 +5,7 @@ import "../../Services" as Svc
 // Hora o fecha sin fondo; al pulsarla abre el inicio de la isla.
 Text {
     id: timeText
-    property color restColor: Colors.textOnCard
+    property color restColor: Colors.chipSoftInk
 
     font.family: Colors.fontUi
     font.pixelSize: Colors.fontSizeXs

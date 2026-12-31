@@ -237,7 +237,7 @@ Item {
             implicitWidth: workspacesRow.implicitWidth + (style === "numbers" ? 0 : 10)
             implicitHeight: root.chipHeight
             radius: Colors.pill(height)
-            color: Colors.card
+            color: Colors.chipRest
 
             Row {
                 id: workspacesRow
@@ -284,7 +284,7 @@ Item {
                             font.weight: wsBtn.isActive || wsBtn.hasWindows
                                 ? Font.DemiBold : Font.Normal
                             color: wsBtn.isActive ? Colors.inkOn(Colors.accent)
-                                : wsBtn.hasWindows ? Colors.textStrong : Colors.textOnCard
+                                : wsBtn.hasWindows ? Colors.textStrong : Colors.chipSoftInk
 
                             Behavior on color { ColorAnimation { duration: Colors.animFast } }
                         }
@@ -691,7 +691,7 @@ Item {
             implicitWidth: visible ? trayRow.implicitWidth + 10 : 0
             implicitHeight: root.chipHeight
             radius: Colors.pill(height)
-            color: Colors.card
+            color: Colors.chipRest
 
             Row {
                 id: trayRow
@@ -729,7 +729,7 @@ Item {
                             anchors.centerIn: parent
                             visible: trayIcon.status !== Image.Ready || trayIcon.paintedWidth <= 0
                             text: "󰍜"
-                            color: Colors.textOnCard
+                            color: Colors.chipSoftInk
                             font.family: Colors.iconFont
                             font.pixelSize: 14
                         }
