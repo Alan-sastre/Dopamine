@@ -75,7 +75,7 @@ PanelWindow {
         { page: "appearance", label: "Tema", keys: "colores paleta theme colores" },
         { page: "appearance", label: "Sincronizar con el wallpaper", keys: "fondo paleta colores wallpaper" },
         { page: "appearance", label: "Carpetas de fondos", keys: "wallpapers directorios imagenes galeria" },
-        { page: "appearance", label: "Color de acento", keys: "accent color principal" },
+        { page: "appearance", label: "Color de acento", keys: "accent color principal selector paleta" },
         { page: "appearance", label: "Fuente de interfaz", keys: "tipografia font ui" },
         { page: "appearance", label: "Fuente monoespaciada", keys: "tipografia font mono codigo" },
         { page: "appearance", label: "Escala del texto", keys: "tamano fuente font scale" },

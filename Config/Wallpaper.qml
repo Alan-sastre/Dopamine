@@ -33,6 +33,9 @@ Scope {
     property string _palettePath: ""
     property bool _queryAgain: false
     property bool _usingConvert: false
+    // Lectura pedida a mano: al terminar se avisa del resultado.
+    property bool _rereading: false
+    signal reread(bool ok)
     property var _entries: []
 
     // ── Galería y cambio de fondo ───────────────────────────────
@@ -144,6 +147,9 @@ Scope {
             } else if (root._palettePath !== root.path && !root._usingConvert) {
                 root._usingConvert = true
                 root._extract()
+            } else if (root._rereading) {
+                root._rereading = false
+                root.reread(root._palettePath === root.path)
             }
         }
     }
@@ -160,6 +166,14 @@ Scope {
         // Una consulta en marcha puede traer aún el fondo anterior.
         if (query.running) root._queryAgain = true
         else query.running = true
+    }
+
+    // Vuelve a leer los colores aunque el fondo sea el mismo.
+    function readAgain() {
+        root._rereading = true
+        root._usingConvert = false
+        root._palettePath = ""
+        root.refresh()
     }
 
     function _parseQuery(output) {

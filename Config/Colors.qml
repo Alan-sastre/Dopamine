@@ -34,9 +34,8 @@ QtObject {
         : palette.textSubtle
 
     // ── Acentos ─────────────────────────────────────────────────
-    readonly property color accent:      Settings.accent !== ""
-        ? Settings.accent
-        : wallpaperAccent ? Wallpaper.accent : palette.accent
+    readonly property color automaticAccent: wallpaperAccent ? Wallpaper.accent : palette.accent
+    readonly property color accent:      Settings.accent !== "" ? Settings.accent : automaticAccent
     readonly property color accentAlt:   wallpaperAccent ? Wallpaper.accentAlt : palette.accentAlt
     readonly property color green:       palette.green
     readonly property color yellow:      palette.yellow

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Io
 import "../../Config"
+import "../../Services" as Svc
 import "../controls"
 
 Column {
@@ -12,6 +13,16 @@ Column {
     SectionTitle { text: "Vista previa" }
 
     BarPreview { width: root.width }
+
+    SectionTitle { text: "Color de acento" }
+
+    ColorRow {
+        title: "Color de toda la interfaz"
+        description: "Automático usa el del fondo o el del tema. Los colores solo de la barra están en la página Barra."
+        value: Settings.accent
+        automatic: Colors.automaticAccent
+        onPicked: value => Settings.accent = value
+    }
 
     SectionTitle { text: "Tema" }
 
@@ -53,9 +64,18 @@ Column {
 
     SettingRow {
         title: "Paleta detectada"
-        description: Wallpaper.ready
-            ? Wallpaper.path.split("/").pop() + " · " + Wallpaper.source
-            : "Sin wallpaper detectado (awww, swww o hyprpaper)."
+        description: !Wallpaper.ready ? "Sin wallpaper detectado (awww, swww o hyprpaper)."
+            : !Settings.wallpaperSync ? "No se está usando: la sincronización está apagada."
+            : Settings.accent !== "" ? "El color de acento que elegiste tapa el del fondo."
+            : Wallpaper.path.split("/").pop() + " · " + Wallpaper.source
+
+        Connections {
+            target: Wallpaper
+            function onReread(ok) {
+                if (ok) Svc.Toast.success("Colores del fondo aplicados")
+                else Svc.Toast.error("No se pudieron leer los colores del fondo")
+            }
+        }
 
         Row {
             anchors.right: parent.right
@@ -74,14 +94,21 @@ Column {
                     height: 24
                     radius: Colors.pill(height)
                     color: modelData
+                    border.width: 1
+                    border.color: Colors.textOnCard
                 }
             }
 
             ExpressiveButton {
                 onCard: true
                 icon: "󰑐"
-                text: "Extraer ahora"
-                onClicked: Wallpaper.refresh()
+                text: "Usar colores del fondo"
+                enabled: Wallpaper.path !== ""
+                onClicked: {
+                    Settings.wallpaperSync = true
+                    Settings.accent = ""
+                    Wallpaper.readAgain()
+                }
             }
         }
     }
@@ -185,76 +212,6 @@ Column {
         Settings.wallpaperDirs = current.join("\n")
         dirsEdit.text = Settings.wallpaperDirs
         Wallpaper.scan()
-    }
-
-    SectionTitle { text: "Color de acento" }
-
-    SettingsCard {
-        height: 68
-
-        Row {
-            x: 18
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
-
-            ExpressiveButton {
-                onCard: true
-                text: "Auto"
-                checked: Settings.accent === ""
-                onClicked: Settings.accent = ""
-            }
-
-            Repeater {
-                model: Themes.accentPresets
-
-                delegate: Rectangle {
-                    id: swatch
-                    required property var modelData
-                    readonly property bool active: Settings.accent === modelData.value
-
-                    width: 36
-                    height: 36
-                    radius: active ? Colors.shapePressed : Colors.pill(height)
-                    color: modelData.value
-                    scale: swatchMouse.containsMouse && !active ? 1.1 : 1
-
-                    activeFocusOnTab: true
-                    Accessible.role: Accessible.RadioButton
-                    Accessible.name: "Acento " + (modelData.name ?? modelData.value)
-                    Accessible.checked: active
-                    Keys.onSpacePressed: Settings.accent = modelData.value
-                    Keys.onReturnPressed: Settings.accent = modelData.value
-
-                    Behavior on scale { NumberAnimation { duration: Colors.animFast } }
-                    Behavior on radius {
-                        NumberAnimation {
-                            duration: Colors.animShape
-                            easing.type: Easing.OutBack
-                            easing.overshoot: Colors.overshoot
-                        }
-                    }
-
-                    FocusRing { control: swatch }
-
-                    Text {
-                        anchors.centerIn: parent
-                        visible: swatch.active
-                        text: "󰄬"
-                        color: Colors.inkOn(swatch.color)
-                        font.family: Colors.iconFont
-                        font.pixelSize: 17
-                    }
-
-                    MouseArea {
-                        id: swatchMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Settings.accent = swatch.modelData.value
-                    }
-                }
-            }
-        }
     }
 
     SectionTitle { text: "Tipografía" }
