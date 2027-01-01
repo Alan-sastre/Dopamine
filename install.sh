@@ -19,6 +19,7 @@ required=(
 # Cada uno activa una función; sin él, el resto sigue funcionando.
 extras=(
     gpu-screen-recorder ffmpeg                    # grabar la pantalla
+    mpvpaper                                      # fondos de vídeo (con ffmpeg)
     tesseract tesseract-data-spa tesseract-data-eng  # copiar texto de la pantalla
     hyprsunset hyprlock                           # luz nocturna y bloqueo
     networkmanager bluez bluez-utils power-profiles-daemon  # centro de control
@@ -47,6 +48,19 @@ install_packages() {
     echo "Faltan: ${missing[*]}"
     # pacman -S no entiende «>=»: se le pasa solo el nombre.
     sudo pacman -S --needed "${missing[@]%%[<>=]*}"
+}
+
+# Con un solo nombre desconocido, pacman no instala ninguno: se apartan antes.
+install_extras() {
+    local package available=()
+    for package in "${extras[@]}"; do
+        if pacman -T "$package" > /dev/null || pacman -Si "$package" &> /dev/null; then
+            available+=("$package")
+        else
+            warn "$package no está en tus repositorios; búscalo en AUR si lo quieres."
+        fi
+    done
+    install_packages "${available[@]}"
 }
 
 # hyprland.lua sin las líneas comentadas.
@@ -160,7 +174,7 @@ install_packages "${required[@]}"
 say "Paquetes opcionales"
 echo "Grabar, copiar texto, luz nocturna, bloqueo, Wi-Fi, Bluetooth, energía, brillo y archivos."
 if confirm "¿Instalar los que falten?"; then
-    install_packages "${extras[@]}" || warn "No se han instalado los opcionales; el resto continúa."
+    install_extras || warn "No se han instalado los opcionales; el resto continúa."
 fi
 
 say "Hyprland"

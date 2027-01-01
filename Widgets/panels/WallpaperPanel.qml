@@ -27,7 +27,7 @@ Column {
     EmptyState {
         visible: Wallpaper.images.length === 0 && !Wallpaper.scanning
         icon: "󰸉"
-        title: "No hay imágenes"
+        title: "No hay fondos"
         hint: "Añade una carpeta en Ajustes › Apariencia."
     }
 
@@ -45,7 +45,9 @@ Column {
         delegate: Item {
             id: tile
             required property string modelData
-            readonly property bool current: Wallpaper.path === modelData
+            readonly property string still: Wallpaper.stills[modelData] || ""
+            readonly property bool isVideo: still !== modelData
+            readonly property bool current: Wallpaper.path === still
             readonly property bool applying: Wallpaper.pendingPath === modelData
                 && Wallpaper.applying
 
@@ -75,7 +77,7 @@ Column {
 
                 Image {
                     anchors.fill: parent
-                    source: tile.modelData
+                    source: tile.still
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     cache: false
@@ -108,6 +110,24 @@ Column {
                         font.pixelSize: Colors.fontSizeXs
                         elide: Text.ElideMiddle
                     }
+                }
+            }
+
+            Rectangle {
+                visible: tile.isVideo
+                x: 8
+                y: 8
+                width: 26
+                height: 26
+                radius: Colors.pill(height)
+                color: Colors.bgAlt
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰕧"
+                    color: Colors.readable(Colors.text, Colors.bgAlt)
+                    font.family: Colors.iconFont
+                    font.pixelSize: 15
                 }
             }
 

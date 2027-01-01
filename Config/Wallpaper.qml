@@ -37,6 +37,9 @@ Scope {
 
     // ── Galería y cambio de fondo ───────────────────────────────
     property var images: []
+    // Imagen con la que se muestra cada fondo: la suya o un fotograma del vídeo.
+    property var stills: ({})
+    readonly property string scriptPath: Quickshell.shellPath("scripts/wallpaper.py")
     property bool scanning: false
     property bool applying: false
     property string pendingPath: ""
@@ -57,17 +60,23 @@ Scope {
         return "for d in " + quoted.join(" ") + "; do "
             + "if [ -d \"$d\" ]; then find \"$d\" -maxdepth 1 -type f "
             + "\\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' "
-            + "-o -iname '*.webp' -o -iname '*.gif' \\) -printf '%D:%i\\t%p\\n'; fi; done "
-            + "| awk -F '\\t' '!seen[$1]++' | cut -f 2- | sort"
+            + "-o -iname '*.webp' -o -iname '*.gif' "
+            + "-o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' \\) -printf '%D:%i\\t%p\\n'; fi; done "
+            + "| awk -F '\\t' '!seen[$1]++' | cut -f 2- | sort | python3 \"$0\" stills"
     }
 
     Process {
         id: scanner
-        command: ["sh", "-c", root.scanCommand()]
+        command: ["sh", "-c", root.scanCommand(), root.scriptPath]
         stdout: StdioCollector {
             onStreamFinished: {
-                const list = text.split("\n").map(line => line.trim()).filter(line => line.length > 0)
-                root.images = list
+                const stills = {}
+                for (const line of text.split("\n")) {
+                    const [path, still] = line.split("\t")
+                    if (still) stills[path] = still
+                }
+                root.stills = stills
+                root.images = Object.keys(stills)
                 root.scanning = false
             }
         }
@@ -84,6 +93,12 @@ Scope {
         }
     }
 
+    // Al iniciar sesión, awww recupera el fotograma; el vídeo se reanuda aquí.
+    Process {
+        command: ["python3", root.scriptPath, "restore"]
+        running: true
+    }
+
     function scan() {
         if (root.scanning) return
         root.scanning = true
@@ -95,11 +110,7 @@ Scope {
         root.applying = true
         // `path` cambia al confirmarlo la consulta: así se leen sus colores.
         root.pendingPath = path
-        applier.command = ["awww", "img", path,
-            "--transition-type", transition || "random",
-            "--transition-duration", "1.2",
-            "--transition-fps", "60",
-            "--resize", "crop"]
+        applier.command = ["python3", root.scriptPath, "apply", path, transition || "random"]
         applier.running = true
     }
 

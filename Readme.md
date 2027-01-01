@@ -40,6 +40,7 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - Illustrated live previews and per-widget style pickers: collapsible volume, animated sound bars, CPU/RAM bars or pulse
 - Motion, clock format and menu opacity controls
 - Wallpaper gallery inside the island with animated transitions (awww)
+- **Video wallpapers** (`.mp4`, `.webm`, `.mkv`) from the same gallery, with their own palette (needs `mpvpaper` and `ffmpeg`)
 - **Workspace styles**: numbers, dots, bars or rings, with per-monitor active state
 - **Chip styles**: icon or progress ring, with values always, on hover or never
 - **Quick layout presets**: island, grouped, spread, minimal and bezel
@@ -445,6 +446,7 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 - **Estilos de indicadores**: icono o anillo de progreso, con cifras siempre, al pasar el puntero o nunca
 - **Layouts rápidos**: isla, agrupada, extendida, minimal y bisel
 - **Editor de módulos drag-and-drop**: mueve launcher, workspaces, reloj, fecha, CPU, RAM, batería, volumen, media, notificaciones y ajustes entre izquierda, centro y derecha
+- **Fondos de vídeo** (`.mp4`, `.webm`, `.mkv`) desde la misma galería, con su propia paleta (necesita `mpvpaper` y `ffmpeg`)
 - **Paleta adaptativa al wallpaper**: muestrea el fondo activo (`awww`, `swww` o `hyprpaper`) con ImageMagick y tiñe barra, overlays y acentos
 - **Dynamic island**: la cápsula central abre un panel dinámico con calendario, sistema, batería, audio, media MPRIS y notificaciones de SwayNC
 - **Módulos de media y notificaciones**: controles MPRIS en la isla e integración con SwayNC sin reemplazar tu daemon de notificaciones
