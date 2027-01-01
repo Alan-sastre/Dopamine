@@ -13,7 +13,7 @@ BarChip {
         anchors.verticalCenter: parent.verticalCenter
         text: iconChip.icon
         color: iconChip.active ? iconChip.ink
-            : iconChip.highlighted ? Colors.accent : iconChip.ink
+            : iconChip.highlighted ? Colors.barAccent : iconChip.ink
         font.family: Colors.iconFont
         font.pixelSize: Colors.iconSize
     }

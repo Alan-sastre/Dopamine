@@ -47,6 +47,10 @@ Scope {
     property alias barHeight:    adapter.barHeight
     property alias barOpacity:   adapter.barOpacity
     property alias chipOpacity:  adapter.chipOpacity
+    property alias barColor:     adapter.barColor
+    property alias chipColor:    adapter.chipColor
+    property alias barInk:       adapter.barInk
+    property alias barAccent:    adapter.barAccent
     property alias barMargin:    adapter.barMargin
     property alias barMarginX:   adapter.barMarginX
     property alias barMarginY:   adapter.barMarginY
@@ -219,6 +223,10 @@ Scope {
         barHeight = 34
         barOpacity = 0.85
         chipOpacity = 1
+        barColor = ""
+        chipColor = ""
+        barInk = ""
+        barAccent = ""
         barMargin = 8
         barMarginX = -1
         barMarginY = -1
@@ -554,6 +562,11 @@ Scope {
             property int barHeight: 36
             property real barOpacity: 1.0
             property real chipOpacity: 1.0
+            // Colores propios de la barra; vacío, los del tema.
+            property string barColor: ""
+            property string chipColor: ""
+            property string barInk: ""
+            property string barAccent: ""
             property int barMargin: 6
             property int barMarginX: -1
             property int barMarginY: -1

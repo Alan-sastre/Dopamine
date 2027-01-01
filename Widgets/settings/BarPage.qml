@@ -12,6 +12,46 @@ Column {
 
     BarPreview { width: root.width }
 
+    SectionTitle { text: "Colores" }
+
+    ColorRow {
+        title: "Fondo de la barra"
+        description: "Si la barra es transparente, al elegir un color se vuelve visible."
+        value: Settings.barColor
+        automatic: Colors.bg
+        onPicked: value => {
+            Settings.barColor = value
+            if (value !== "" && Settings.barOpacity === 0) Settings.barOpacity = 1
+        }
+    }
+
+    ColorRow {
+        title: "Fondo de los widgets"
+        description: "También el de la isla. Si son transparentes, se vuelven visibles."
+        value: Settings.chipColor
+        automatic: Colors.card
+        onPicked: value => {
+            Settings.chipColor = value
+            if (value !== "" && Settings.chipOpacity === 0) Settings.chipOpacity = 1
+        }
+    }
+
+    ColorRow {
+        title: "Texto e iconos"
+        description: "En automático se adapta al fondo para que se lea."
+        value: Settings.barInk
+        automatic: Colors.barInk
+        onPicked: value => Settings.barInk = value
+    }
+
+    ColorRow {
+        title: "Color destacado"
+        description: "Escritorio activo, indicadores y panel abierto."
+        value: Settings.barAccent
+        automatic: Colors.accent
+        onPicked: value => Settings.barAccent = value
+    }
+
     SectionTitle { text: "Diseño" }
 
     WidgetStylePicker {

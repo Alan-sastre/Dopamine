@@ -98,7 +98,7 @@ Item {
                     width: 5
                     height: 5
                     radius: 2.5
-                    color: index === 0 ? Colors.accent : Colors.textOnCard
+                    color: index === 0 ? Colors.barAccent : Colors.chipSoftInk
                 }
             }
 
@@ -106,7 +106,7 @@ Item {
                 width: 12
                 height: 4
                 radius: 2
-                color: Colors.textOnCard
+                color: Colors.chipSoftInk
             }
         }
 
@@ -120,7 +120,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: root.clockText
-                color: Colors.textStrong
+                color: Colors.barInk
                 font.family: Colors.fontFamily
                 font.pixelSize: Math.max(6, Math.min(11, height - 3))
             }
@@ -135,14 +135,14 @@ Item {
                 width: 14
                 height: 3
                 radius: 1.5
-                color: Colors.accent
+                color: Colors.barAccent
             }
 
             Rectangle {
                 width: 7
                 height: 7
                 radius: 1
-                color: Colors.textOnCard
+                color: Colors.chipSoftInk
             }
         }
 

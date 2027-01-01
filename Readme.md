@@ -117,7 +117,7 @@ qs -p ~/Documentos/Dopamine ipc call settings toggle
 The panel includes:
 
 - **Appearance**: theme, accent color, wallpaper palette sync, UI and monospace fonts, text scale and locale
-- **Bar**: integrated/floating/capsule style, top/bottom position, height, bar and widget opacity, outer margin X/Y, inner padding, border width, radius, full/bare surface, autohide, reserved space, shadow, workspace count, workspace style, chip style/figure and separators
+- **Bar**: integrated/floating/capsule style, top/bottom position, height, bar and widget opacity, fixed colors for the bar, widgets, text and highlight, outer margin X/Y, inner padding, border width, radius, full/bare surface, autohide, reserved space, shadow, workspace count, workspace style, chip style/figure and separators
 - **Modules**: drag modules between left, centre and right or click one to add it, reorder them, hide them or reset the layout; media and notifications are available as bar modules; enable and scale desktop widgets
 - **Island**: enable the dynamic island, show/hide media and notifications, open the island, toggle SwayNC Do Not Disturb or open the SwayNC centre
 - **Launcher**: width, height, descriptions and fuzzy search
@@ -519,7 +519,7 @@ qs -p ~/Documentos/Dopamine ipc call settings toggle
 El panel incluye:
 
 - **Apariencia**: tema, color de acento, sincronización con el wallpaper, fuentes de interfaz y monoespaciada, escala de texto e idioma
-- **Barra**: estilo integrado/flotante/cápsula, posición arriba/abajo, altura, opacidad de la barra y de los widgets, margen exterior X/Y, padding interior, grosor del borde, radio, superficie completa/desnuda, autoocultar, espacio reservado, sombra, cantidad de workspaces, estilo de workspaces, estilo de indicadores y separadores
+- **Barra**: estilo integrado/flotante/cápsula, posición arriba/abajo, altura, opacidad de la barra y de los widgets, colores fijos para la barra, los widgets, el texto y lo destacado, margen exterior X/Y, padding interior, grosor del borde, radio, superficie completa/desnuda, autoocultar, espacio reservado, sombra, cantidad de workspaces, estilo de workspaces, estilo de indicadores y separadores
 - **Módulos**: arrastra módulos entre izquierda, centro y derecha o pulsa uno para añadirlo, reordénalos, ocúltalos o restablece el layout; media y notificaciones están disponibles como módulos; activa y escala los widgets de escritorio
 - **Isla**: activa la isla dinámica, muestra u oculta media y notificaciones, abre la isla, alterna No molestar de SwayNC o abre su centro
 - **Launcher**: ancho, alto, descripciones y búsqueda difusa

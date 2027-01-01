@@ -102,15 +102,43 @@ QtObject {
     }
 
     // ── Transparencias ───────────────────────────────────────────
-    readonly property color bgTransparent: Qt.rgba(bg.r, bg.g, bg.b, Math.max(0, Math.min(1, Settings.barOpacity)))
+    readonly property color bgTransparent: Qt.rgba(barBase.r, barBase.g, barBase.b,
+        Math.max(0, Math.min(1, Settings.barOpacity)))
+
+    // ── Barra ────────────────────────────────────────────────────
+    // Cada color puede fijarse en los ajustes; si no, sale del tema.
+    readonly property bool customBar:  _isHex(Settings.barColor)
+    readonly property bool customChip: _isHex(Settings.chipColor)
+    readonly property bool customInk:  _isHex(Settings.barInk)
+    readonly property color barBase:   customBar ? Settings.barColor : bg
+    readonly property color chipBase:  customChip ? Settings.chipColor : card
+    readonly property color barAccent: _isHex(Settings.barAccent) ? Settings.barAccent : accent
+    // Un tono más, para el puntero encima y las pistas de los indicadores.
+    readonly property color barControl: customChip
+        ? _mix(chipBase, _luminance(chipBase) < 0.18 ? 1 : 0, 0.14) : control
+
+    // Con un fondo elegido a mano, el texto automático se ajusta para leerse.
+    readonly property bool inkOnChip: Settings.chipOpacity >= 0.5
+    readonly property bool fitInk: inkOnChip ? customChip : customBar && Settings.barOpacity >= 0.5
+    readonly property color _inkFill: inkOnChip ? chipBase : barBase
+    readonly property color barInk: customInk ? Settings.barInk
+        : fitInk ? readable(text, _inkFill) : textStrong
+    // Texto secundario de la barra: sin fondo detrás, el gris no se lee.
+    readonly property color chipSoftInk: customInk || !inkOnChip
+        ? Qt.rgba(barInk.r, barInk.g, barInk.b, 0.8)
+        : fitInk ? readable(textMuted, _inkFill) : textOnCard
+    readonly property color chipHoverInk: customInk ? barInk
+        : customChip ? readable(textMuted, barControl) : textOnControl
 
     // Fondo de los widgets de la barra. Al pasar el puntero siempre queda algo
     // de fondo, para que se note qué se va a pulsar.
-    readonly property color chipRest:  Qt.rgba(card.r, card.g, card.b, Math.max(0, Math.min(1, Settings.chipOpacity)))
-    readonly property color chipHover: Qt.rgba(control.r, control.g, control.b, Math.max(0.5, Math.min(1, Settings.chipOpacity)))
-    // Texto secundario de la barra: sin fondo detrás, el gris no se lee.
-    readonly property color chipSoftInk: Settings.chipOpacity < 0.5
-        ? Qt.rgba(textStrong.r, textStrong.g, textStrong.b, 0.8) : textOnCard
+    readonly property color chipRest:  Qt.rgba(chipBase.r, chipBase.g, chipBase.b, Math.max(0, Math.min(1, Settings.chipOpacity)))
+    readonly property color chipHover: Qt.rgba(barControl.r, barControl.g, barControl.b, Math.max(0.5, Math.min(1, Settings.chipOpacity)))
+
+    function _isHex(value) {
+        return /^#[0-9a-f]{6}$/i.test(value)
+    }
+
     readonly property color overlayDim:    Qt.rgba(0, 0, 0, 0.45)
 
     // Fondo de los paneles expresivos: más profundo que las tarjetas.

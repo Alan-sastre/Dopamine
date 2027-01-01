@@ -12,7 +12,7 @@ Text {
     horizontalAlignment: Text.AlignHCenter
     text: transport.icon
     color: transportMouse.containsMouse && !transport.chip.active
-        ? Colors.accent : transport.chip.ink
+        ? Colors.barAccent : transport.chip.ink
     font.family: Colors.iconFont
     font.pixelSize: 14
 

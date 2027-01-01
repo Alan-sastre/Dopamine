@@ -2,6 +2,7 @@ module Widgets.controls
 
 Toggle       1.0 Toggle.qml
 Slider       1.0 Slider.qml
+ColorRow     1.0 ColorRow.qml
 Segmented    1.0 Segmented.qml
 SettingRow   1.0 SettingRow.qml
 SectionTitle 1.0 SectionTitle.qml

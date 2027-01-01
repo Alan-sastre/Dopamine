@@ -10,7 +10,7 @@ Text {
     font.family: Colors.fontUi
     font.pixelSize: Colors.fontSizeXs
     font.features: { "tnum": 1 }
-    color: timePointer.containsMouse ? Colors.accent : timeText.restColor
+    color: timePointer.containsMouse ? Colors.barAccent : timeText.restColor
     verticalAlignment: Text.AlignVCenter
 
     Behavior on color { ColorAnimation { duration: Colors.animFast } }

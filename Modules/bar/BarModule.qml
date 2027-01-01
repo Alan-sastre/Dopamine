@@ -262,8 +262,8 @@ Item {
                             : workspaces.style === "bars" ? 13 : 21
                         implicitHeight: root.chipHeight
                         radius: Colors.pill(height)
-                        color: numbered && isActive ? Colors.accent
-                            : wsPointer.containsMouse ? Colors.control : "transparent"
+                        color: numbered && isActive ? Colors.barAccent
+                            : wsPointer.containsMouse ? Colors.barControl : "transparent"
 
                         Behavior on color { ColorAnimation { duration: Colors.animFast } }
                         Behavior on implicitWidth {
@@ -282,8 +282,8 @@ Item {
                             font.pixelSize: Colors.fontSizeXs
                             font.weight: wsBtn.isActive || wsBtn.hasWindows
                                 ? Font.DemiBold : Font.Normal
-                            color: wsBtn.isActive ? Colors.inkOn(Colors.accent)
-                                : wsBtn.hasWindows ? Colors.textStrong : Colors.chipSoftInk
+                            color: wsBtn.isActive ? Colors.inkOn(Colors.barAccent)
+                                : wsBtn.hasWindows ? Colors.barInk : Colors.chipSoftInk
 
                             Behavior on color { ColorAnimation { duration: Colors.animFast } }
                         }
@@ -307,8 +307,8 @@ Item {
                             width: wsBtn.isActive ? 22 : 8
                             height: 8
                             radius: Colors.pill(height)
-                            color: wsBtn.isActive ? Colors.accent
-                                : wsBtn.hasWindows ? Colors.textStrong : Qt.lighter(Colors.control, 1.3)
+                            color: wsBtn.isActive ? Colors.barAccent
+                                : wsBtn.hasWindows ? Colors.barInk : Qt.lighter(Colors.barControl, 1.3)
 
                             Behavior on width {
                                 NumberAnimation {
@@ -326,8 +326,8 @@ Item {
                             width: 5
                             height: wsBtn.isActive ? 16 : (wsBtn.hasWindows ? 11 : 6)
                             radius: Colors.pill(width)
-                            color: wsBtn.isActive ? Colors.accent
-                                : wsBtn.hasWindows ? Colors.textStrong : Qt.lighter(Colors.control, 1.3)
+                            color: wsBtn.isActive ? Colors.barAccent
+                                : wsBtn.hasWindows ? Colors.barInk : Qt.lighter(Colors.barControl, 1.3)
 
                             Behavior on height { NumberAnimation { duration: Colors.animFast } }
                         }
@@ -341,8 +341,8 @@ Item {
                             radius: Colors.pill(height)
                             color: "transparent"
                             border.width: 2
-                            border.color: wsBtn.isActive ? Colors.accent
-                                : wsBtn.hasWindows ? Colors.textStrong : Qt.lighter(Colors.control, 1.3)
+                            border.color: wsBtn.isActive ? Colors.barAccent
+                                : wsBtn.hasWindows ? Colors.barInk : Qt.lighter(Colors.barControl, 1.3)
 
                             Rectangle {
                                 anchors.centerIn: parent
@@ -381,7 +381,7 @@ Item {
             text: Svc.Clock.timeShort
             font.pixelSize: Colors.fontSizeLg
             font.weight: Font.Bold
-            restColor: Colors.textStrong
+            restColor: Colors.barInk
         }
     }
 
@@ -483,7 +483,7 @@ Item {
                 font.pixelSize: Colors.iconSize
                 color: micChip.active ? micChip.ink
                     : Svc.Microphone.muted ? Colors.red
-                    : Svc.Microphone.inUse ? Colors.accent : micChip.ink
+                    : Svc.Microphone.inUse ? Colors.barAccent : micChip.ink
 
                 MouseArea {
                     anchors.fill: parent
@@ -737,7 +737,7 @@ Item {
                         width: 24
                         height: root.chipHeight
                         radius: Colors.pill(height)
-                        color: trayPointer.containsMouse || dragging ? Colors.control : "transparent"
+                        color: trayPointer.containsMouse || dragging ? Colors.barControl : "transparent"
 
                         Accessible.role: Accessible.Button
                         Accessible.name: Svc.Tray.label(item)
@@ -859,7 +859,7 @@ Item {
         readonly property bool showValue: Settings.chipFigure === "always"
             || (Settings.chipFigure === "hover" && chip.hovered)
         readonly property color mark: chip.active ? chip.ink
-            : chip.alert ? Colors.red : Colors.accent
+            : chip.alert ? Colors.red : Colors.barAccent
         readonly property color figure: chip.alert && !chip.active ? Colors.red : chip.ink
         property int tick: 0
 
@@ -1070,10 +1070,10 @@ Item {
                 activeFocusOnTab: false
                 accessibleName: "Volumen"
                 fill: volumeChip.active ? volumeChip.ink
-                    : Svc.Audio.muted ? Colors.textMuted : Colors.accent
+                    : Svc.Audio.muted ? Colors.textMuted : Colors.barAccent
                 track: volumeChip.active
                     ? Qt.rgba(volumeChip.ink.r, volumeChip.ink.g, volumeChip.ink.b, 0.28)
-                    : volumeChip.hovered ? Qt.lighter(Colors.control, 1.3) : Colors.control
+                    : volumeChip.hovered ? Qt.lighter(Colors.barControl, 1.3) : Colors.barControl
                 value: Svc.Audio.volume / 100
                 onMoved: value => Svc.Audio.setVolume(Math.round(value * 100))
             }
@@ -1087,7 +1087,7 @@ Item {
                 level: Svc.Audio.volume / 100
                 active: Svc.Media.playing && !Svc.Audio.muted
                 barColor: volumeChip.active ? volumeChip.ink
-                    : Svc.Audio.muted ? volumeChip.softInk : Colors.accent
+                    : Svc.Audio.muted ? volumeChip.softInk : Colors.barAccent
             }
         }
 

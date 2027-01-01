@@ -243,7 +243,7 @@ PanelWindow {
             width: 3
             height: Colors.barHeight - 8
             radius: 1.5
-            color: Colors.accent
+            color: Colors.barAccent
             z: 3
         }
 
@@ -254,7 +254,7 @@ PanelWindow {
             width: height
             height: Math.max(20, Colors.barHeight - 6)
             radius: Colors.pill(height)
-            color: Colors.control
+            color: Colors.barControl
             z: 4
 
             Image {
