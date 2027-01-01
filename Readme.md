@@ -5,7 +5,7 @@
 
 <p align="center">
   <a href="./assets/Video/Dopamine.mp4"><img src="./assets/Video/Dopamine.webp" alt="Demo: dock, launcher, workspaces, home panel, wallpapers and settings" width="900"></a><br>
-  <a href="./assets/Video/Dopamine.mp4">Watch the full-quality video</a>
+  <a href="https://alan-sastre.github.io/Dopamine-web/"><b>Visit the website</b></a> | <a href="./assets/Video/Dopamine.mp4">Watch the full-quality video</a>
 </p>
 
 Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to customize and extend, while providing a clean and modern interface.
@@ -410,7 +410,7 @@ Read the [LICENSE](./LICENSE) file for more information.<br>
 
 <p align="center">
   <a href="./assets/Video/Dopamine.mp4"><img src="./assets/Video/Dopamine.webp" alt="Demostración: dock, lanzador, escritorios, inicio, fondos y ajustes" width="900"></a><br>
-  <a href="./assets/Video/Dopamine.mp4">Ver el vídeo en alta calidad</a>
+  <a href="https://alan-sastre.github.io/Dopamine-web/"><b>Visita la web</b></a> | <a href="./assets/Video/Dopamine.mp4">Ver el vídeo en alta calidad</a>
 </p>
 
 Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para ser fácil de personalizar y extender, mientras proporciona una interfaz limpia y moderna.<br>
