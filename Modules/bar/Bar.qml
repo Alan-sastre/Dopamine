@@ -23,7 +23,12 @@ PanelWindow {
     // detectar el puntero; al entrar se revela y se vuelve a ocultar al salir.
     property bool revealed: !Settings.barAutohide
 
-    implicitHeight: revealed ? fullHeight : (Settings.barAutohide ? 3 : fullHeight)
+    readonly property int shownHeight: revealed ? fullHeight : (Settings.barAutohide ? 3 : fullHeight)
+    // Mientras se pulsa algo que se puede arrastrar, la ventana ocupa toda la
+    // pantalla: Hyprland corta el arrastre en cuanto el puntero sale de ella.
+    property bool grabbing: false
+
+    implicitHeight: grabbing ? screen.height : shownHeight
 
     anchors {
         top:    bar.atTop
@@ -81,6 +86,55 @@ PanelWindow {
         }
     }
 
+    // ── Arrastrar un módulo por la barra ─────────────────────────
+    property string dragIcon: ""
+    property real dragX: 0
+    property var dragSpot: null
+
+    function dragModule(id, x, icon) {
+        bar.dragIcon = icon
+        bar.dragX = x
+        bar.dragSpot = bar.spotAt(id, x)
+    }
+
+    function dropModule(id) {
+        const spot = bar.dragSpot
+        bar.cancelDrag()
+        if (spot) Settings.moveModule(id, spot.side, spot.index)
+    }
+
+    function cancelDrag() {
+        bar.dragSpot = null
+        bar.grabbing = false
+    }
+
+    // Hueco entre módulos más cercano a `x`. El índice no cuenta al propio
+    // módulo, que se quita antes de colocarlo.
+    function spotAt(id, x) {
+        const empty = { left: bar.contentMarginX, center: bar.width / 2,
+            right: bar.width - bar.contentMarginX }
+        const sections = { left: leftSection, center: centerSection, right: rightSection }
+        let best = null
+        for (const side in sections) {
+            const spots = []
+            let index = 0
+            for (let i = 0; i < sections[side].modules.count; i++) {
+                const module = sections[side].modules.itemAt(i)
+                if (!module || module.moduleId === id) continue
+                if (module.visible) {
+                    const start = module.mapToItem(content, 0, 0).x
+                    spots.push({ side: side, index: index, x: start - 3 },
+                        { side: side, index: index + 1, x: start + module.width + 3 })
+                }
+                index++
+            }
+            if (spots.length === 0) spots.push({ side: side, index: 0, x: empty[side] })
+            for (const spot of spots)
+                if (!best || Math.abs(spot.x - x) < Math.abs(best.x - x)) best = spot
+        }
+        return best
+    }
+
     color: "transparent"
 
     WlrLayershell.namespace:    "dopamine-bar"
@@ -103,11 +157,10 @@ PanelWindow {
     // ── Fondo ────────────────────────────────────────────────────
     Rectangle {
         id: background
-        anchors.fill: parent
-        anchors.leftMargin:   bar.marginX
-        anchors.rightMargin:  bar.marginX
-        anchors.topMargin:    bar.marginY
-        anchors.bottomMargin: bar.marginY
+        x: bar.marginX
+        y: content.y + bar.marginY
+        width: parent.width - bar.marginX * 2
+        height: content.height - bar.marginY * 2
 
         visible: bar.revealed && !bar.bare
         opacity: bar.revealed ? 1 : 0
@@ -142,11 +195,14 @@ PanelWindow {
     // ── Contenido ────────────────────────────────────────────────
     Item {
         id: content
-        anchors.fill: parent
+        width: parent.width
+        height: bar.shownHeight
+        y: bar.atTop ? 0 : parent.height - height
         opacity: bar.revealed ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Colors.animFast } }
 
         LeftSection {
+            id: leftSection
             screen: bar.screen
             barWindow: bar
             anchors {
@@ -158,6 +214,7 @@ PanelWindow {
         }
 
         RightSection {
+            id: rightSection
             screen: bar.screen
             barWindow: bar
             anchors {
@@ -171,10 +228,43 @@ PanelWindow {
         // El reloj se superpone al centro real de la pantalla, no al hueco
         // que queda entre las secciones laterales.
         CenterSection {
+            id: centerSection
             screen: bar.screen
             barWindow: bar
             anchors.centerIn: parent
             z: 2
+        }
+
+        // Dónde caerá lo que se arrastra.
+        Rectangle {
+            visible: bar.dragSpot !== null
+            x: Math.round((bar.dragSpot?.x ?? 0) - width / 2)
+            anchors.verticalCenter: parent.verticalCenter
+            width: 3
+            height: Colors.barHeight - 8
+            radius: 1.5
+            color: Colors.accent
+            z: 3
+        }
+
+        Rectangle {
+            visible: bar.dragSpot !== null
+            x: Math.max(0, Math.min(parent.width - width, bar.dragX - width / 2))
+            anchors.verticalCenter: parent.verticalCenter
+            width: height
+            height: Math.max(20, Colors.barHeight - 6)
+            radius: Colors.pill(height)
+            color: Colors.control
+            z: 4
+
+            Image {
+                anchors.centerIn: parent
+                width: 16
+                height: 16
+                source: bar.dragIcon
+                sourceSize: Qt.size(16, 16)
+                fillMode: Image.PreserveAspectFit
+            }
         }
     }
 }

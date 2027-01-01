@@ -7,6 +7,7 @@ Item {
 
     property var screen: null
     property var barWindow: null
+    readonly property alias modules: moduleRepeater
 
     implicitWidth:  moduleRow.implicitWidth
     implicitHeight: Colors.barHeight
@@ -19,6 +20,7 @@ Item {
         RecordingChip {}
 
         Repeater {
+            id: moduleRepeater
             model: Settings.modulesFor("right")
 
             delegate: BarModule {

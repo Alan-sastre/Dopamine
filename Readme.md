@@ -31,6 +31,7 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - **One home panel** behind the clock: calendar, quick toggles, volume, player, summary and session actions
 - **Per-sound volume**: mute or adjust each video or app on its own, and pause every open player
 - **Mouse battery** for Attack Shark mice (receiver `1d57`), with a low-battery warning. Needs read access to `/dev/hidraw*` through a udev rule; the shell only listens and never writes to the mouse
+- **System tray** module: drag an icon to reorder it, or out of the tray to move the whole tray along the bar; right-click for the app's own menu plus open, move, close and force close
 - **Microphone** module: mute, volume and which apps are using it. Shortcut: `qs -p . ipc call microphone toggleMute`
 - Optional **weather** in the island (off by default): you pick the city and rounded coordinates are sent to [Open-Meteo](https://open-meteo.com/) (data under CC BY 4.0, free for non-commercial use)
 - Three bar styles: **integrated**, **floating** and **capsule**, at the top or bottom, plus **autohide**, optional reserved space, full/bare surface and a soft drop shadow
@@ -435,6 +436,7 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 - **Un solo panel de inicio** al pulsar la hora: calendario, interruptores, volumen, reproductor, resumen y acciones de sesión
 - **Volumen por sonido**: silencia o ajusta cada vídeo o programa por separado, y pausa cada reproductor abierto
 - **Batería del ratón** para los Attack Shark (receptor `1d57`), con aviso cuando queda poca. Necesita permiso de lectura sobre `/dev/hidraw*` con una regla udev; la shell solo escucha y nunca escribe en el ratón
+- Módulo de **bandeja del sistema**: arrastra un icono para ordenarlo, o fuera de la bandeja para llevarla entera a otro punto de la barra; con clic derecho sale el menú de la aplicación y, además, abrir, mover, cerrar y forzar cierre
 - Módulo de **micrófono**: silencio, volumen y qué programas lo usan. Atajo: `qs -p . ipc call microphone toggleMute`
 - **Clima** opcional en la isla (desactivado de fábrica): eliges la ciudad y se envían coordenadas redondeadas a [Open-Meteo](https://open-meteo.com/) (datos con licencia CC BY 4.0, gratis para uso no comercial)
 - Tres estilos de barra: **integrada**, **flotante** y **cápsula**, arriba o abajo, más **autoocultar**, espacio reservado opcional, superficie completa/desnuda y sombra suave

@@ -145,6 +145,7 @@ Scope {
     property alias dockLabels:      adapter.dockLabels
     // Identificadores de las aplicaciones fijadas, separados por comas.
     property alias dockPinned:      adapter.dockPinned
+    property alias trayOrder:       adapter.trayOrder
 
     // ── Clima ────────────────────────────────────────────────────
     property alias weatherEnabled: adapter.weatherEnabled
@@ -287,6 +288,7 @@ Scope {
         dockAutohide = false
         resetDockStyle()
         dockPinned = "firefox,thunar,com.mitchellh.ghostty"
+        trayOrder = ""
 
         weatherEnabled = false
         weatherCity = ""
@@ -634,6 +636,8 @@ Scope {
             property string dockIndicator: "dots"
             property bool dockLabels: true
             property string dockPinned: "firefox,thunar,com.mitchellh.ghostty"
+            // Orden de los iconos de la bandeja, uno por línea.
+            property string trayOrder: ""
 
             property bool weatherEnabled: false
             property string weatherCity: ""

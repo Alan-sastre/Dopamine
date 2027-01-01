@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Services.SystemTray
 import "../../Config"
 import "../../Services" as Svc
 import "../../Widgets"
@@ -109,7 +108,7 @@ Item {
                 ? "Notificaciones · " + Svc.Notifications.count + " pendientes"
                 : "Notificaciones")
         case "control": return "Centro de control"
-        case "tray": return "Bandeja del sistema"
+        case "tray": return "Clic derecho: menú · Arrastra: mover"
         case "notes": {
             const pending = Svc.Notes.pendingCount
             return "Notas · " + (pending > 0
@@ -166,11 +165,11 @@ Item {
 
     // Abre un panel flotante pegado al módulo. La barra ocupa todo el ancho,
     // así que el centro del chip en coordenadas de ventana es su X en pantalla.
-    function openPopover(kind) {
+    function openPopover(kind, anchor = root) {
         if (kind === "notifications") Svc.Notifications.clearPopups()
         root.dismissTooltip()
         Svc.UI.closeAll()
-        const point = root.mapToItem(null, root.width / 2, 0)
+        const point = anchor.mapToItem(null, anchor.width / 2, 0)
         const barExtent = Settings.barHeight
             + (Settings.barStyle !== "integrated" ? Settings.effectiveBarMarginY * 2 : 0)
         Svc.Popover.show(kind, root.screen, point.x, barExtent,
@@ -687,27 +686,67 @@ Item {
         id: trayComponent
         Rectangle {
             id: trayChip
-            readonly property var trayItems: SystemTray.items.values
-            visible: trayItems.length > 0
-            implicitWidth: visible ? trayRow.implicitWidth + 10 : 0
+            readonly property var entries: Svc.Tray.entries
+            readonly property int slot: 26
+            // Mientras se arrastra, los demás iconos enseñan cómo quedarán.
+            property string dragKey: ""
+            property int dragIndex: 0
+            property real pointerAt: 0
+            // Fuera de la bandeja, o con un solo icono, se mueve ella por la barra.
+            property bool movingAll: false
+            readonly property var order: {
+                if (trayChip.dragKey === "") return Svc.Tray.keys
+                const list = Svc.Tray.keys.filter(key => key !== trayChip.dragKey)
+                list.splice(trayChip.dragIndex, 0, trayChip.dragKey)
+                return list
+            }
+
+            function openMenu(item, icon) {
+                // Con el de otro icono abierto, se cambia en vez de cerrarse.
+                if (Svc.Tray.selected !== item) Svc.Popover.close()
+                Svc.Tray.select(item)
+                root.openPopover("tray", icon)
+            }
+
+            visible: entries.length > 0
+            implicitWidth: visible ? trayIcons.width + 10 : 0
             implicitHeight: root.chipHeight
             radius: Colors.pill(height)
             color: Colors.chipRest
+            opacity: movingAll ? 0.4 : 1
 
-            Row {
-                id: trayRow
+            Item {
+                id: trayIcons
                 anchors.centerIn: parent
-                spacing: 2
+                width: trayChip.entries.length * trayChip.slot - 2
+                height: root.chipHeight
 
                 Repeater {
-                    model: trayChip.trayItems
+                    model: trayChip.entries
 
                     delegate: Rectangle {
+                        id: trayIconSlot
                         required property var modelData
+                        readonly property var item: modelData.item
+                        readonly property bool dragging: trayChip.dragKey === modelData.key
+
+                        x: dragging
+                            ? Math.max(0, Math.min(trayIcons.width - width, trayChip.pointerAt - width / 2))
+                            : trayChip.order.indexOf(modelData.key) * trayChip.slot
+                        z: dragging ? 1 : 0
                         width: 24
                         height: root.chipHeight
                         radius: Colors.pill(height)
-                        color: trayPointer.containsMouse ? Colors.control : "transparent"
+                        color: trayPointer.containsMouse || dragging ? Colors.control : "transparent"
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: Svc.Tray.label(item)
+                        Accessible.onPressAction: trayChip.openMenu(item, trayIconSlot)
+
+                        Behavior on x {
+                            enabled: trayChip.dragKey !== "" && !trayIconSlot.dragging
+                            NumberAnimation { duration: Colors.animNormal; easing.type: Easing.OutCubic }
+                        }
 
                         Image {
                             id: trayIcon
@@ -715,7 +754,7 @@ Item {
                             width: 16
                             height: 16
                             source: {
-                                const icon = modelData.icon || ""
+                                const icon = trayIconSlot.item?.icon || ""
                                 if (icon === "")
                                     return ""
                                 // Los pixmaps SNI ya son URLs válidas de Qt (image://qspixmap/...).
@@ -737,19 +776,67 @@ Item {
 
                         MouseArea {
                             id: trayPointer
+                            property real pressAt: 0
+                            property bool dragged: false
+
                             anchors.fill: parent
                             hoverEnabled: true
+                            preventStealing: true
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: mouse => {
-                                if (mouse.button === Qt.RightButton && modelData.hasMenu) {
-                                    const point = mapToItem(null, width, height)
-                                    modelData.display(root.barWindow, point.x, point.y)
-                                } else if (mouse.button === Qt.LeftButton) {
-                                    modelData.activate()
-                                }
+                            cursorShape: trayIconSlot.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                            onPressed: mouse => {
+                                pressAt = mapToItem(trayIcons, mouse.x, 0).x
+                                dragged = false
+                                if (mouse.button === Qt.LeftButton) root.barWindow.grabbing = true
                             }
-                            onWheel: event => modelData.scroll(event.angleDelta.y > 0 ? 1 : -1, false)
+                            onPositionChanged: mouse => {
+                                if (!(pressedButtons & Qt.LeftButton)) return
+                                const at = mapToItem(trayIcons, mouse.x, 0).x
+                                if (!dragged && Math.abs(at - pressAt) < 8) return
+                                dragged = true
+                                root.dismissTooltip()
+                                trayChip.movingAll = trayChip.entries.length < 2
+                                    || at < -12 || at > trayIcons.width + 12
+                                if (trayChip.movingAll) {
+                                    trayChip.dragKey = ""
+                                    root.barWindow.dragModule(root.moduleId,
+                                        mapToItem(null, mouse.x, 0).x, trayIcon.source.toString())
+                                    return
+                                }
+                                root.barWindow.dragSpot = null
+                                trayChip.pointerAt = at
+                                trayChip.dragIndex = Math.max(0, Math.min(trayChip.entries.length - 1,
+                                    Math.floor(at / trayChip.slot)))
+                                trayChip.dragKey = trayIconSlot.modelData.key
+                            }
+                            onReleased: {
+                                root.barWindow.grabbing = false
+                                if (!dragged) return
+                                if (trayChip.movingAll) {
+                                    trayChip.movingAll = false
+                                    root.barWindow.dropModule(root.moduleId)
+                                    return
+                                }
+                                // La lista se rehace al guardar: se copia antes.
+                                const order = trayChip.order
+                                trayChip.dragKey = ""
+                                Svc.Tray.reorder(order)
+                            }
+                            onCanceled: {
+                                trayChip.dragKey = ""
+                                trayChip.movingAll = false
+                                root.barWindow.cancelDrag()
+                            }
+                            // La aplicación puede cerrarse con su icono pulsado.
+                            Component.onDestruction: if (pressed) root.barWindow?.cancelDrag()
+                            onClicked: mouse => {
+                                if (dragged) return
+                                if (mouse.button === Qt.RightButton || trayIconSlot.item.onlyMenu)
+                                    trayChip.openMenu(trayIconSlot.item, trayIconSlot)
+                                else
+                                    trayIconSlot.item.activate()
+                            }
+                            onWheel: event => trayIconSlot.item.scroll(event.angleDelta.y > 0 ? 1 : -1, false)
                         }
                     }
                 }

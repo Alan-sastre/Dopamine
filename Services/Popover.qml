@@ -28,6 +28,7 @@ Scope {
         case "battery":       return 280
         case "mouse":         return 280
         case "vpn":           return 300
+        case "tray":          return 300
         default:              return 320
         }
     }

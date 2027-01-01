@@ -7,6 +7,7 @@ Item {
 
     property var screen: null
     property var barWindow: null
+    readonly property alias modules: moduleRepeater
 
     implicitWidth:  moduleRow.implicitWidth
     implicitHeight: Colors.barHeight
@@ -17,6 +18,7 @@ Item {
         spacing: Colors.spacingXs
 
         Repeater {
+            id: moduleRepeater
             model: Settings.modulesFor("left")
 
             delegate: BarModule {

@@ -9,6 +9,7 @@ Item {
 
     property var screen: null
     property var barWindow: null
+    readonly property alias modules: moduleRepeater
 
     readonly property bool island: Settings.islandEnabled
     readonly property bool hasContent: centerRow.implicitWidth > 0
@@ -60,6 +61,7 @@ Item {
         spacing: Colors.spacingSm
 
         Repeater {
+            id: moduleRepeater
             model: Settings.modulesFor("center")
 
             delegate: BarModule {

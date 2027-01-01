@@ -188,6 +188,17 @@ Scope {
         function close(): void { root.closeLauncher() }
     }
 
+    // Panel junto a la barra que no cuelga de ningún módulo: sale centrado.
+    function openPopover(name: string): void {
+        root.closeIsland()
+        const s = Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+        Popover.show(name, s, s ? s.width / 2 : 960,
+            Cfg.Settings.barHeight
+                + (Cfg.Settings.barStyle !== "integrated"
+                    ? Cfg.Settings.effectiveBarMarginY * 2 : 0),
+            Cfg.Settings.barPosition !== "bottom")
+    }
+
     property var popoverIpc: IpcHandler {
         target: "popover"
 
@@ -197,12 +208,7 @@ Scope {
                 root.openIsland("home")
                 return
             }
-            const s = Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
-            Popover.show(name, s, s ? s.width / 2 : 960,
-                Cfg.Settings.barHeight
-                    + (Cfg.Settings.barStyle !== "integrated"
-                        ? Cfg.Settings.effectiveBarMarginY * 2 : 0),
-                Cfg.Settings.barPosition !== "bottom")
+            root.openPopover(name)
         }
 
         function close(): void { Popover.close() }

@@ -129,6 +129,9 @@ PanelWindow {
                 Text {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 40
+                    elide: Text.ElideRight
+                    textFormat: Text.PlainText
                     text: root.pop.kind === "media" ? "Reproduciendo"
                         : root.pop.kind === "volume" ? "Audio"
                         : root.pop.kind === "notifications" ? "Notificaciones"
@@ -136,6 +139,7 @@ PanelWindow {
                         : root.pop.kind === "vpn" ? "VPN"
                         : root.pop.kind === "mouse" ? "Ratón"
                         : root.pop.kind === "microphone" ? "Micrófono"
+                        : root.pop.kind === "tray" ? Svc.Tray.label(Svc.Tray.selected)
                         : "Batería"
                     color: Colors.textStrong
                     font.family: Colors.fontUi
@@ -163,6 +167,7 @@ PanelWindow {
                     : root.pop.kind === "vpn" ? vpnContent
                     : root.pop.kind === "mouse" ? mouseContent
                     : root.pop.kind === "microphone" ? microphoneContent
+                    : root.pop.kind === "tray" ? trayContent
                     : batteryContent
             }
         }
@@ -176,6 +181,7 @@ PanelWindow {
     Component { id: batteryContent; BatteryPanel {} }
     Component { id: mouseContent; MousePanel {} }
     Component { id: microphoneContent; MicrophonePanel {} }
+    Component { id: trayContent; TrayPanel {} }
 
     Component {
         id: notificationsContent

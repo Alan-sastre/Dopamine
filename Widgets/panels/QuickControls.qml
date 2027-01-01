@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Services.SystemTray
 import "../../Config"
 import "../../Services" as Svc
 import ".."
@@ -448,11 +447,11 @@ Column {
     Row {
         width: parent.width
         spacing: 6
-        visible: SystemTray.items.values.length > 0
+        visible: Svc.Tray.entries.length > 0
             && !["left", "center", "right"].some(side => Settings.modulesFor(side).includes("tray"))
 
         Repeater {
-            model: SystemTray.items.values.slice(0, 8)
+            model: Svc.Tray.entries.slice(0, 8)
 
             delegate: Rectangle {
                 id: trayItem
@@ -471,7 +470,7 @@ Column {
                     width: 18
                     height: 18
                     source: {
-                        const icon = trayItem.modelData.icon || ""
+                        const icon = trayItem.modelData.item?.icon || ""
                         if (icon === "")
                             return ""
                         return icon.startsWith("image://") ? icon : Quickshell.iconPath(icon, "")
@@ -495,11 +494,11 @@ Column {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: mouse => {
-                        if (mouse.button === Qt.RightButton && trayItem.modelData.hasMenu) {
-                            const point = mapToItem(null, width, height)
-                            trayItem.modelData.display(trayItem.QsWindow.window, point.x, point.y)
+                        if (mouse.button === Qt.RightButton || trayItem.modelData.item.onlyMenu) {
+                            Svc.Tray.select(trayItem.modelData.item)
+                            Svc.UI.openPopover("tray")
                         } else {
-                            trayItem.modelData.activate()
+                            trayItem.modelData.item.activate()
                         }
                     }
                 }
