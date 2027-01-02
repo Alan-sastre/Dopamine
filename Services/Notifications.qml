@@ -250,8 +250,8 @@ Scope {
         root.popupClock = Date.now()
         // Si ya está en pantalla conserva `created`: así no repite la entrada.
         const shown = root.popupEntries.find(entry => entry.id === id)
-        // Hay apps que ya ponen su propio sonido y piden que no se añada otro.
-        if (!shown && !notification.hints["suppress-sound"])
+        // Se ignora «suppress-sound»: hay apps que lo piden siempre y no sonarían nunca.
+        if (!shown)
             root.playSound()
         root.popupEntries = [{
             id: id,
