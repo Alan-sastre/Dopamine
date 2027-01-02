@@ -95,7 +95,7 @@ PanelWindow {
         { page: "bar", label: "Altura de la barra", keys: "height tamano" },
         { page: "bar", label: "Opacidad de la barra", keys: "transparencia fondo" },
         { page: "bar", label: "Opacidad de los widgets", keys: "transparencia fondo modulos chips isla" },
-        { page: "bar", label: "Colores de la barra", keys: "color fijo fondo widgets texto iconos destacado acento selector" },
+        { page: "bar", label: "Colores de la barra", keys: "color fijo fondo widgets texto iconos destacado acento selector puntos escritorios ocupados música ondas animación" },
         { page: "bar", label: "Márgenes de la barra", keys: "margen exterior horizontal vertical" },
         { page: "bar", label: "Padding interior", keys: "espaciado padding barra" },
         { page: "bar", label: "Grosor del borde", keys: "borde border barra" },

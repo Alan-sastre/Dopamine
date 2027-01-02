@@ -89,7 +89,7 @@ Column {
                 level: Svc.Audio.volume / 100
                 seed: Svc.Media.songSeed
                 active: Svc.Media.playing
-                barColor: Colors.accentAlt
+                barColor: Colors.barWave
             }
         }
     }

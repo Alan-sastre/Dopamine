@@ -234,6 +234,8 @@ Item {
         Rectangle {
             id: workspaces
             readonly property string style: Settings.workspaceStyle
+            // Escritorio con ventanas, en los estilos sin número.
+            readonly property color occupied: Colors.customDots ? Colors.barDots : Colors.barInk
 
             implicitWidth: workspacesRow.implicitWidth + (style === "numbers" ? 0 : 10)
             implicitHeight: root.chipHeight
@@ -299,7 +301,7 @@ Item {
                             width: 4
                             height: 3
                             radius: 1.5
-                            color: Colors.accentAlt
+                            color: Colors.barDots
                         }
 
                         // Punto: el activo se estira, el ocupado va relleno.
@@ -310,7 +312,7 @@ Item {
                             height: 8
                             radius: Colors.pill(height)
                             color: wsBtn.isActive ? Colors.barAccent
-                                : wsBtn.hasWindows ? Colors.barInk : Qt.lighter(Colors.barControl, 1.3)
+                                : wsBtn.hasWindows ? workspaces.occupied : Qt.lighter(Colors.barControl, 1.3)
 
                             Behavior on width {
                                 NumberAnimation {
@@ -329,7 +331,7 @@ Item {
                             height: wsBtn.isActive ? 16 : (wsBtn.hasWindows ? 11 : 6)
                             radius: Colors.pill(width)
                             color: wsBtn.isActive ? Colors.barAccent
-                                : wsBtn.hasWindows ? Colors.barInk : Qt.lighter(Colors.barControl, 1.3)
+                                : wsBtn.hasWindows ? workspaces.occupied : Qt.lighter(Colors.barControl, 1.3)
 
                             Behavior on height { NumberAnimation { duration: Colors.animFast } }
                         }
@@ -344,7 +346,7 @@ Item {
                             color: "transparent"
                             border.width: 2
                             border.color: wsBtn.isActive ? Colors.barAccent
-                                : wsBtn.hasWindows ? Colors.barInk : Qt.lighter(Colors.barControl, 1.3)
+                                : wsBtn.hasWindows ? workspaces.occupied : Qt.lighter(Colors.barControl, 1.3)
 
                             Rectangle {
                                 anchors.centerIn: parent
@@ -651,7 +653,7 @@ Item {
                 seed: Svc.Media.songSeed
                 active: Svc.Media.playing
                 barColor: mediaChip.active ? mediaChip.ink
-                    : Svc.Media.available ? Colors.accentAlt : mediaChip.softInk
+                    : Svc.Media.available ? Colors.barWave : mediaChip.softInk
                 anchors.verticalCenter: parent.verticalCenter
             }
 

@@ -52,6 +52,22 @@ Column {
         onPicked: value => Settings.barAccent = value
     }
 
+    ColorRow {
+        title: "Escritorios ocupados"
+        description: "El punto de los escritorios que tienen ventanas."
+        value: Settings.barDots
+        automatic: Colors.barDots
+        onPicked: value => Settings.barDots = value
+    }
+
+    ColorRow {
+        title: "Animación de la música"
+        description: "Las ondas que se mueven mientras suena una canción."
+        value: Settings.barWave
+        automatic: Colors.barWave
+        onPicked: value => Settings.barWave = value
+    }
+
     SectionTitle { text: "Diseño" }
 
     WidgetStylePicker {

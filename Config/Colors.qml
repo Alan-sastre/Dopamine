@@ -112,6 +112,13 @@ QtObject {
     readonly property color barBase:   customBar ? Settings.barColor : bg
     readonly property color chipBase:  customChip ? Settings.chipColor : card
     readonly property color barAccent: _isHex(Settings.barAccent) ? Settings.barAccent : accent
+    // Detalles: el segundo color del tema, salvo que el destacado se haya elegido
+    // a mano; entonces lo siguen, para que no quede un color suelto.
+    readonly property color _barDetail: _isHex(Settings.barAccent) || Settings.accent !== ""
+        ? barAccent : accentAlt
+    readonly property bool customDots: _isHex(Settings.barDots)
+    readonly property color barDots: customDots ? Settings.barDots : _barDetail
+    readonly property color barWave: _isHex(Settings.barWave) ? Settings.barWave : _barDetail
     // Un tono más, para el puntero encima y las pistas de los indicadores.
     readonly property color barControl: customChip
         ? _mix(chipBase, _luminance(chipBase) < 0.18 ? 1 : 0, 0.14) : control

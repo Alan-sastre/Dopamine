@@ -51,6 +51,8 @@ Scope {
     property alias chipColor:    adapter.chipColor
     property alias barInk:       adapter.barInk
     property alias barAccent:    adapter.barAccent
+    property alias barDots:      adapter.barDots
+    property alias barWave:      adapter.barWave
     property alias barMargin:    adapter.barMargin
     property alias barMarginX:   adapter.barMarginX
     property alias barMarginY:   adapter.barMarginY
@@ -229,6 +231,8 @@ Scope {
         chipColor = ""
         barInk = ""
         barAccent = ""
+        barDots = ""
+        barWave = ""
         barMargin = 8
         barMarginX = -1
         barMarginY = -1
@@ -570,6 +574,8 @@ Scope {
             property string chipColor: ""
             property string barInk: ""
             property string barAccent: ""
+            property string barDots: ""
+            property string barWave: ""
             property int barMargin: 6
             property int barMarginX: -1
             property int barMarginY: -1
