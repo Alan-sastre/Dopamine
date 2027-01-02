@@ -139,6 +139,7 @@ PanelWindow {
                         : root.pop.kind === "vpn" ? "VPN"
                         : root.pop.kind === "mouse" ? "Ratón"
                         : root.pop.kind === "microphone" ? "Micrófono"
+                        : root.pop.kind === "updates" ? "Actualizaciones"
                         : root.pop.kind === "tray" ? Svc.Tray.label(Svc.Tray.selected)
                         : "Batería"
                     color: Colors.textStrong
@@ -167,6 +168,7 @@ PanelWindow {
                     : root.pop.kind === "vpn" ? vpnContent
                     : root.pop.kind === "mouse" ? mouseContent
                     : root.pop.kind === "microphone" ? microphoneContent
+                    : root.pop.kind === "updates" ? updatesContent
                     : root.pop.kind === "tray" ? trayContent
                     : batteryContent
             }
@@ -181,6 +183,7 @@ PanelWindow {
     Component { id: batteryContent; BatteryPanel {} }
     Component { id: mouseContent; MousePanel {} }
     Component { id: microphoneContent; MicrophonePanel {} }
+    Component { id: updatesContent; UpdatesPanel {} }
     Component { id: trayContent; TrayPanel {} }
 
     Component {

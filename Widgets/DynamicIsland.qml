@@ -30,7 +30,7 @@ PanelWindow {
         battery: "Batería", volume: "Audio", media: "Reproduciendo",
         github: "GitHub", clipboard: "Portapapeles", wallpaper: "Fondo de pantalla",
         notes: "Notas y tareas", pomodoro: "Pomodoro", weather: "Clima", vpn: "VPN",
-        mouse: "Ratón", microphone: "Micrófono"
+        mouse: "Ratón", microphone: "Micrófono", updates: "Actualizaciones"
     })
 
     // El panel mide lo que mide su contenido: nada de alturas fijas que
@@ -229,6 +229,7 @@ PanelWindow {
                 : root.panelId === "vpn" ? vpnPanel
                 : root.panelId === "mouse" ? mousePanel
                 : root.panelId === "microphone" ? microphonePanel
+                : root.panelId === "updates" ? updatesPanel
                 : notificationsPanel
         }
     }
@@ -253,5 +254,6 @@ PanelWindow {
     Component { id: vpnPanel; VpnPanel {} }
     Component { id: mousePanel; MousePanel {} }
     Component { id: microphonePanel; MicrophonePanel {} }
+    Component { id: updatesPanel; UpdatesPanel {} }
     Component { id: notificationsPanel; NotificationsPanel { full: true } }
 }

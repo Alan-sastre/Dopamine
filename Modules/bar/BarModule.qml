@@ -90,6 +90,7 @@ Item {
         case "microphone": return "Micrófono · " + (!Svc.Microphone.ready ? "No disponible"
             : Svc.Microphone.muted ? "Silenciado" : Svc.Microphone.volume + "%")
             + (Svc.Microphone.inUse ? " · en uso por " + Svc.Microphone.apps.join(", ") : "")
+        case "updates": return "Actualizaciones · " + Svc.Updates.status
         case "volume": return Svc.Audio.muted
             ? "Volumen · Silenciado" : "Volumen · " + Svc.Audio.volume + "%"
         case "media": return Svc.Media.available
@@ -148,6 +149,7 @@ Item {
         case "battery":    return batteryComponent
         case "mouse":      return mouseComponent
         case "microphone": return microphoneComponent
+        case "updates":    return updatesComponent
         case "volume":     return volumeComponent
         case "media":      return mediaComponent
         case "github":     return githubComponent
@@ -457,6 +459,16 @@ Item {
             ratio: Math.max(0, Svc.Mouse.percent) / 100
             alert: Svc.Mouse.low
             onClicked: root.openModulePanel("mouse")
+        }
+    }
+
+    Component {
+        id: updatesComponent
+        StatChip {
+            icon: "󰚰"
+            value: Svc.Updates.label
+            ratio: Svc.Updates.count > 0 ? 1 : 0
+            onClicked: root.openModulePanel("updates")
         }
     }
 

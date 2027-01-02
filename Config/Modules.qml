@@ -19,6 +19,7 @@ QtObject {
         { id: "mouse",      label: "Batería del ratón", icon: "󰍽", description: "Carga del ratón (Attack Shark) y aviso cuando queda poca." },
         { id: "volume",     label: "Volumen",    icon: "󰕾", description: "Volumen y silencio de PipeWire." },
         { id: "microphone", label: "Micrófono",  icon: "󰍬", description: "Silencio, volumen y programas que lo usan." },
+        { id: "updates",    label: "Actualizaciones", icon: "󰚰", description: "Paquetes pendientes de actualizar. Necesita pacman-contrib." },
         { id: "media",      label: "Media",      icon: "󰝚", description: "Reproductor MPRIS y carátula." },
         { id: "github",     label: "GitHub",     icon: "󰊤", description: "Actividad de contribuciones del perfil." },
         { id: "weather",    label: "Clima",      icon: "󰖕", description: "Temperatura actual. Se configura en la página Isla." },
