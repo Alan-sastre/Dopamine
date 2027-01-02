@@ -26,3 +26,4 @@ CapturePopup 1.0 CapturePopup.qml
 Dock 1.0 Dock.qml
 DockItem 1.0 DockItem.qml
 DockMenu 1.0 DockMenu.qml
+AuthPrompt 1.0 AuthPrompt.qml

@@ -7,6 +7,7 @@ Rectangle {
 
     property alias text: input.text
     property alias font: input.font
+    property alias echoMode: input.echoMode
     property string placeholder: ""
     property string icon: ""
     property string accessibleName: root.placeholder

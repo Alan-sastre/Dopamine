@@ -27,6 +27,7 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - **Copy text from the screen** (needs `tesseract` and its language data, `tesseract-data-spa` and `tesseract-data-eng`): select a region, window or screen and its text goes to the clipboard. It runs locally and the image is deleted after reading
 - **Images in the clipboard history**, with thumbnails: the last 15, up to 10 MB each. They are stored unencrypted in your state folder, readable only by you
 - **Night light** (needs `hyprsunset`) with adjustable warmth and optional schedule
+- **Administrator password prompt**: when an app needs permission, a window shows what it asks for. The password goes straight to polkit and is never stored. The shell steps aside if another polkit agent is already running. With the default Arch settings, cancelling counts as a failed attempt, and three within 15 minutes lock the account for 10 minutes
 - Optional **screen off when idle** (off by default) and a **keep awake** switch
 - **One home panel** behind the clock: calendar, quick toggles, volume, player, summary and session actions
 - **Per-sound volume**: mute or adjust each video or app on its own, and pause every open player
@@ -225,6 +226,7 @@ dopamine/
   │   ├── Dock.qml               # Dock (DockItem, DockMenu)
   │   ├── DynamicIsland.qml      # Dynamic island panels (home, clock, media…)
   │   ├── DesktopWidgets.qml     # Optional clock and system cards
+  │   ├── AuthPrompt.qml         # Administrator password prompt (polkit)
   │   ├── ScreenCorners.qml      # Optional rounded screen corners
   │   ├── controls/              # Toggle, Slider, Segmented, ModuleEditor…
   │   ├── panels/                # Island and popover contents (home, media, notes…)
@@ -433,6 +435,7 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 - **Copiar texto de la pantalla** (necesita `tesseract` y sus idiomas, `tesseract-data-spa` y `tesseract-data-eng`): marca una zona, una ventana o la pantalla y su texto va al portapapeles. Se lee en tu equipo y la imagen se borra después
 - **Imágenes en el historial del portapapeles**, con miniatura: las 15 últimas, de hasta 10 MB cada una. Se guardan sin cifrar en tu carpeta de estado y solo tu usuario puede leerlas
 - **Luz nocturna** (necesita `hyprsunset`) con calidez regulable y horario opcional
+- **Ventana de contraseña de administrador**: cuando una app necesita permiso, una ventana enseña qué pide. La contraseña va directa a polkit y nunca se guarda. Si ya hay otro agente de polkit en marcha, se usa ese. Con la configuración de fábrica de Arch, cancelar cuenta como intento fallido, y tres en 15 minutos bloquean la cuenta durante 10
 - **Apagado de pantalla sin uso** opcional (desactivado de fábrica) e interruptor de **mantener despierto**
 - **Un solo panel de inicio** al pulsar la hora: calendario, interruptores, volumen, reproductor, resumen y acciones de sesión
 - **Volumen por sonido**: silencia o ajusta cada vídeo o programa por separado, y pausa cada reproductor abierto
@@ -627,6 +630,7 @@ dopamine/
   │   ├── Dock.qml               # Dock (DockItem, DockMenu)
   │   ├── DynamicIsland.qml      # Paneles de la isla (inicio, reloj, media…)
   │   ├── DesktopWidgets.qml     # Reloj y sistema opcionales sobre el fondo
+  │   ├── AuthPrompt.qml         # Contraseña de administrador (polkit)
   │   ├── ScreenCorners.qml      # Esquinas de pantalla redondeadas opcionales
   │   ├── controls/              # Toggle, Slider, Segmented, ModuleEditor…
   │   ├── panels/                # Contenido de la isla y los popovers (inicio, música, notas…)

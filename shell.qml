@@ -81,6 +81,13 @@ ShellRoot {
     }
     CapturePopup {}
 
+    // Contraseña de administrador cuando una app pide permisos. Se carga aparte:
+    // si a Quickshell le falta el módulo de polkit, el resto arranca igual.
+    LazyLoader {
+        active: true
+        source: Qt.resolvedUrl("Widgets/AuthPrompt.qml")
+    }
+
     // Tooltips de módulos de la barra y toasts de acciones
     TooltipPopup {}
     ToastPopup {}
