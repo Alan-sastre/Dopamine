@@ -10,6 +10,15 @@ Column {
     width: parent ? parent.width : 0
     spacing: 12
 
+    // Los fondos que se añaden a la carpeta aparecen solos.
+    Timer {
+        interval: 3000
+        repeat: true
+        triggeredOnStart: true
+        running: root.visible
+        onTriggered: Wallpaper.scan(true)
+    }
+
     SectionHeader {
         width: parent.width
         title: "Elige un fondo"

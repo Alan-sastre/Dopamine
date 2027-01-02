@@ -10,6 +10,8 @@ Column {
     width: parent ? parent.width : 0
     spacing: 3
 
+    Component.onCompleted: Wallpaper.scan(true)
+
     SectionTitle { text: "Vista previa" }
 
     BarPreview { width: root.width }

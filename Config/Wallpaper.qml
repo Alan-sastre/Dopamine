@@ -44,6 +44,7 @@ Scope {
     property var stills: ({})
     readonly property string scriptPath: Quickshell.shellPath("scripts/wallpaper.py")
     property bool scanning: false
+    property string _scanned: ""
     property bool applying: false
     property string pendingPath: ""
 
@@ -73,6 +74,9 @@ Scope {
         command: ["sh", "-c", root.scanCommand(), root.scriptPath]
         stdout: StdioCollector {
             onStreamFinished: {
+                // Sin cambios no se toca la lista: la galería volvería arriba.
+                if (text === root._scanned) return
+                root._scanned = text
                 const stills = {}
                 for (const line of text.split("\n")) {
                     const [path, still] = line.split("\t")
@@ -80,7 +84,6 @@ Scope {
                 }
                 root.stills = stills
                 root.images = Object.keys(stills)
-                root.scanning = false
             }
         }
         onExited: root.scanning = false
@@ -102,10 +105,12 @@ Scope {
         running: true
     }
 
-    function scan() {
-        if (root.scanning) return
-        root.scanning = true
-        scanner.running = true
+    // `quiet`: búsqueda automática, sin mostrar que se está cargando.
+    function scan(quiet) {
+        if (!quiet || root.images.length === 0)
+            root.scanning = true
+        if (!scanner.running)
+            scanner.running = true
     }
 
     function apply(path, transition) {

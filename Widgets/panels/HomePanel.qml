@@ -79,10 +79,7 @@ Item {
                     icon: "󰸉"
                     iconPixelSize: 17
                     accessibleName: "Cambiar fondo"
-                    onClicked: {
-                        Wallpaper.scan()
-                        Svc.UI.openIsland("wallpaper")
-                    }
+                    onClicked: Svc.UI.openIsland("wallpaper")
                 }
             }
 
