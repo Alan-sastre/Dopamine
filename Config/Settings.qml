@@ -199,7 +199,7 @@ Scope {
         fontUi = "Adwaita Sans"
         fontScale = 1.0
         locale = "es_MX"
-        githubUser = "Alan-sastre"
+        githubUser = ""
         wallpaperDirs = "~/Pictures/Wallpapers\n~/Imágenes/Wallpapers"
         launcherOpacity = 1.0
         terminalApp = "ghostty"
@@ -538,7 +538,7 @@ Scope {
             property string fontUi: "Adwaita Sans"
             property real fontScale: 1.0
             property string locale: "es_MX"
-            property string githubUser: "Alan-sastre"
+            property string githubUser: ""
             property string wallpaperDirs: "~/Pictures/Wallpapers\n~/Imágenes/Wallpapers"
             property real launcherOpacity: 1.0
             property string terminalApp: "ghostty"

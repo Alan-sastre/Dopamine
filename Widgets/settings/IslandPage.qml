@@ -62,6 +62,35 @@ Column {
     }
 
     SettingRow {
+        id: githubRow
+        property bool invalid: false
+        title: "Usuario de GitHub"
+        description: githubRow.invalid ? "Eso no es un nombre de usuario válido."
+            : Svc.Github.user === "" ? "Escríbelo y pulsa Enter. Solo se lee tu perfil público."
+            : Svc.Github.loading ? "Leyendo el perfil…"
+            : Svc.Github.userUnknown ? "No existe ningún perfil con ese nombre."
+            : Svc.Github.available ? Svc.Github.totalLabel + " contribuciones este año."
+            : "No se pudo conectar con GitHub. Se reintentará solo."
+
+        TextBox {
+            implicitWidth: 240
+            width: implicitWidth
+            anchors.verticalCenter: parent.verticalCenter
+            color: Colors.control
+            icon: "󰊤"
+            placeholder: "Tu usuario"
+            accessibleName: "Usuario de GitHub"
+            text: Settings.githubUser
+            onTextChanged: githubRow.invalid = false
+            onAccepted: {
+                githubRow.invalid = !Svc.Github.setUser(text)
+                if (!githubRow.invalid) text = Settings.githubUser
+            }
+            onEscaped: Svc.UI.closeSettings()
+        }
+    }
+
+    SettingRow {
         title: "Portapapeles en el inicio"
         description: "Muestra la última entrada copiada y abre el historial."
 

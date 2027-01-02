@@ -29,6 +29,9 @@ Singleton {
 
     property double readAt: 0
 
+    // Usuario de la consulta en curso: si cambia a mitad, su respuesta no vale.
+    property string _asked: ""
+
     readonly property string totalLabel: root.grouped(root.total)
 
     function grouped(count) {
@@ -38,6 +41,9 @@ Singleton {
     function refresh() {
         if (root.user === "" || query.running) return
         root.loading = true
+        root._asked = root.user
+        // Aquí y no en el proceso: al cambiar de usuario aún tendría el anterior.
+        query.command = ["python3", root.scriptPath, root.user]
         query.running = true
     }
 
@@ -45,8 +51,20 @@ Singleton {
     // instante en vez de esperar media hora.
     onUserChanged: {
         root.available = false
+        root.userUnknown = false
+        root.reason = ""
         root.weeks = []
+        root.total = root.today = root.streak = root.busiest = 0
         root.refresh()
+    }
+
+    // Acepta también «@usuario» o la dirección del perfil. Devuelve si es válido.
+    function setUser(value) {
+        const name = value.trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "")
+            .replace(/^@/, "").replace(/\/$/, "")
+        if (name !== "" && !/^[a-z\d](-?[a-z\d]){0,38}$/i.test(name)) return false
+        Settings.githubUser = name
+        return true
     }
 
     Component.onCompleted: refresh()
@@ -60,10 +78,10 @@ Singleton {
 
     Process {
         id: query
-        command: ["python3", root.scriptPath, root.user]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.loading = false
+                if (root._asked !== root.user) return
                 let report = null
                 try {
                     report = JSON.parse(text)
@@ -92,6 +110,7 @@ Singleton {
                 root.available = true
             }
         }
+        onExited: if (root._asked !== root.user) root.refresh()
     }
 
     IpcHandler {

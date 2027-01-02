@@ -15,6 +15,7 @@ import json
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 USER_AGENT = "dopamine-quickshell/1.0"
@@ -92,7 +93,7 @@ def main() -> None:
         fail("no-user")
         return
 
-    url = f"https://github.com/users/{user}/contributions"
+    url = f"https://github.com/users/{urllib.parse.quote(user, safe='')}/contributions"
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=15) as response:

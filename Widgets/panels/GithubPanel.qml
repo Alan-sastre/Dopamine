@@ -14,10 +14,32 @@ Column {
             Colors.accent.b, Math.min(1, 0.28 + level * 0.18)))
     }
 
+    readonly property bool hasUser: Svc.Github.user !== ""
+
     width: parent ? parent.width : 0
     spacing: 12
 
+    EmptyState {
+        visible: !root.hasUser
+        icon: "󰊤"
+        title: "Falta tu usuario de GitHub"
+        hint: "Con él se muestran tus contribuciones del último año."
+    }
+
+    ExpressiveButton {
+        visible: !root.hasUser
+        width: parent.width
+        implicitHeight: 40
+        tone: "accent"
+        text: "Elegir usuario"
+        onClicked: {
+            Svc.UI.settingsPage = "island"
+            Svc.UI.showSettings()
+        }
+    }
+
     Item {
+        visible: root.hasUser
         width: parent.width
         height: totals.height
 
@@ -67,6 +89,7 @@ Column {
     }
 
     Rectangle {
+        visible: root.hasUser
         width: parent.width
         height: 136
         radius: Colors.shapeCard
@@ -150,6 +173,7 @@ Column {
 
     Row {
         id: stats
+        visible: root.hasUser
         readonly property real tileWidth: (width - spacing * 2) / 3
         width: parent.width
         spacing: 8

@@ -121,6 +121,7 @@ PanelWindow {
         { page: "island", label: "Reproductor en la isla", keys: "media musica mpris" },
         { page: "island", label: "Notificaciones en la isla", keys: "notificaciones nativo dnd no molestar" },
         { page: "island", label: "GitHub en la isla", keys: "contribuciones actividad" },
+        { page: "island", label: "Usuario de GitHub", keys: "github perfil cuenta nombre contribuciones" },
         { page: "island", label: "Portapapeles en la isla", keys: "clipboard historial" },
         { page: "island", label: "Acciones rápidas", keys: "notificaciones nativo no molestar abrir isla" },
         { page: "island", label: "Clima en la isla", keys: "tiempo temperatura ciudad lluvia weather open-meteo" },
