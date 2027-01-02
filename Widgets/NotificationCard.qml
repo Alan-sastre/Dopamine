@@ -193,7 +193,7 @@ Rectangle {
                     tone: index === 0 ? "accent" : "neutral"
                     onCard: true
                     text: modelData.text || "Abrir"
-                    onClicked: modelData.invoke()
+                    onClicked: Svc.Notifications.invoke(modelData)
                 }
             }
         }

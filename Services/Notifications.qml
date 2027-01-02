@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Notifications
 
@@ -153,11 +154,17 @@ Scope {
         Toast.success("Notificaciones limpiadas")
     }
 
+    // Ejecuta la acción y espera un momento por si la app pide pasar al frente.
+    function invoke(action) {
+        focusWait.restart()
+        action.invoke()
+    }
+
     function invokeAction(item, identifier) {
         if (!item || !item.actions) return
         for (const action of item.actions) {
             if (action.identifier === identifier) {
-                action.invoke()
+                root.invoke(action)
                 return
             }
         }
@@ -165,7 +172,7 @@ Scope {
 
     function invokeDefault(item) {
         if (!item || !item.actions || item.actions.length === 0) return
-        item.actions[0].invoke()
+        root.invoke(item.actions[0])
     }
 
     function removePopup(id) {
@@ -306,6 +313,25 @@ Scope {
             // Al recargar la shell se reemiten las notificaciones conservadas.
             if (!notification.lastGeneration)
                 root.announce(notification)
+        }
+    }
+
+    Timer {
+        id: focusWait
+        interval: 3000
+    }
+
+    // De fábrica, Hyprland no cambia de ventana cuando una app lo pide: solo la
+    // marca como urgente. Tras pulsar una acción, eso es lo que se esperaba.
+    Connections {
+        target: Hyprland
+        enabled: focusWait.running
+
+        function onRawEvent(event) {
+            if (event.name !== "urgent") return
+            focusWait.stop()
+            UI.closeIsland()
+            Workspaces.focusWindow({ address: event.data })
         }
     }
 
