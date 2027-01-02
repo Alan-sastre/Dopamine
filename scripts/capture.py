@@ -6,10 +6,11 @@ nombre captura-AAAAMMDD-HHMMSS.png. Nunca se sobrescribe un archivo.
 
 Uso:
     capture.py store <png>       # guarda un recorte temporal y lo borra
+    capture.py copy <png>        # copia un recorte temporal sin guardarlo y lo borra
     capture.py screen <monitor>  # captura un monitor entero con grim
 
 Escribe una línea JSON: {"path", "copied", "error"}. `path` queda vacío si no
-se pudo guardar; aun así se intenta copiar.
+se pudo guardar o no se pidió; en el primer caso se intenta copiar igualmente.
 """
 from __future__ import annotations
 
@@ -74,7 +75,7 @@ def copy(data: bytes) -> bool:
 
 
 def take(mode: str, argument: str) -> bytes:
-    if mode == "store":
+    if mode in ("store", "copy"):
         path = Path(argument)
         try:
             return path.read_bytes()
@@ -86,7 +87,7 @@ def take(mode: str, argument: str) -> bytes:
 
 
 def main() -> int:
-    if len(sys.argv) != 3 or sys.argv[1] not in ("store", "screen"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("store", "copy", "screen"):
         print(__doc__, file=sys.stderr)
         return 2
 
@@ -101,6 +102,11 @@ def main() -> int:
         return 1
 
     result["copied"] = copy(data)
+    if sys.argv[1] == "copy":
+        if not result["copied"]:
+            result["error"] = "No se pudo copiar la captura"
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
     try:
         result["path"] = str(save(data))
     except OSError as error:

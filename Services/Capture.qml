@@ -20,8 +20,8 @@ Scope {
     // Monitor bajo el puntero; Enter captura ese.
     property string hoveredScreen: ""
 
-    // "photo", "video" o "text". En vídeo, lo elegido no se guarda al momento:
-    // queda marcado en `chosen` hasta que se pulsa «Grabar».
+    // "photo", "video" o "text". En foto y vídeo, lo elegido queda marcado en
+    // `chosen` para ajustarlo; el texto se copia en cuanto se elige.
     property string mode: "photo"
     readonly property bool video: root.mode === "video"
     readonly property var modes: Recording.active ? ["photo", "text"] : ["photo", "video", "text"]
@@ -31,6 +31,37 @@ Scope {
     property string scope: "region"
     // { screen, target, label, area }; `area` es null con la pantalla entera.
     property var chosen: null
+
+    // Foto marcada: se puede ajustar la zona y dibujar encima.
+    readonly property bool editing: root.mode === "photo" && root.chosen !== null
+    // "adjust", "arrow", "box", "text" o "hide".
+    property string tool: "adjust"
+    readonly property var inks: [
+        { name: "Rojo", value: "#ff453a" },
+        { name: "Amarillo", value: "#ffd60a" },
+        { name: "Verde", value: "#30d158" },
+        { name: "Azul", value: "#0a84ff" },
+        { name: "Blanco", value: "#ffffff" }
+    ]
+    property string ink: root.inks[0].value
+    // Dibujos sobre la foto; los pinta Widgets/CaptureMark.qml.
+    property var marks: []
+    // "store" guarda y copia; "copy" solo copia.
+    property string output: "store"
+
+    onChosenChanged: {
+        if (root.chosen !== null) return
+        root.tool = "adjust"
+        root.marks = []
+    }
+
+    function addMark(mark) {
+        root.marks = root.marks.concat([mark])
+    }
+
+    function undoMark() {
+        root.marks = root.marks.slice(0, -1)
+    }
 
     // Última captura o grabación guardada, para la tarjeta.
     property string path: ""
@@ -46,6 +77,7 @@ Scope {
         Qt.resolvedUrl("../scripts/capture.py").toString().replace("file://", "")
 
     signal screenChosen(string name)
+    signal photoRequested()
 
     // ── Inicio ───────────────────────────────────────────────────
     function toggleSelector() {
@@ -98,9 +130,9 @@ Scope {
             readerCheck.running = true
     }
 
-    // «Pantalla» captura sin más pasos, salvo en vídeo, que solo la marca.
+    // En texto, «Pantalla» se lee sin más pasos; si no, queda marcada.
     function setScope(scope) {
-        if (scope === "screen" && !root.video) {
+        if (scope === "screen" && root.mode === "text") {
             root.chooseScreen()
             return
         }
@@ -156,21 +188,30 @@ Scope {
             root.screenChosen(root.hoveredScreen)
     }
 
-    // Intro: en vídeo empieza a grabar lo marcado; si no, captura la pantalla.
+    // Intro: sin nada marcado elige la pantalla; después guarda o graba.
     function accept() {
-        if (!root.video) root.chooseScreen()
-        else if (root.chosen === null) root.setScope("screen")
-        else root.record()
+        if (root.chosen === null) root.setScope("screen")
+        else if (root.video) root.record()
+        else root.finishPhoto("store")
     }
 
-    // Escape: primero suelta lo marcado y después cierra.
+    // Escape: primero deja la herramienta, luego suelta lo marcado y después cierra.
     function back() {
-        if (root.chosen === null) {
-            root.cancel()
-            return
-        }
+        if (root.chosen === null) root.cancel()
+        else if (root.tool !== "adjust") root.tool = "adjust"
+        else root.restart()
+    }
+
+    function restart() {
         root.scope = "region"
         root.chosen = null
+    }
+
+    function finishPhoto(output) {
+        if (root.stage !== "selecting" || !root.editing)
+            return
+        root.output = output
+        root.photoRequested()
     }
 
     function record() {
@@ -203,7 +244,7 @@ Scope {
             reader.command = ["python3", root.readerPath, "read", temporary]
             reader.running = true
         } else {
-            root.run("store", temporary)
+            root.run(root.output, temporary)
         }
     }
 
@@ -268,11 +309,15 @@ Scope {
             root.fail("No se pudo guardar la captura")
             return
         }
-        if (result.path === "") {
+        if (result.error !== "") {
             root.fail(result.error)
             return
         }
         root.stage = "idle"
+        if (result.path === "") {
+            Toast.success("Captura copiada", "󰄀")
+            return
+        }
         root.showCard(result.path, result.path,
             result.copied ? "Guardada y copiada" : "Guardada, sin copiar")
         if (!result.copied)
