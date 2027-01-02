@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Notifications
+import "../Config"
 
 // Daemon de notificaciones nativo de Dopamine.
 // Mantiene las notificaciones activas, el historial persistente, las apps
@@ -125,6 +126,18 @@ Scope {
         root.dnd = !root.dnd
     }
 
+    // Al activarlo suena una vez, para saber cómo es.
+    function setSound(value) {
+        Settings.notificationSound = value
+        root.playSound()
+    }
+
+    // Varias a la vez suenan una sola vez: no se repite mientras está sonando.
+    function playSound() {
+        if (Settings.notificationSound && !chime.running)
+            chime.running = true
+    }
+
     function dismiss(id) {
         for (const item of root.items) {
             if (item.id === id) {
@@ -237,6 +250,9 @@ Scope {
         root.popupClock = Date.now()
         // Si ya está en pantalla conserva `created`: así no repite la entrada.
         const shown = root.popupEntries.find(entry => entry.id === id)
+        // Hay apps que ya ponen su propio sonido y piden que no se añada otro.
+        if (!shown && !notification.hints["suppress-sound"])
+            root.playSound()
         root.popupEntries = [{
             id: id,
             notification: notification,
@@ -316,6 +332,12 @@ Scope {
         }
     }
 
+    Process {
+        id: chime
+        command: ["timeout", "5", "paplay",
+            "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga"]
+    }
+
     Timer {
         id: focusWait
         interval: 3000
@@ -359,6 +381,7 @@ Scope {
 
         function refresh(): void { root.refresh() }
         function toggleDnd(): void { root.toggleDnd() }
+        function toggleSound(): void { root.setSound(!Settings.notificationSound) }
         function open(): void { root.openPanel() }
         function clear(): void { root.clearAll() }
         function clearHistory(): void { root.clearHistory() }

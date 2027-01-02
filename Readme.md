@@ -22,6 +22,7 @@ Dopamine is a modern Desktop shell for Quickshell. It is designed to be easy to 
 - System indicators: CPU, RAM and battery (UPower)
 - Application launcher with **fuzzy search**, keyboard navigation and empty state
 - Launcher sections for **files** (needs `fd`), **clipboard history** and **emojis** (uses the GTK 4 list): Tab, or `/`, `;` and `:`
+- **Notification sound** (needs `sound-theme-freedesktop`): plays once per alert; mute it from the notifications panel, Settings › Isla or `ipc call notifications toggleSound`. Silent in Do Not Disturb and for muted apps
 - **Screenshots** (`SUPER + P`): pick a region, a window or the whole screen, then move or stretch it, and add arrows, boxes, text or opaque blocks that hide private data. «Guardar» saves to `Capturas` in your pictures folder and copies; «Copiar» only copies. Keys: `Enter` saves, `Ctrl + C` copies, `Ctrl + Z` undoes a drawing, `Esc` goes back; each tool shows its own key
 - **Screen recording** (needs `gpu-screen-recorder`): a region, a window area or the whole screen, with optional system sound and microphone, pause and a bar indicator. Videos go to `Grabaciones` in your videos folder. Shortcut: `qs -p . ipc call capture record`
 - **Dock** (bottom, left or right) with pinned and open apps: icons grow under the pointer, right-click to pin, open a new window or close, drag to reorder. Size, spacing, background, corners, indicators, contents and auto-hide are set in Settings → Dock
@@ -432,6 +433,7 @@ Dopamine es un shell de escritorio moderno para Quickshell. Está diseñado para
 - Indicadores de sistema: CPU, RAM y batería (UPower)
 - Launcher de aplicaciones con **búsqueda difusa**, navegación por teclado y estado vacío
 - Secciones del launcher para **archivos** (necesita `fd`), **historial del portapapeles** y **emojis** (usa la lista de GTK 4): Tab, o `/`, `;` y `:`
+- **Sonido de las notificaciones** (necesita `sound-theme-freedesktop`): suena una vez por aviso; se silencia desde el panel de notificaciones, en Ajustes › Isla o con `ipc call notifications toggleSound`. No suena en No molestar ni con las apps silenciadas
 - **Capturas de pantalla** (`SUPER + P`): elige una zona, una ventana o la pantalla entera, muévela o estírala, y añade flechas, recuadros, texto o bloques opacos que tapan datos privados. «Guardar» la deja en `Capturas`, en tu carpeta de imágenes, y la copia; «Copiar» solo la copia. Teclas: `Enter` guarda, `Ctrl + C` copia, `Ctrl + Z` deshace un dibujo, `Esc` vuelve atrás; cada herramienta enseña la suya
 - **Grabación de pantalla** (necesita `gpu-screen-recorder`): una región, la zona de una ventana o la pantalla entera, con sonido del equipo y micrófono opcionales, pausa e indicador en la barra. Los vídeos van a `Grabaciones`, en tu carpeta de vídeos. Atajo: `qs -p . ipc call capture record`
 - **Dock** (abajo, a la izquierda o a la derecha) con las aplicaciones fijadas y abiertas: los iconos crecen bajo el puntero, clic derecho para fijar, abrir otra ventana o cerrar, y arrastrar para ordenar. Tamaño, separación, fondo, esquinas, marcas, contenido y cuándo se esconde se eligen en Ajustes → Dock

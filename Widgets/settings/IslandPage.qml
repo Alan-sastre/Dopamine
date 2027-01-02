@@ -50,6 +50,19 @@ Column {
     }
 
     SettingRow {
+        title: "Sonido de las notificaciones"
+        description: "Suena al llegar un aviso. No suena en «No molestar» ni con las apps silenciadas."
+
+        Toggle {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            accessibleName: "Sonido de las notificaciones"
+            checked: Settings.notificationSound
+            onToggled: value => Svc.Notifications.setSound(value)
+        }
+    }
+
+    SettingRow {
         title: "GitHub en el inicio"
         description: "Muestra el total de contribuciones y abre el panel de GitHub."
 

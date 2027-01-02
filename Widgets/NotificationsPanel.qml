@@ -44,8 +44,7 @@ Column {
         spacing: 8
 
         ExpressiveButton {
-            width: parent.width - clearButton.width - parent.spacing
-                - (root.full ? 0 : allButton.width + parent.spacing)
+            width: (parent.width - parent.spacing) / 2
             implicitHeight: 40
             icon: Svc.Notifications.dnd ? "󰂛" : "󰂚"
             text: "No molestar"
@@ -58,7 +57,22 @@ Column {
         }
 
         ExpressiveButton {
-            id: clearButton
+            width: (parent.width - parent.spacing) / 2
+            implicitHeight: 40
+            icon: Settings.notificationSound ? "󰕾" : "󰖁"
+            text: Settings.notificationSound ? "Con sonido" : "Sin sonido"
+            accessibleName: "Sonido de las notificaciones"
+            checked: Settings.notificationSound
+            onClicked: Svc.Notifications.setSound(!Settings.notificationSound)
+        }
+    }
+
+    Row {
+        width: parent.width
+        spacing: 8
+
+        ExpressiveButton {
+            width: parent.width - (root.full ? 0 : allButton.width + parent.spacing)
             implicitHeight: 40
             icon: "󰆴"
             text: "Limpiar"

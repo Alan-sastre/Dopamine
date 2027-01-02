@@ -25,6 +25,7 @@ extras=(
     networkmanager bluez bluez-utils power-profiles-daemon  # centro de control
     brightnessctl fd gtk4                         # brillo, buscar archivos y emojis
     pacman-contrib                                # aviso de actualizaciones
+    sound-theme-freedesktop                       # sonido de las notificaciones
 )
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }

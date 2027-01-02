@@ -161,6 +161,8 @@ Scope {
     // ── Pantalla ─────────────────────────────────────────────────
     // Minutos sin uso hasta apagarla; 0 = nunca.
     property alias screenOffMinutes: adapter.screenOffMinutes
+    // Sonido al llegar una notificación.
+    property alias notificationSound: adapter.notificationSound
     // Sonido de las grabaciones de pantalla.
     property alias recordAudio: adapter.recordAudio
     property alias recordMicrophone: adapter.recordMicrophone
@@ -305,6 +307,7 @@ Scope {
         weatherFahrenheit = false
 
         screenOffMinutes = 0
+        notificationSound = true
         recordAudio = true
         recordMicrophone = false
         nightLight = false
@@ -659,6 +662,7 @@ Scope {
             property bool weatherFahrenheit: false
 
             property int screenOffMinutes: 0
+            property bool notificationSound: true
             property bool recordAudio: true
             property bool recordMicrophone: false
             property bool nightLight: false
